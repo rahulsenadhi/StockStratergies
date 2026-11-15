@@ -68,15 +68,15 @@ def test_wait_time_counts_recovery_on_closes():
     closes = [101, 100.5, 90, 92, 95, 98, 100, 103] + [103] * 20
     path = pd.DataFrame({"Open": closes, "High": closes, "Low": closes, "Close": closes})
     w = rsr.wait_time([path], [100.0])
-    assert w == {"dipped": 1, "recovered": 1, "median_days_to_recover": 4, "never_recovered_pct": 0.0,
-                 "median_dip_pct": -10.0}
+    assert w == {"dipped": 1, "recovered": 1, "never_recovered": 0, "still_below": 0, "median_days_to_recover": 4,
+                 "never_recovered_pct": 0.0, "median_dip_pct": -10.0}
 
 
 def test_wait_time_never_recovered():
     closes = [99] + [80] * 30
     path = pd.DataFrame({"Open": closes, "High": closes, "Low": closes, "Close": closes})
     w = rsr.wait_time([path], [100.0])
-    assert w["dipped"] == 1 and w["recovered"] == 0 and w["never_recovered_pct"] == 1.0
+    assert w["dipped"] == 1 and w["recovered"] == 0 and w["still_below"] == 1 and w["never_recovered_pct"] is None
     assert w["median_days_to_recover"] is None
 
 
@@ -125,7 +125,7 @@ def test_json_shape_keys(tmp_path):
     plan = res["safe_plan"]
     for key in ("rule_key", "label", "success_rate", "n", "low_confidence", "times_chosen"):
         assert key in plan, key
-    assert plan["rule_key"] == "s8_t10" and res["validation"].startswith("walk-forward by year")
+    assert plan["rule_key"] == "s8_t10" and res["validation"].startswith("Each plan was picked")
 
 
 def test_main_writes_versioned_json_and_survives_a_failing_strategy(tmp_path, monkeypatch, capsys):
@@ -160,3 +160,90 @@ def test_wait_time_measures_recovery_after_the_deepest_dip():
     path = pd.DataFrame({"Open": closes, "High": closes, "Low": closes, "Close": closes})
     w = rsr.wait_time([path], [100.0])
     assert w["median_days_to_recover"] == 2 and w["median_dip_pct"] == -20.0   # deepest close (day 4) to day 6
+
+
+# ---------------------------------------------------------------- final-review fixes
+
+def test_entry_reference_uses_open_for_open_fills_and_close_for_close_fills(tmp_path):
+    idx = write_prices(tmp_path / "data" / "nse_bse", "A.NS")
+    prices = rsr.price_frame("A.NS", tmp_path, "momentum_edge")
+    prices.loc[idx[250], ["Open", "Close"]] = [101.0, 104.0]
+    assert rsr.entry_reference(prices, idx[250], "momentum_edge") == 101.0
+    assert rsr.entry_reference(prices, idx[250], "monthly_rotation") == 104.0
+
+
+def test_small_entry_mismatch_skips_open_fill_trade(tmp_path):
+    idx = write_prices(tmp_path / "data" / "nse_bse", "A.NS")
+    write_momentum_trades(tmp_path, [momentum_row("A.NS", idx[250].strftime("%Y-%m-%d"), price=103.0)])
+    res = rsr.research_strategy("momentum_edge", tmp_path, COSTS, grid=SMALL_GRID)
+    assert res["skipped"] == {"price_mismatch": 1}
+
+
+def test_monthly_entry_is_rebased_to_the_price_file(tmp_path, monkeypatch):
+    idx = write_prices(tmp_path / "data" / "nse_bse", "M.NS")
+    from core import rotation_trades
+    monkeypatch.setattr(rotation_trades, "build", lambda *a, **k: pd.DataFrame([{
+        "Ticker": "M.NS", "Entry_Date": idx[250], "Entry_Price": 96.0, "Exit_Date": idx[270], "Exit_Price": 99.0,
+        "PnL_Pct": 3.1, "Holding_Days": 28, "Result": "Win", "Exit_Reason": "Rebalance Rotation"}]))
+    trades = rsr.load_trades("monthly_rotation", tmp_path)
+    prices = rsr.price_frame("M.NS", tmp_path, "monthly_rotation")
+    assert rsr.sim_entry_price(trades[0], prices, "monthly_rotation") == 100.0   # file close, not 96
+    res = rsr.research_strategy("monthly_rotation", tmp_path, COSTS, grid=SMALL_GRID)
+    assert res["skipped"] == {} and res["scored"] == 1
+
+
+def test_open_fill_path_includes_the_buy_day(tmp_path):
+    idx = write_prices(tmp_path / "data" / "nse_bse", "A.NS")
+    prices = rsr.price_frame("A.NS", tmp_path, "momentum_edge")
+    assert rsr.trade_path(prices, idx[250], "momentum_edge").index[0] == idx[250]
+    assert rsr.trade_path(prices, idx[250], "monthly_rotation").index[0] == idx[251]
+
+
+def test_price_jump_cuts_the_path_and_keeps_an_unaffected_trade(tmp_path):
+    folder = tmp_path / "data" / "nse_bse"
+    idx = write_prices(folder, "S.NS", n=500)
+    df = pd.read_csv(folder / "S.NS.csv")
+    df.loc[400:, ["Open", "High", "Low", "Close"]] = df.loc[400:, ["Open", "High", "Low", "Close"]] / 2
+    df.to_csv(folder / "S.NS.csv", index=False)
+    row = momentum_row("S.NS", idx[250].strftime("%Y-%m-%d"), pnl=-5.0)
+    row[3] = idx[260].strftime("%Y-%m-%d")                     # sold well before the bonus
+    write_momentum_trades(tmp_path, [row])
+    res = rsr.research_strategy("momentum_edge", tmp_path, COSTS, grid=SMALL_GRID)
+    assert res["skipped"] == {} and res["scored"] == 1 and res["as_traded"]["n"] == 1
+    assert res["data_cut"] == 1
+
+
+def test_wait_time_separates_still_below_from_never_recovered():
+    short = [99] + [80] * 30                                    # data ends after 31 bars
+    full = [99] + [80] * 260                                    # a full 250-day horizon
+    paths = [pd.DataFrame({"Open": c, "High": c, "Low": c, "Close": c}) for c in (short, full)]
+    w = rsr.wait_time(paths, [100.0, 100.0])
+    assert w["dipped"] == 2 and w["recovered"] == 0 and w["never_recovered"] == 1 and w["still_below"] == 1
+    assert w["never_recovered_pct"] == 1.0
+
+
+def test_published_plan_worst_loss_includes_its_own_worst_trade():
+    from core.sell_rules import Rule as R, TradeResult as TR
+    a, b = R(8, target_pct=10), R(5, target_pct=10)
+    dates = [pd.Timestamp(f"{y}-03-01") + pd.Timedelta(days=i) for y in range(2018, 2024) for i in range(10)]
+    win, loss, big = TR(5.0, 5, "target", False), TR(-5.0, 5, "stop", False), TR(-30.0, 5, "stop", False)
+    row_a = [win] * 60
+    row_a[0] = big                                              # a's worst trade sits in the training years only
+    matrix = {a.key(): row_a, b.key(): [loss] * 60}
+    plan, _ = rsr._plan(matrix, [a, b], dates, list(range(60)), "safe", "yearly")
+    assert plan["rule_key"] == a.key() and plan["worst_return"] == -30.0
+
+
+def test_section_names_strategy_plain_validation_and_trading_days(tmp_path):
+    folder = tmp_path / "data" / "nse_bse"
+    rows = []
+    for i in range(40):
+        idx = write_prices(folder, f"T{i}.NS", start=f"{2016 + i // 10}-01-04", n=320, drift=0.05)
+        row = momentum_row(f"T{i}.NS", idx[250].strftime("%Y-%m-%d"), price=float(100 + 0.05 * 250))
+        row[3] = idx[260].strftime("%Y-%m-%d")                 # sold 10 trading days after the buy
+        rows.append(row)
+    write_momentum_trades(tmp_path, rows)
+    res = rsr.research_strategy("momentum_edge", tmp_path, COSTS, grid=SMALL_GRID)
+    assert res["strategy"] == "momentum_edge"
+    assert res["validation"] == "Each plan was picked using earlier years and checked on a later year it had not seen (2019)."
+    assert res["current_rule"]["median_days_held"] == 10

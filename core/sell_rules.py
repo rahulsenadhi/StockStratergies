@@ -104,6 +104,18 @@ def check_entry(path: pd.DataFrame, entry_price: float) -> str | None:
     return None
 
 
+def cut_at_jump(path: pd.DataFrame) -> tuple[pd.DataFrame, pd.Timestamp | None]:
+    """Cut the path just before the first overnight jump outside JUMP_LOW-JUMP_HIGH (a split or bonus
+    the price file did not adjust for).  Returns (path up to the bar before the jump, jump date or None)."""
+    rows = _usable(path)
+    gaps = rows["Open"].to_numpy(dtype=float)[1:] / rows["Close"].to_numpy(dtype=float)[:-1]
+    bad = ((gaps < JUMP_LOW) | (gaps > JUMP_HIGH)).nonzero()[0]
+    if bad.size == 0:
+        return path, None
+    jump_at = rows.index[int(bad[0]) + 1]
+    return path[path.index < jump_at], jump_at
+
+
 def simulate(path: pd.DataFrame, entry_price: float, rule: Rule, costs: tuple[float, float],
              horizon: int = HORIZON_DAYS) -> TradeResult | None:
     rows = _usable(path)

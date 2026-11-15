@@ -175,8 +175,8 @@ describe("cells", () => {
     expect(exitBadge(null)).toBe("-");
     const base = { hold_days: 65, hold_median_return: 1, hold_win_rate: 1, stop_pct: -10.1, sample_size: 1, data_quality: "ohlcv" };
     expect(exitBadge({ ...base, targets: [{ pct: 22, book_pct: 40, hit_rate: 1 }, { pct: 69.9, book_pct: 1, hit_rate: 1 }, { pct: 132.8, book_pct: 1, hit_rate: 1 }] }))
-      .toBe("Hold ~65d - T1/T2/T3 +22/+70/+133% - Stop -10%");
-    expect(exitBadge({ ...base, targets: [] })).toBe("Hold ~65d - targets n/a - Stop -10%");
+      .toBe("Hold about 65 days - sell in parts at +22/+70/+133% - stop -10%");
+    expect(exitBadge({ ...base, targets: [] })).toBe("Hold about 65 days - no sell targets - stop -10%");
   });
 });
 

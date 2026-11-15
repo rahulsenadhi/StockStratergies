@@ -26,6 +26,8 @@ export interface ExitRec {
 
 // ---- exit research (_exit_playbook_card) ----
 
+const SALE_NAMES = ["1st sale", "2nd sale", "3rd sale"];
+
 export function exitTexts(rec: ExitRec) {
   const dq = rec.data_quality === "ohlcv" ? "daily OHLCV" : "close-only (approx.)";
   return {
@@ -33,7 +35,7 @@ export function exitTexts(rec: ExitRec) {
     median: orDash(rec.hold_median_return, (n) => `${pyFixed(n, 1)}%`),
     winRate: orDash(rec.hold_win_rate, (n) => `${pyFixed(n * 100, 0)}%`),
     targets: (rec.targets ?? []).map((t, n) => ({
-      tier: `T${n + 1}`,
+      tier: SALE_NAMES[n] ?? `Sale ${n + 1}`,
       target: orDash(t.pct, (v) => `+${pyFixed(v, 1)}%`),
       book: orDash(t.book_pct, (v) => `${v}%`),
       hit: orDash(t.hit_rate, (v) => `${pyFixed(v * 100, 0)}%`),
@@ -44,8 +46,8 @@ export function exitTexts(rec: ExitRec) {
 }
 
 export const EXIT_CAPTION =
-  "Exploratory historical analysis. Suggested targets and stops are not necessarily the active strategy exits; " +
-  "no out-of-sample winner established.";
+  "Based on past trades only. These sell levels are research, not the exit rules the strategy itself uses, " +
+  "and no sell plan has been proven on new data yet.";
 export const EXIT_LABELS = {
   hold: "Exploratory hold",
   holdHelp: "Trading days that historically maximised median return per unit of drawdown.",
@@ -59,10 +61,10 @@ export const EXIT_EMPTY = "Exit Playbook: insufficient trade history to recommen
 
 export const HOLD_EXIT_LABELS = {
   hold: "Researched hold",
-  median: "Median return at that hold",
+  median: "Typical result at that hold",
   sellPlan: "Sell plan",
   stop: "Stop level",
-  columns: ["Tier", "Sell at", "Sell this much", "Hit before (hist.)"],
+  columns: ["Sale", "Sell when up", "How much to sell", "Past trades that got there"],
 } as const;
 
 export const SMALL_SAMPLE_NOTE = `Small sample: fewer than ${LOW_SAMPLE_TRADES} past trades, so treat these numbers as rough.`;

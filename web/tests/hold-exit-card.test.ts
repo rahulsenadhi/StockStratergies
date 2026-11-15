@@ -26,7 +26,7 @@ describe("holdExitRows", () => {
     expect(r.basis).toBe("Based on 31 past trades");
     expect(r.isSmallSample).toBe(false);
     expect(r.lossPct).toBe(19);
-    expect(r.targets[0]).toMatchObject({ tier: "T1", target: "+22.0%", book: "40%", hit: "90%" });
+    expect(r.targets[0]).toMatchObject({ tier: "1st sale", target: "+22.0%", book: "40%", hit: "90%" });
   });
   it("pins Python's f-string rounding for the Monthly rec", () => {
     expect(holdExitRows(MONTHLY).median).toBe("+0.4%");
@@ -63,7 +63,7 @@ describe("HoldExitCard", () => {
       extra: [{ label: "Trades in profit at their actual exit (144 trades)", value: "32%" }] }));
     for (const s of ["Hold and exit plan: Momentum", "Researched hold", "65 days", "Success rate if held exactly 65 days (31 trades tested)", "81%",
       EXIT_CAPTION, HOLD_RESEARCH_NOTE,
-      "Median return at that hold", "Sell plan", "Sell at", "Sell this much", "Hit before (hist.)", "Stop level", "-10.1%",
+      "Typical result at that hold", "Sell plan", "Sell when up", "How much to sell", "Past trades that got there", "Stop level", "-10.1%",
       "Based on 31 past trades", HONESTY_NOTE(19), "Trades in profit at their actual exit (144 trades)", "32%"]) {
       expect(html).toContain(s);
     }
@@ -105,5 +105,27 @@ describe("holdExitExtras", () => {
       { label: "Stayed above entry 20+ days", value: "74%" },
     ]);
     expect(holdExitExtras({ win_rate: null, n_trades: null, safe_20d_pct: null } as never)[0].value).toBe("—");
+  });
+});
+
+
+describe("plain words on the hold and exit card", () => {
+  it("names sales and the return-by-day lines without jargon", async () => {
+    const { ExitCurveChart } = await import("@/components/desk/exit-curve-chart");
+    const legend = renderToStaticMarkup(h(ExitCurveChart, { curve: [], holdDays: 10 }));
+    expect(legend).toContain("Typical trade");
+    expect(legend).toContain("1 in 4 did worse");
+    expect(legend).toContain("1 in 4 did better");
+    expect(legend).not.toMatch(/p25|p75|median/i);
+    const rows = holdExitRows({ ...MOMENTUM, targets: [{ pct: 22, book_pct: 40, hit_rate: 0.9 }, { pct: 70, book_pct: 30, hit_rate: 0.5 },
+      { pct: 133, book_pct: 30, hit_rate: 0.2 }] });
+    expect(rows.targets.map((t) => t.tier)).toEqual(["1st sale", "2nd sale", "3rd sale"]);
+  });
+});
+
+describe("plain caption", () => {
+  it("explains the research caption without jargon", () => {
+    expect(EXIT_CAPTION).toBe("Based on past trades only. These sell levels are research, not the exit rules the strategy itself uses, " +
+      "and no sell plan has been proven on new data yet.");
   });
 });

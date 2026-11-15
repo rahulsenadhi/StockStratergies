@@ -2498,15 +2498,15 @@ def _pick_rec(strategy: str, bucket: str | None = None) -> dict | None:
 
 
 def _exit_badge(rec: dict | None) -> str:
-    """One-line scale-out summary, e.g. 'Hold ~32d - T1/T2/T3 +6/+12/+22% - Stop -8%'."""
+    """One-line sell summary in plain words, e.g. 'Hold about 32 days - sell in parts at +6/+12/+22% - stop -8%'."""
     if not rec:
         return '-'
     tg = rec.get('targets', [])
     if len(tg) >= 3:
-        tline = f"T1/T2/T3 +{tg[0]['pct']:.0f}/+{tg[1]['pct']:.0f}/+{tg[2]['pct']:.0f}%"
+        tline = f"sell in parts at +{tg[0]['pct']:.0f}/+{tg[1]['pct']:.0f}/+{tg[2]['pct']:.0f}%"
     else:
-        tline = 'targets n/a'
-    return f"Hold ~{rec['hold_days']}d - {tline} - Stop {rec['stop_pct']:.0f}%"
+        tline = 'no sell targets'
+    return f"Hold about {rec['hold_days']} days - {tline} - stop {rec['stop_pct']:.0f}%"
 
 
 def _exit_playbook_card(rec: dict | None, *, title: str = 'Exit Playbook') -> None:

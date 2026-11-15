@@ -9,9 +9,9 @@ const AXIS_HEIGHT = 28;
 const HOLD_COLOUR = "#7c9cff";
 /** Trace names, styles and axis titles of master_dashboard._exit_playbook_card (plotly_dark colourway). */
 const TRACES = [
-  { key: "median", name: "Median return %", colour: "#636efa", style: LineStyle.Solid },
-  { key: "p25", name: "p25", colour: "#EF553B", style: LineStyle.Dotted },
-  { key: "p75", name: "p75", colour: "#00cc96", style: LineStyle.Dotted },
+  { key: "median", name: "Typical trade", colour: "#636efa", style: LineStyle.Solid },
+  { key: "p25", name: "1 in 4 did worse than this", colour: "#EF553B", style: LineStyle.Dotted },
+  { key: "p75", name: "1 in 4 did better than this", colour: "#00cc96", style: LineStyle.Dotted },
 ] as const;
 const X_TITLE = "Days held";
 const Y_TITLE = "Return %";
@@ -65,7 +65,7 @@ export function ExitCurveChart({ curve, holdDays }: { curve: CurveRow[]; holdDay
       </div>
       <div style={{ position: "relative" }}>
         <div ref={ref} style={{ width: "100%", height: HEIGHT }} role="img"
-          aria-label={`${Y_TITLE} by ${X_TITLE.toLowerCase()}: median, p25 and p75${holdDays == null ? "" : `, marker at ${holdDays} days`}`} />
+          aria-label={`${Y_TITLE} by ${X_TITLE.toLowerCase()}: typical trade and the range most trades fell in${holdDays == null ? "" : `, marker at ${holdDays} days`}`} />
         <div ref={markerRef} aria-hidden="true" style={{
           position: "absolute", top: 0, bottom: AXIS_HEIGHT, width: 0, display: "none", pointerEvents: "none",
           borderLeft: `1px dashed ${HOLD_COLOUR}`,

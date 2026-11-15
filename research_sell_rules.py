@@ -34,6 +34,8 @@ FEATURE_BARS = 20
 SMALL_SAMPLE = 15
 LOW_CONFIDENCE = 30
 STRATEGIES = ("momentum_edge", "ipo_edge", "monthly_rotation")
+OPEN_FILL = ("momentum_edge", "ipo_edge")      # bought at the entry-day open; Monthly buys at the close
+ENTRY_TOLERANCE_PCT = 2.0
 NUMERIC_FEATURES = ("volatility_20d", "volume_surge", "ema_distance_pct", "price")
 
 
@@ -44,6 +46,7 @@ class Trade:
     entry_price: float
     as_traded_pct: float | None     # gross % from the trade file (includes partial bookings)
     holding_days: int | None
+    exit_date: pd.Timestamp | None
     is_open: bool
     category: str | None
 
@@ -66,8 +69,10 @@ def _trades_from_frame(df: pd.DataFrame, open_mask: pd.Series, category_col: str
         if entry is None or entry <= 0 or pd.isna(date):
             continue
         days = _num(row.get("Holding_Days"))
+        exit_date = pd.to_datetime(row.get("Exit_Date"), errors="coerce")
         out.append(Trade(str(row["Ticker"]), pd.Timestamp(date).normalize(), entry, _num(row.get("PnL_Pct")),
-                         int(days) if days is not None else None, bool(open_mask.loc[i]),
+                         int(days) if days is not None else None,
+                         None if pd.isna(exit_date) else pd.Timestamp(exit_date).normalize(), bool(open_mask.loc[i]),
                          str(row[category_col]) if category_col and pd.notna(row.get(category_col)) else None))
     return out
 
@@ -113,6 +118,32 @@ def price_frame(ticker: str, root: Path, strategy: str) -> pd.DataFrame | None:
     return None
 
 
+def entry_reference(prices: pd.DataFrame, entry_date, strategy: str) -> float | None:
+    """The price file's own price for the fill: entry-day open (Momentum, IPO) or the close on or
+    before the entry day (Monthly)."""
+    day = pd.Timestamp(entry_date)
+    if strategy in OPEN_FILL:
+        return _num(prices["Open"].get(day)) if day in prices.index else None
+    before = prices[prices.index <= day]["Close"].dropna()
+    return float(before.iloc[-1]) if len(before) else None
+
+
+def sim_entry_price(trade: Trade, prices: pd.DataFrame, strategy: str) -> float | None:
+    """Monthly entries come from dividend-adjusted closes (data/*.csv); re-base them onto the
+    price file the simulation uses so a trade does not start with a phantom gain."""
+    if strategy in OPEN_FILL:
+        return trade.entry_price
+    return entry_reference(prices, trade.entry_date, strategy)
+
+
+def trade_path(prices: pd.DataFrame, entry_date, strategy: str) -> pd.DataFrame:
+    """Bars a sell rule can act on: from the buy day for open fills (a stop order is live that day),
+    from the next day for close fills."""
+    day = pd.Timestamp(entry_date)
+    mask = prices.index >= day if strategy in OPEN_FILL else prices.index > day
+    return prices[mask].head(sr.HORIZON_DAYS).copy()
+
+
 # ---------------------------------------------------------------- features, wait time, segments
 
 def buy_day_features(prices: pd.DataFrame, entry_date) -> dict:
@@ -138,7 +169,7 @@ def buy_day_features(prices: pd.DataFrame, entry_date) -> dict:
 def wait_time(paths: list[pd.DataFrame], entries: list[float]) -> dict:
     """Holding through a dip (no sell rule): for the deepest dip below the buy price, trading days
     from its first close below the buy price until a close is back at or above it."""
-    dipped = recovered = 0
+    dipped = recovered = never = still = 0
     days, dips = [], []
     for path, entry in zip(paths, entries):
         closes = path["Close"].dropna().to_numpy(dtype=float)[:sr.HORIZON_DAYS]
@@ -154,9 +185,14 @@ def wait_time(paths: list[pd.DataFrame], entries: list[float]) -> dict:
         if back.size:
             recovered += 1
             days.append(low + int(back[0]) - start)
-    return {"dipped": dipped, "recovered": recovered,
+        elif len(closes) >= sr.HORIZON_DAYS:
+            never += 1                    # a full year of prices and still below the buy price
+        else:
+            still += 1                    # prices end before the horizon: still below at the latest price
+    judged = recovered + never
+    return {"dipped": dipped, "recovered": recovered, "never_recovered": never, "still_below": still,
             "median_days_to_recover": int(np.median(days)) if days else None,
-            "never_recovered_pct": round((dipped - recovered) / dipped, 3) if dipped else None,
+            "never_recovered_pct": round(never / judged, 3) if judged else None,
             "median_dip_pct": round(float(np.median(dips)), 2) if dips else None}
 
 
@@ -200,12 +236,22 @@ def _as_traded(trade: Trade, costs) -> float | None:
     return sr.net_return(100.0, 100.0 * (1 + trade.as_traded_pct / 100.0), costs)
 
 
+def _bars_held(prices: pd.DataFrame | None, trade: Trade) -> int | None:
+    """Trading days from the buy to the recorded sale (same unit as the simulated plans)."""
+    if prices is None or trade.exit_date is None:
+        return None
+    return int(((prices.index > trade.entry_date) & (prices.index <= trade.exit_date)).sum())
+
+
 def _plan(matrix, grid, dates, scored, style, mode) -> tuple[dict | None, dict]:
     rule = sr.choose(matrix, grid, scored, style)
     wf = sr.walk_forward(matrix, grid, dates, style, mode)
     if rule is None:
         return None, wf
     s = sr.stats(list(wf["oos"].values()))
+    own_worst = sr.stats(sr._picked(matrix, rule, scored))["worst_return"]
+    if own_worst is not None and (s["worst_return"] is None or own_worst < s["worst_return"]):
+        s["worst_return"] = own_worst     # the published rule's own worst past trade, not only the pooled picks
     chosen = sum(1 for _, key in wf["picks"] if key == rule.key())
     return {"rule_key": rule.key(), "label": rule.label(), **s,
             "low_confidence": s["n"] < LOW_CONFIDENCE,
@@ -220,6 +266,8 @@ def research_strategy(strategy: str, root: Path, costs: tuple[float, float], gri
     paths, feats = [], []
     cache: dict[str, pd.DataFrame | None] = {}
     data_breaks: set[int] = set()
+    data_cut = 0
+    sim_entries: list[float] = []
     for t in trades:
         if t.ticker not in cache:
             cache[t.ticker] = price_frame(t.ticker, root, strategy)
@@ -227,45 +275,62 @@ def research_strategy(strategy: str, root: Path, costs: tuple[float, float], gri
         if prices is None:
             skipped["no_prices"] += 1
             continue
-        path = prices[prices.index > t.entry_date].head(sr.HORIZON_DAYS).copy()
+        ref = entry_reference(prices, t.entry_date, strategy)
+        if strategy in OPEN_FILL and (ref is None or abs(t.entry_price / ref - 1) * 100 > ENTRY_TOLERANCE_PCT):
+            skipped["price_mismatch"] += 1
+            data_breaks.add(id(t))           # its recorded result rests on prices this file disagrees with
+            continue
+        entry = sim_entry_price(t, prices, strategy)
+        if entry is None:
+            skipped["no_prices"] += 1
+            continue
+        path, jump = sr.cut_at_jump(trade_path(prices, t.entry_date, strategy))
+        if jump is not None and (t.is_open or t.exit_date is None or t.exit_date >= jump):
+            data_breaks.add(id(t))           # the recorded result crosses the unadjusted split or bonus
         if len(prices[prices.index < t.entry_date]) < EMA_BARS:
             path["ema220"] = np.nan                   # EMA exit only with 220 bars before the buy
-        reason = sr.check_entry(path, t.entry_price)
+        reason = sr.check_entry(path, entry)
         if reason:
-            skipped[reason] += 1
-            if reason in ("price_jump", "price_mismatch"):
-                data_breaks.add(id(t))       # its recorded result rests on the same broken prices
+            skipped["price_jump" if jump is not None and reason == "too_few_bars" else reason] += 1
+            if reason == "price_mismatch":
+                data_breaks.add(id(t))
             continue
+        data_cut += jump is not None
+        sim_entries.append(entry)
         kept.append(t)
         paths.append(path)
         feats.append(buy_day_features(prices, t.entry_date))
 
     mode = "split" if strategy == "ipo_edge" else "yearly"
     dates = [t.entry_date for t in kept]
-    entries = [t.entry_price for t in kept]
+    entries = sim_entries
     matrix = sr.results_matrix(paths, entries, grid, costs)
     scored = list(range(len(kept)))
     safe, safe_wf = _plan(matrix, grid, dates, scored, "safe", mode)
     risk, risk_wf = _plan(matrix, grid, dates, scored, "risk", mode)
 
     current = {i: r for i, t in enumerate(kept) if (r := _as_traded(t, costs)) is not None}
+    bars_held = {i: _bars_held(cache[t.ticker], t) for i, t in enumerate(kept)}
     all_closed = [_as_traded(t, costs) for t in trades if id(t) not in data_breaks]
     as_traded = sr.stats([sr.TradeResult(r, 0, "as_traded", False) for r in all_closed if r is not None])
     as_traded.pop("median_days_held", None)
     as_traded.pop("open_at_horizon", None)
     oos_set = safe_wf["oos"] if safe else risk_wf["oos"]
-    current_rule = sr.stats([sr.TradeResult(current[i], kept[i].holding_days or 0, "as_traded", False)
+    current_rule = sr.stats([sr.TradeResult(current[i], bars_held[i] or 0, "as_traded", False)
                              for i in oos_set if i in current])
     years = sorted({d.year for d in dates})
     if mode == "split":
-        validation = "chosen on the earliest 60% of trades, scored on the latest 40%"
+        validation = ("Each plan was picked using the first 60% of trades and checked on the last 40% "
+                      "it had not seen (only about 1 year of data).")
     elif safe_wf["picks"]:
-        validation = f"walk-forward by year, test years {safe_wf['picks'][0][0]}-{safe_wf['picks'][-1][0]}"
+        first, last = safe_wf["picks"][0][0], safe_wf["picks"][-1][0]
+        span = first if first == last else f"{first}-{last}"
+        validation = f"Each plan was picked using earlier years and checked on a later year it had not seen ({span})."
     else:
-        validation = "walk-forward by year: not enough earlier trades to test yet"
+        validation = "Not enough earlier trades yet to check the plans on years they had not seen."
     category_name = {"momentum_edge": "entry_type", "ipo_edge": "setup_type"}.get(strategy)
     return {
-        "trades": len(trades), "scored": len(kept), "skipped": dict(skipped),
+        "strategy": strategy, "trades": len(trades), "scored": len(kept), "skipped": dict(skipped), "data_cut": data_cut,
         "history": f"{years[0]}-{years[-1]}" if years else None,
         "short_history": strategy == "ipo_edge", "validation": validation,
         "as_traded": as_traded, "current_rule": current_rule,

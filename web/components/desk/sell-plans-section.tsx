@@ -29,7 +29,7 @@ function segmentColumns(labels: string[]): DeskColumn<SegmentRow>[] {
 
 const note = (text: string, key?: string) => <p key={key} className="rd-note" style={{ margin: 0 }}>{text}</p>;
 
-/** Sell plans from past trades: current rule vs safe vs risk plan, wait time and buy-day groups. */
+/** Sell plans from past trades: decision line first, then current rule vs safe vs risk plan. */
 export function SellPlansSection({ plans }: { plans: SellPlans | null }) {
   if (!plans) {
     return (
@@ -40,15 +40,16 @@ export function SellPlansSection({ plans }: { plans: SellPlans | null }) {
     );
   }
   const t = sellPlanText(plans);
-  const extraNotes = [t.shortHistory, t.safeMessage, t.riskMessage].filter((x): x is string => Boolean(x));
   return (
     <div className="desk-stack sp-section" style={{ gap: 6 }}>
       <div className="rd-stat-label">{t.title}</div>
-      {note(t.asTraded)}
+      {t.verdict ? <p style={{ margin: 0, fontWeight: 600 }}>{t.verdict}</p> : null}
+      {note(`${t.asTraded}. ${t.coverage}`)}
       <DeskTable rows={t.rows} columns={planColumns(t.columns)} getRowId={(r) => r.key} caption={t.title} />
+      {t.warnings.map((w) => <p key={w} className="rd-note" style={{ margin: 0, color: "var(--rd-loss)" }}>{w}</p>)}
       {t.safeNotes.length ? note(`Safe plan: ${t.safeNotes.join(". ")}.`) : null}
       {t.riskNotes.length ? note(`Risk plan: ${t.riskNotes.join(". ")}.`) : null}
-      {extraNotes.map((x) => note(x, x))}
+      {t.shortHistory ? note(t.shortHistory) : null}
       {t.waitTime ? note(t.waitTime) : null}
       <details className="desk-disclosure">
         <summary>{t.segmentsHeading}</summary>

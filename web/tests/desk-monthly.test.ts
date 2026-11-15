@@ -78,7 +78,7 @@ describe("monthly mappers", () => {
       targets: [{ pct: 7.6, book_pct: 40, hit_rate: 0.6 }], stop_pct: -12.8, sample_size: 152, data_quality: "close",
     });
     expect(t).toMatchObject({ hold: "2 days", median: "0.4%", winRate: "56%" });
-    expect(t.targets[0]).toEqual({ tier: "T1", target: "+7.6%", book: "40%", hit: "60%" });
+    expect(t.targets[0]).toEqual({ tier: "1st sale", target: "+7.6%", book: "40%", hit: "60%" });
     expect(t.caption).toContain("-12.8%");
     expect(t.caption).toContain("152 trades");
     expect(t.caption).toContain("close-only (approx.)");

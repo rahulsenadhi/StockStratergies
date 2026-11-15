@@ -290,14 +290,14 @@ export function signalCells(r: SignalRow) {
   };
 }
 
-/** Python `_exit_badge`: "Hold ~65d - T1/T2/T3 +22/+70/+133% - Stop -10%". */
+/** Plain version of Python `_exit_badge`: "Hold about 65 days - sell in parts at +22/+70/+133% - stop -10%". */
 export function exitBadge(rec: ExitRec | null): string {
   if (!rec) return "-";
   const tg = rec.targets ?? [];
   const tline = tg.length >= 3
-    ? `T1/T2/T3 ${tg.slice(0, 3).map((t) => `+${orDash(t.pct, (n) => pyFixed(n, 0))}`).join("/")}%`
-    : "targets n/a";
-  return `Hold ~${plain(rec.hold_days)}d - ${tline} - Stop ${orDash(rec.stop_pct, (n) => pyFixed(n, 0))}%`;
+    ? `sell in parts at ${tg.slice(0, 3).map((t) => `+${orDash(t.pct, (n) => pyFixed(n, 0))}`).join("/")}%`
+    : "no sell targets";
+  return `Hold about ${plain(rec.hold_days)} days - ${tline} - stop ${orDash(rec.stop_pct, (n) => pyFixed(n, 0))}%`;
 }
 
 /** The Recent tab shows the same rupee, percent and times formats as the setups table. */
