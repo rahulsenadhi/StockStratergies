@@ -301,3 +301,21 @@ def test_ack_marks_alert_and_touches_only_alerts(env, capsys):
     assert (d / "ledger.json").read_bytes() == ledger_before
     assert pm.main(["--dir", str(d), "--ack", "nope"]) == 2
     assert json.loads(capsys.readouterr().out)["ok"] is False
+
+
+def test_plan_settings_writer_validates_and_keeps_other_keys(env, capsys, monkeypatch):
+    d, _ = env
+    monkeypatch.setattr(pm, "known_strategy_ids", lambda: ["monthly_rotation", "momentum_edge"])
+    (d / "settings.json").write_text('{"bands": {"hard_stop_pct": 12.0}}', encoding="utf-8")
+    bad = d / "bad.json"
+    bad.write_text(json.dumps({"total_money": 100, "shares": {"monthly_rotation": 50}}), encoding="utf-8")
+    assert pm.main(["--dir", str(d), "--plan-settings", str(bad)]) == 2
+    assert "add up to 100%" in capsys.readouterr().out
+    good = d / "good.json"
+    good.write_text(json.dumps({"total_money": 1000000, "shares": {"monthly_rotation": 70, "momentum_edge": 30}}),
+                    encoding="utf-8")
+    assert pm.main(["--dir", str(d), "--plan-settings", str(good)]) == 0
+    saved = json.loads((d / "settings.json").read_text(encoding="utf-8"))
+    assert saved["bands"] == {"hard_stop_pct": 12.0}
+    assert saved["plan"]["total_money"] == 1000000 and saved["plan"]["shares"]["momentum_edge"] == 30
+    assert saved["plan"]["risk_per_trade_pct"] == 1.0

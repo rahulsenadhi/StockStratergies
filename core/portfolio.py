@@ -27,12 +27,22 @@ LEDGER_VERSION = 1
 BACKUPS_KEPT = 14
 MAX_TEXT = 500
 TX_TYPES = ("BUY", "SELL", "VOID")
-STRATEGIES = ("momentum_edge", "other")
+STRATEGIES = ("monthly_rotation", "momentum_edge", "ipo_edge", "pead", "other")
 SOURCES = ("manual", "signal", "import", "opening_balance")
 EXCHANGES = ("NSE", "BSE")
 
 _ROOT = Path(__file__).resolve().parent.parent
 UNIVERSE_CSV = _ROOT / "data" / "universe" / "combined_universe.csv"
+STRATEGIES_INDEX = _ROOT / "strategies_index.json"
+
+
+def known_strategy_ids(index_path: Path | None = None) -> list[str]:
+    """Strategy ids from strategies_index.json (created strategies included); [] if unreadable."""
+    try:
+        data = json.loads(Path(index_path or STRATEGIES_INDEX).read_text(encoding="utf-8"))
+        return [str(s["id"]) for s in data.get("strategies", []) if isinstance(s, dict) and s.get("id")]
+    except (OSError, ValueError, AttributeError, KeyError):
+        return []
 
 _CENT = Decimal("0.01")
 _PRICE = Decimal("0.0001")
@@ -53,6 +63,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     },
     "bands": {"hard_stop_pct": 15.0, "ema_review_pct": 3.0, "stop_review_pct": 3.0},
     "monitor": {"experimental_reduce": False},
+    "plan": {"total_money": None, "shares": {"monthly_rotation": 70, "momentum_edge": 30},
+             "risk_per_trade_pct": 1.0, "max_per_stock_pct": 15.0},
     "notifications": {"daily_summary": True},
 }
 
@@ -328,8 +340,9 @@ def _check_trade_fields(tx: dict, universe: dict, today: date) -> list[str]:
     opening = source == "opening_balance"
     if source not in SOURCES:
         errs.append(f"source must be one of {SOURCES}")
-    if tx.get("strategy", "other") not in STRATEGIES:
-        errs.append(f"strategy must be one of {STRATEGIES}")
+    allowed = tuple(dict.fromkeys(STRATEGIES + tuple(known_strategy_ids())))
+    if tx.get("strategy", "other") not in allowed:
+        errs.append(f"strategy must be one of {allowed}")
     errs += _check_symbol(tx, universe)
     errs += _check_dates(tx, today, opening, ttype)
     if not _is_num(tx.get("price")) or _dec(tx["price"]) <= 0:
@@ -550,6 +563,31 @@ def load_settings(path: str | Path) -> dict:
     except (OSError, ValueError) as exc:
         raise LedgerCorrupt(f"{p}: {exc}") from exc
     return _merge(defaults, user) if isinstance(user, dict) else defaults
+
+
+def validate_plan_settings(plan: dict, known_ids: list[str]) -> list[str]:
+    """Plain-language problems with a Today's plan settings block; [] when it can be saved."""
+    errs: list[str] = []
+    money = plan.get("total_money")
+    if not isinstance(money, (int, float)) or isinstance(money, bool) or not money > 0:
+        errs.append("Total money must be a number above 0.")
+    shares = plan.get("shares")
+    if not isinstance(shares, dict) or not shares:
+        return errs + ["Give each strategy a share."]
+    unknown = [k for k in shares if k not in known_ids]
+    if unknown:
+        return errs + [f"Unknown strategy: {', '.join(unknown)}."]
+    vals = list(shares.values())
+    if any(not isinstance(v, (int, float)) or isinstance(v, bool) or v < 0 or v > 100 for v in vals):
+        return errs + ["Each share must be between 0% and 100%."]
+    total = sum(vals)
+    if abs(total - 100) > 0.01:
+        errs.append(f"Shares must add up to 100% (now {total:g}%).")
+    for key, lo, hi in (("risk_per_trade_pct", 0.1, 5.0), ("max_per_stock_pct", 1.0, 100.0)):
+        v = plan.get(key)
+        if v is not None and (not isinstance(v, (int, float)) or not lo <= v <= hi):
+            errs.append(f"{key} must be between {lo:g} and {hi:g}.")
+    return errs
 
 
 def estimated_exit_costs(symbol: str, exchange: str, qty: int, price: float,

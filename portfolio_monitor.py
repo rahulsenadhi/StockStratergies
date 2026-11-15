@@ -23,8 +23,8 @@ from pathlib import Path
 
 from core.exit_monitor import IST, Evaluation, _as_ist, completed_cutoff, evaluate_holding
 from core.portfolio import (DEFAULT_SETTINGS, LedgerCorrupt, LedgerValidationError,
-                            _atomic_write, append_transaction, estimated_exit_costs, load_ledger, load_settings, positions,
-                            universe_index, validate_transaction)
+                            _atomic_write, append_transaction, estimated_exit_costs, known_strategy_ids, load_ledger,
+                            load_settings, positions, universe_index, validate_plan_settings, validate_transaction)
 from core.portfolio_alerts import (AlertsLockTimeout, acknowledge, load_alerts,
                                    update_saved_alerts, with_ack_status)
 
@@ -119,13 +119,13 @@ def ensure_settings(path: Path) -> dict:
 
 
 def _strategies(ledger: list[dict]) -> dict[str, str]:
-    """momentum_edge unless every active BUY of the symbol is strategy 'other'."""
+    """The one strategy of all active BUYs of a symbol; momentum_edge when they are mixed."""
     voided = {t.get("voids") for t in ledger if t.get("type") == "VOID"}
     seen: dict[str, set] = {}
     for t in ledger:
         if t.get("type") == "BUY" and t.get("id") not in voided:
             seen.setdefault(t["symbol"], set()).add(t.get("strategy", "momentum_edge"))
-    return {s: ("other" if v == {"other"} else "momentum_edge") for s, v in seen.items()}
+    return {s: (next(iter(v)) if len(v) == 1 else "momentum_edge") for s, v in seen.items()}
 
 
 def _unrealised(pos, ev: Evaluation) -> dict:
@@ -305,6 +305,28 @@ def append_only(ledger_path: Path, tx_file: Path) -> int:
     return _emit({"ok": True, "transaction": stored}, 0)
 
 
+def plan_settings_only(settings_path: Path, plan_file: Path) -> int:
+    """Validate and save the Today's plan settings block; other settings keys are kept."""
+    try:
+        plan = json.loads(plan_file.read_text(encoding="utf-8"))
+        if not isinstance(plan, dict):
+            raise ValueError("plan settings must be a JSON object")
+    except (OSError, ValueError) as exc:
+        return _emit({"ok": False, "errors": [f"cannot read plan settings: {exc}"]}, 2)
+    errors = validate_plan_settings(plan, known_strategy_ids())
+    if errors:
+        return _emit({"ok": False, "errors": errors}, 2)
+    try:
+        raw = json.loads(settings_path.read_text(encoding="utf-8")) if settings_path.exists() else {}
+    except (OSError, ValueError) as exc:
+        return _emit({"ok": False, "errors": [f"settings file unreadable, nothing written: {exc}"]}, 1)
+    raw = raw if isinstance(raw, dict) else {}
+    merged = dict(DEFAULT_SETTINGS["plan"])
+    merged.update({k: v for k, v in plan.items() if k in merged})
+    _atomic_write(settings_path, {**raw, "plan": merged})
+    return _emit({"ok": True}, 0)
+
+
 def ack_only(alerts_path: Path, alert_id: str) -> int:
     """Acknowledge an alert; never touches the ledger."""
     try:
@@ -325,7 +347,10 @@ def main(argv: list[str] | None = None, *, now: datetime | None = None,
     ap.add_argument("--validate-only", type=Path, metavar="CANDIDATE_LEDGER")
     ap.add_argument("--append", type=Path, metavar="TX_JSON", help="validate and append one transaction")
     ap.add_argument("--ack", metavar="ALERT_ID", help="acknowledge an alert (not a sale)")
+    ap.add_argument("--plan-settings", type=Path, metavar="PLAN_JSON", help="validate and save Today's plan settings")
     args = ap.parse_args(argv)
+    if args.plan_settings:
+        return plan_settings_only(args.dir / "settings.json", args.plan_settings)
     if args.append:
         return append_only(args.ledger or args.dir / "ledger.json", args.append)
     if args.ack:

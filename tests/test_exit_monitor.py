@@ -164,3 +164,13 @@ def test_never_uses_forbidden_words():
     for last in (80, 100, 140):
         text = ev(uptrend(last=last)).explanation.lower()
         assert "guarantee" not in text and "no loss" not in text and "100%" not in text
+
+
+def test_monthly_holding_has_no_price_exit():
+    e = ev(uptrend(last=80), pos(strategy="monthly_rotation"))
+    assert e.action == "HOLD" and "month-end rotation" in e.explanation
+
+
+def test_other_signal_strategies_are_review():
+    e = ev(uptrend(last=80), pos(strategy="ipo_edge"))
+    assert e.action == "REVIEW" and "No automated exit rules" in e.explanation

@@ -369,3 +369,21 @@ def test_no_negative_zero(path):
     assert pos.realised_pnl == 0.0 and math.copysign(1, pos.realised_pnl) == 1.0
     from decimal import Decimal
     assert math.copysign(1, pf._money(Decimal("-0.001"))) == 1.0
+
+
+def test_buy_accepts_plan_strategy_ids():
+    for sid in ("monthly_rotation", "momentum_edge", "ipo_edge", "pead", "other"):
+        assert pf.validate_transaction(buy(strategy=sid), [], UNIVERSE, today=TODAY) == [], sid
+    assert any("strategy" in e for e in pf.validate_transaction(buy(strategy="bogus"), [], UNIVERSE, today=TODAY))
+
+
+def test_validate_plan_settings():
+    ids = ["monthly_rotation", "momentum_edge", "ipo_edge"]
+    good = {"total_money": 1000000, "shares": {"monthly_rotation": 70, "momentum_edge": 30}}
+    assert pf.validate_plan_settings(good, ids) == []
+    assert pf.validate_plan_settings({**good, "shares": {"monthly_rotation": 70, "momentum_edge": 20}}, ids) == [
+        "Shares must add up to 100% (now 90%)."]
+    assert pf.validate_plan_settings({**good, "total_money": -5}, ids) == ["Total money must be a number above 0."]
+    assert pf.validate_plan_settings({**good, "shares": {"monthly_rotation": 100, "nope": 0}}, ids) == [
+        "Unknown strategy: nope."]
+    assert pf.validate_plan_settings({**good, "shares": {"monthly_rotation": 120, "momentum_edge": -20}}, ids)

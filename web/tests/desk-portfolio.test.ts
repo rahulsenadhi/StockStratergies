@@ -192,3 +192,18 @@ describe("loadPortfolioView", () => {
     expect(error).toMatch(/could not be read/);
   });
 });
+
+describe("purchase form strategy choice", () => {
+  it("offers every plan strategy in plain words", async () => {
+    const { TransactionForm } = await import("@/components/desk/portfolio/transaction-form");
+    const { createElement } = await import("react");
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const html = renderToStaticMarkup(createElement(TransactionForm, {
+      kind: "BUY", holdings: [], busy: false, disabled: false, onSave: async () => ({ ok: true }) } as never));
+    for (const [value, label] of [["monthly_rotation", "Monthly rotation"], ["momentum_edge", "Momentum Edge"],
+      ["ipo_edge", "Newly listed (IPO)"], ["pead", "After earnings (PEAD)"], ["other", "Other"]]) {
+      expect(html).toContain(`value="${value}"`);
+      expect(html).toContain(label);
+    }
+  });
+});
