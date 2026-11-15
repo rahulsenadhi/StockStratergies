@@ -113,3 +113,77 @@ def test_rule_labels_and_keys():
     assert Rule(15, ema_exit=True).key() == "s15_ema"
     assert Rule(8, trail_pct=15).key() == "s8_tr15" and Rule(8, trail_pct=15).label() == "Stop -8%, trail 15% below the high"
     assert Rule(5).label() == "Stop -5%, otherwise hold up to 250 days"
+
+
+# ---------------------------------------------------------------- Task 2
+
+WIN, LOSS = TradeResult(5.0, 10, "target", False), TradeResult(-5.0, 10, "stop", False)
+
+
+def test_grid_has_156_unique_rules():
+    g = sell_rules.build_grid()
+    assert len(g) == 156 and len({r.key() for r in g}) == 156
+    assert sum(r.ema_exit for r in g) == 12
+
+
+def test_stats_of_empty_and_basic():
+    assert sell_rules.stats([])["n"] == 0 and sell_rules.stats([])["success_rate"] is None
+    s = sell_rules.stats([TradeResult(10, 5, "target", False), TradeResult(-8, 3, "stop", False),
+                          TradeResult(2, 9, "time", True)])
+    assert s["success_rate"] == 0.667 and s["median_return"] == 2.0 and s["worst_return"] == -8.0
+    assert s["n"] == 3 and s["median_days_held"] == 5 and s["open_at_horizon"] == 1 and s["mean_return"] == 1.33
+
+
+def test_choose_safe_only_considers_stops_up_to_8():
+    wide, tight = Rule(15, target_pct=20), Rule(8, target_pct=20)
+    matrix = {wide.key(): [WIN, WIN, WIN], tight.key(): [WIN, LOSS, WIN]}
+    assert sell_rules.choose(matrix, [wide, tight], [0, 1, 2], "safe") == tight
+    assert sell_rules.choose(matrix, [wide, tight], [0, 1, 2], "risk") == wide
+
+
+def test_choose_returns_none_when_no_eligible_results():
+    wide, tight = Rule(15), Rule(5)
+    matrix = {wide.key(): [WIN, WIN], tight.key(): [None, None]}
+    assert sell_rules.choose(matrix, [wide, tight], [0, 1], "safe") is None
+
+
+def _dates(years_counts):
+    out = []
+    for year, n in years_counts:
+        out += [pd.Timestamp(f"{year}-03-01") + pd.Timedelta(days=i) for i in range(n)]
+    return out
+
+
+def test_walk_forward_never_scores_training_trades():
+    a, b = Rule(8, target_pct=10), Rule(5, target_pct=10)
+    dates = _dates([(2018, 10), (2019, 10), (2020, 10), (2021, 10), (2022, 10), (2023, 10)])
+    early = [d.year < 2022 for d in dates]
+    matrix = {a.key(): [WIN if e else LOSS for e in early], b.key(): [LOSS if e else WIN for e in early]}
+    wf = sell_rules.walk_forward(matrix, [a, b], dates, "safe", "yearly")
+    assert wf["picks"][0] == ("2021", a.key())        # 30 trades before 2021 -> first test year 2021
+    year_2022 = [i for i, d in enumerate(dates) if d.year == 2022]
+    assert all(wf["oos"][i].ret_pct < 0 for i in year_2022)   # A chosen on the past, scored on 2022 losses
+    assert wf["periods"] == 3
+
+
+def test_walk_forward_skips_years_without_30_prior_trades():
+    a = Rule(8)
+    dates = _dates([(2018, 15), (2019, 14), (2020, 5), (2021, 5)])
+    wf = sell_rules.walk_forward({a.key(): [WIN] * len(dates)}, [a], dates, "safe", "yearly")
+    assert [p[0] for p in wf["picks"]] == ["2021"]     # 29 before 2020, 34 before 2021
+
+
+def test_split_mode_uses_latest_40_percent():
+    a = Rule(8)
+    dates = _dates([(2026, 10)])
+    wf = sell_rules.walk_forward({a.key(): [WIN] * 10}, [a], dates, "safe", "split")
+    assert len(wf["oos"]) == 4 and wf["periods"] == 1 and wf["picks"] == [("latest 40%", a.key())]
+    assert sorted(wf["oos"]) == [6, 7, 8, 9]
+
+
+def test_results_matrix_aligns_to_trades():
+    good = bars([FLAT, (130, 131, 129, 130)])
+    short = bars([FLAT] * 5, pad=0)
+    m = sell_rules.results_matrix([good, short], [100.0, 100.0], [Rule(8, target_pct=20)], ZERO)
+    row = m["s8_t20"]
+    assert row[0].exit_kind == "target" and row[1] is None

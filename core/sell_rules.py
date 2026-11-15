@@ -137,3 +137,97 @@ def simulate(path: pd.DataFrame, entry_price: float, rule: Rule, costs: tuple[fl
         elif rule.ema_exit and not math.isnan(ema[i]) and c < ema[i]:
             queued = "ema"
     return done(closes[-1], len(rows), "horizon", at_horizon=True)
+
+
+# ---------------------------------------------------------------- grid, statistics, selection
+
+STOPS = (5, 8, 10, 15)
+TARGETS = (10, 15, 20, 30, 50)
+TRAILS = (10, 15, 20)
+TIME_CAPS = (None, 40, 90, 120)
+SAFE_MAX_STOP = 8
+MIN_TRAIN_TRADES = 30
+SPLIT_TRAIN_SHARE = 0.6
+
+
+def build_grid() -> list[Rule]:
+    """156 rules: 4 stops x (none, 5 targets, 3 trails) x 4 time caps, plus 12 EMA variants."""
+    exits: list[dict] = [{}] + [{"target_pct": t} for t in TARGETS] + [{"trail_pct": t} for t in TRAILS]
+    grid = [Rule(s, max_days=cap, **e) for s in STOPS for e in exits for cap in TIME_CAPS]
+    for s in STOPS:
+        grid += [Rule(s, ema_exit=True), Rule(s, target_pct=20, ema_exit=True), Rule(s, target_pct=30, ema_exit=True)]
+    return grid
+
+
+def stats(results: list[TradeResult]) -> dict:
+    keys = ("success_rate", "median_return", "mean_return", "worst_return", "median_days_held")
+    if not results:
+        return {"n": 0, "open_at_horizon": 0, **{k: None for k in keys}}
+    rets = pd.Series([r.ret_pct for r in results], dtype=float)
+    days = pd.Series([r.days for r in results], dtype=float)
+    return {"success_rate": round(float((rets > 0).mean()), 3),
+            "median_return": round(float(rets.median()), 2),
+            "mean_return": round(float(rets.mean()), 2),
+            "worst_return": round(float(rets.min()), 2),
+            "median_days_held": int(round(float(days.median()))),
+            "n": len(results),
+            "open_at_horizon": sum(r.open_at_horizon for r in results)}
+
+
+def results_matrix(paths: list[pd.DataFrame], entries: list[float], grid: list[Rule],
+                   costs: tuple[float, float]) -> dict[str, list[TradeResult | None]]:
+    return {rule.key(): [simulate(p, e, rule, costs) for p, e in zip(paths, entries)] for rule in grid}
+
+
+def _picked(matrix: dict, rule: Rule, idx: list[int]) -> list[TradeResult]:
+    row = matrix[rule.key()]
+    return [row[i] for i in idx if row[i] is not None]
+
+
+def choose(matrix: dict, grid: list[Rule], idx: list[int], style: str) -> Rule | None:
+    """Best rule on trades ``idx``: safe = stop <= 8%, most winners; risk = highest mean return."""
+    best, best_score = None, None
+    for rule in grid:
+        if style == "safe" and rule.stop_pct > SAFE_MAX_STOP:
+            continue
+        s = stats(_picked(matrix, rule, idx))
+        if s["n"] == 0:
+            continue
+        score = ((s["success_rate"], s["median_return"]) if style == "safe"
+                 else (s["mean_return"], s["median_return"]))
+        if best_score is None or score > best_score:
+            best, best_score = rule, score
+    return best
+
+
+def _scorable(matrix: dict, n: int) -> list[bool]:
+    return [any(row[i] is not None for row in matrix.values()) for i in range(n)]
+
+
+def walk_forward(matrix: dict, grid: list[Rule], entry_dates: list[pd.Timestamp], style: str, mode: str) -> dict:
+    """Choose on earlier trades, score on later ones.  oos is keyed by trade index."""
+    ok = _scorable(matrix, len(entry_dates))
+    oos: dict[int, TradeResult] = {}
+    picks: list[tuple[str, str]] = []
+
+    def score(rule: Rule | None, label: str, test_idx: list[int]) -> None:
+        if rule is None or not test_idx:
+            return
+        picks.append((label, rule.key()))
+        row = matrix[rule.key()]
+        oos.update({i: row[i] for i in test_idx if row[i] is not None})
+
+    if mode == "yearly":
+        for year in sorted({d.year for d in entry_dates}):
+            train = [i for i, d in enumerate(entry_dates) if d.year < year and ok[i]]
+            if len(train) < MIN_TRAIN_TRADES:
+                continue
+            test = [i for i, d in enumerate(entry_dates) if d.year == year and ok[i]]
+            score(choose(matrix, grid, train, style), str(year), test)
+    elif mode == "split":
+        order = sorted((i for i in range(len(entry_dates)) if ok[i]), key=lambda i: entry_dates[i])
+        cut = int(round(len(order) * SPLIT_TRAIN_SHARE))
+        score(choose(matrix, grid, order[:cut], style), "latest 40%", order[cut:])
+    else:
+        raise ValueError(f"unknown walk-forward mode: {mode}")
+    return {"oos": oos, "picks": picks, "periods": len(picks)}
