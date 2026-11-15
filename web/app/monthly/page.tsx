@@ -13,6 +13,7 @@ import {
   HOLD_EXIT_TITLE, MONTHLY_TITLE, loadMonthly, rankingAge, resolveSelected, testPeriod, type UiMonthly,
 } from "@/lib/desk/monthly";
 import { savedDataAges } from "@/lib/desk/saved-ages";
+import { loadSellPlans } from "@/lib/desk/sell-plans";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +40,9 @@ function Ranking({ data, initial }: { data: UiMonthly; initial: string | null })
 
 /** Monthly stock rotation (Streamlit render_monthly), in the same section order. */
 export default async function MonthlyPage({ searchParams }: { searchParams: SearchParams }) {
-  const [res, ages, params] = await Promise.all([loadMonthly(), savedDataAges(), searchParams]);
+  const [res, ages, params, sellPlans] = await Promise.all([
+    loadMonthly(), savedDataAges(), searchParams, loadSellPlans("monthly_rotation"),
+  ]);
   const age = rankingAge(ages.find((a) => a.name === "Monthly")?.ageDays ?? null);
   const header = (
     <PageHeader title={MONTHLY_TITLE} sub={MONTHLY_SUB}
@@ -73,7 +76,7 @@ export default async function MonthlyPage({ searchParams }: { searchParams: Sear
         basis={CONTEXT_BASIS} />
       <MonthlySelectionProvider key={initial ?? ""} initial={initial}>
         <Top5Card ranking={data.ranking} top5={data.top5} />
-        <HoldExitCard rec={data.exit_rec} title={HOLD_EXIT_TITLE} />
+        <HoldExitCard rec={data.exit_rec} title={HOLD_EXIT_TITLE} plans={sellPlans} />
         <SummaryCard summary={data.summary} chart={data.chart} />
         <Ranking data={data} initial={initial} />
       </MonthlySelectionProvider>

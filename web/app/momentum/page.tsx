@@ -8,6 +8,7 @@ import {
   CONTEXT_BASIS, CONTEXT_RULE, CONTEXT_UNIVERSE, MOMENTUM_SUB, MOMENTUM_TITLE, loadMomentum,
 } from "@/lib/desk/momentum";
 import { savedDataAges } from "@/lib/desk/saved-ages";
+import { loadSellPlans } from "@/lib/desk/sell-plans";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,9 @@ function firstParam(v: string | string[] | undefined): string | undefined {
 
 /** Price strength (Momentum) in Streamlit's section order. */
 export default async function MomentumPage({ searchParams }: { searchParams: SearchParams }) {
-  const [res, ages, params] = await Promise.all([loadMomentum(), savedDataAges(), searchParams]);
+  const [res, ages, params, sellPlans] = await Promise.all([
+    loadMomentum(), savedDataAges(), searchParams, loadSellPlans("momentum_edge"),
+  ]);
   const age = ages.find((a) => a.name === "Momentum")?.ageDays ?? null;
   const header = (
     <PageHeader title={MOMENTUM_TITLE} sub={MOMENTUM_SUB}
@@ -44,7 +47,7 @@ export default async function MomentumPage({ searchParams }: { searchParams: Sea
     <>
       {header}
       <ContextBar items={[["Universe", universe], ["Test period", period], ["Rule", CONTEXT_RULE]]} basis={CONTEXT_BASIS} />
-      <MomentumDesk data={data} ticker={firstParam(params.ticker)} />
+      <MomentumDesk data={data} ticker={firstParam(params.ticker)} sellPlans={sellPlans} />
       <ResearchNotice />
       <GlossaryDisclosure />
     </>
