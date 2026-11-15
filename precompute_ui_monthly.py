@@ -11,12 +11,13 @@ Output (project root):  ui_monthly.json   (schema version 1)
 from __future__ import annotations
 
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 import pandas as pd
 
 import master_dashboard as md
+from core.plan import next_rotation
 from precompute_ui_home import _clean, _traces, write_snapshot
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -112,6 +113,16 @@ def _rebalances(reb) -> dict:
     return {'total': len(reb), 'rows': rows}
 
 
+def _held(reb) -> dict | None:
+    """The latest month-end pick: the stocks the model holds until the next rotation."""
+    if reb is None or reb.empty:
+        return None
+    last = reb.iloc[-1]
+    text = md._monthly_tickers(last['Top5_Stocks'])
+    symbols = [] if text == '—' else [t.strip() for t in text.split(',')]
+    return {'date': str(last['Date'])[:10], 'symbols': symbols}
+
+
 def _checks() -> list[dict]:
     out = []
     for title, status, note in md.MONTHLY_CHECKS:
@@ -120,7 +131,7 @@ def _checks() -> list[dict]:
     return out
 
 
-def build_ui_monthly(m: dict) -> dict:
+def build_ui_monthly(m: dict, today: date | None = None) -> dict:
     colour = md.THEME[md.S_MONTHLY]['color']
     eq = m.get('equity')
     ranks = m.get('rankings', pd.DataFrame())
@@ -140,6 +151,8 @@ def build_ui_monthly(m: dict) -> dict:
                 if has_ranks else [],
         'closes': _closes(ranks) if has_ranks else {},
         'rebalances': _rebalances(reb),
+        'held': _held(reb),
+        'next_rotation': next_rotation(today or date.today()).isoformat(),
         'checks': _checks(),
         'exit_rec': md._pick_rec('monthly_rotation'),
     })

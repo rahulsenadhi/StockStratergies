@@ -5,6 +5,7 @@ import { ContextBar, EmptyState, PageHeader, StatusPill } from "@/components/des
 import { HoldExitCard } from "@/components/desk/hold-exit-card";
 import { MonthlySelectionProvider } from "@/components/desk/monthly/selection";
 import { Top5Card } from "@/components/desk/monthly/top5-card";
+import { HeldCard } from "@/components/desk/monthly/held-card";
 import { LowerTabs } from "@/components/desk/monthly/lower-tabs";
 import { RankingDesk } from "@/components/desk/monthly/ranking-desk";
 import { SummaryCard } from "@/components/desk/monthly/summary-card";
@@ -75,7 +76,8 @@ export default async function MonthlyPage({ searchParams }: { searchParams: Sear
         items={[["Universe", CONTEXT_UNIVERSE], ["Test period", testPeriod(data.summary)], ["Rule", CONTEXT_RULE]]}
         basis={CONTEXT_BASIS} />
       <MonthlySelectionProvider key={initial ?? ""} initial={initial}>
-        <Top5Card ranking={data.ranking} top5={data.top5} />
+        <HeldCard ranking={data.ranking} held={data.held} nextRotation={data.next_rotation} />
+        <Top5Card ranking={data.ranking} top5={data.top5} nextRotation={data.next_rotation} />
         <HoldExitCard rec={data.exit_rec} title={HOLD_EXIT_TITLE} plans={sellPlans} />
         <SummaryCard summary={data.summary} chart={data.chart} />
         <Ranking data={data} initial={initial} />

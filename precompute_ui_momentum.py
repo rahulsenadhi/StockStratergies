@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import contextlib
 import html
+import math
 import re
 import sys
 from datetime import datetime
@@ -30,6 +31,8 @@ OUT = BASE_DIR / 'ui_momentum.json'
 MOMENTUM_VERSION = 1
 CHART_SESSIONS = 90       # the detail chart keeps the last 90 sessions
 CRITERIA_BLOCKS = 7       # F1-F6 plus the breakout trigger
+VOL_LOOKBACK = 50         # volume average days (momentum_edge_backtest.py vol_lookback_days)
+BREAKOUT_VOLUME_NEEDED = 1.5  # VOL_MULTIPLIER in master_dashboard._compute_momentum_signals_from_parquet
 TABS = ('BUY NOW', 'WATCH', 'FORMING')
 FUNNEL_KEYS = ('total', 'sufficient_data', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'vol_bk')
 TONES = {'var(--success)': 'gain', 'var(--warning)': 'warn', 'var(--destructive)': 'loss'}
@@ -79,12 +82,38 @@ def _signal_row(r: pd.Series) -> dict:
     return {'symbol': _symbol(r['Ticker']), **{k: _get(r, c) for k, c in cols.items()}}
 
 
+def _breakout_volume(symbol: str, bk_date) -> dict:
+    """Breakout-day volume over the prior 50-day average, as the scanner's volume rule reads it
+    (vol_avg50_s = 50-day mean shifted one day, momentum_edge_backtest.py ~382/403)."""
+    none = {'bk_vol_ratio': None, 'bk_volume_ok': None}
+    path = _chart_path(symbol)
+    if path is None or not bk_date:
+        return none
+    try:
+        vol = pd.read_csv(path, index_col=0, parse_dates=True)['Volume']
+        avg = vol.rolling(VOL_LOOKBACK).mean().shift(1)
+        day = pd.Timestamp(bk_date)
+        if day not in vol.index or pd.isna(avg.loc[day]) or avg.loc[day] <= 0:
+            return none
+        ratio = float(vol.loc[day] / avg.loc[day])
+    except (OSError, KeyError, ValueError, TypeError) as exc:
+        print(f'warning: {symbol} breakout volume not read ({exc})', file=sys.stderr)
+        return none
+    # Round down for display so 1.496 shows as 1.49x, never as a passing-looking 1.50x;
+    # the yes/no uses the exact ratio, as the scanner does.
+    return {'bk_vol_ratio': math.floor(ratio * 100) / 100, 'bk_volume_ok': ratio >= BREAKOUT_VOLUME_NEEDED}
+
+
 def _recent_rows(recent: pd.DataFrame) -> list[dict]:
     cols = {'days_ago': 'Days Ago', 'bk_date': 'Bk Date', 'bk_price': 'Bk Price (₹)',
             'close': 'Close (₹)', 'off_bk': '% Off Bk', 'ema220': '220 EMA (₹)',
             'vol_ratio': 'Vol Ratio', 'stop': 'Stop (₹)'}
-    return [{'symbol': _symbol(r['Ticker']), **{k: _get(r, c) for k, c in cols.items()}}
-            for _, r in recent.iterrows()]
+    rows = []
+    for _, r in recent.iterrows():
+        symbol = _symbol(r['Ticker'])
+        rows.append({'symbol': symbol, **{k: _get(r, c) for k, c in cols.items()},
+                     **_breakout_volume(symbol, _get(r, 'Bk Date'))})
+    return rows
 
 
 # ── views (all / ATH-only) ────────────────────────────────────────────────────

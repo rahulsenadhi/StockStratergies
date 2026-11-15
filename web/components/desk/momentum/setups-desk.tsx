@@ -7,7 +7,7 @@ import { Tabs } from "@/components/desk/tabs";
 import { IndicatorChart } from "@/components/desk/momentum/indicator-chart";
 import { signalTone, StockRail, type RailStock } from "@/components/desk/momentum/stock-rail";
 import {
-  EMPTY_NO_SIGNALS, HIST_NOTE, RAIL_PLACEHOLDER, countsLine, exchangeOf, RECENT_NOTE, SETUPS_META, SETUPS_TITLE, recentCells, signalCells, tabLabels, tabRows,
+  EMPTY_NO_SIGNALS, HIST_NOTE, RAIL_PLACEHOLDER, breakoutVolume, countsLine, exchangeOf, RECENT_NOTE, SETUPS_META, SETUPS_TITLE, recentCells, signalCells, tabLabels, tabRows,
   type RecentRow, type SetupTab, type SignalRow, type UiMomentum, type ViewKey,
 } from "@/lib/desk/momentum-text";
 import type { DeskColumn } from "@/lib/desk/table";
@@ -50,12 +50,14 @@ const EXTRA: DeskColumn<SignalRow>[] = [
 const RECENT_COLUMNS: DeskColumn<RecentRow>[] = [
   { key: "stock", label: "Stock", kind: "name", priority: 1, sortValue: (r) => r.symbol, render: (r) => <NameCell title={r.symbol} sub={exchangeOf(r.symbol)} /> },
   { key: "days", label: "Days ago", kind: "num", priority: 1, sortValue: (r) => r.days_ago, render: (r) => recentCells(r).daysAgo },
-  { key: "bkd", label: "Breakout date", kind: "text", priority: 2, sortValue: (r) => r.bk_date, render: (r) => recentCells(r).bkDate },
+  { key: "bkd", label: "Breakout date", kind: "text", priority: 3, sortValue: (r) => r.bk_date, render: (r) => recentCells(r).bkDate },
   { key: "bkp", label: "Breakout price", kind: "num", priority: 2, sortValue: (r) => r.bk_price, render: (r) => recentCells(r).bkPrice },
-  { key: "close", label: "Close", kind: "num", priority: 1, sortValue: (r) => r.close, render: (r) => recentCells(r).close },
+  { key: "close", label: "Close", kind: "num", priority: 2, sortValue: (r) => r.close, render: (r) => recentCells(r).close },
   { key: "off", label: "% off breakout", kind: "num", priority: 1, sortValue: (r) => r.off_bk, render: (r) => recentCells(r).offBk },
   { key: "ema", label: "220 EMA", kind: "num", priority: 3, sortValue: (r) => r.ema220, render: (r) => recentCells(r).ema220 },
-  { key: "vol", label: "Volume", kind: "num", priority: 3, sortValue: (r) => r.vol_ratio, render: (r) => recentCells(r).volRatio },
+  { key: "bkvol", label: "Breakout volume", kind: "num", priority: 1, sortValue: (r) => r.bk_vol_ratio ?? null,
+    render: (r) => { const v = breakoutVolume(r); return <span title={v.why || undefined}>{v.cell}</span>; } },
+  { key: "vol", label: "Volume today", kind: "num", priority: 3, sortValue: (r) => r.vol_ratio, render: (r) => recentCells(r).volRatio },
   { key: "stop", label: "Stop", kind: "num", priority: 2, sortValue: (r) => r.stop, render: (r) => recentCells(r).stop },
 ];
 
@@ -70,7 +72,9 @@ function railStock(data: UiMomentum, symbol: string): RailStock | null {
   const r = data.recent.find((x) => x.symbol === symbol);
   if (!r) return null;
   const c = recentCells(r);
-  return { symbol, company: symbol, price: c.close, pillLabel: "Broke out last 7 days", pillTone: "muted", stop: c.stop, signal: null };
+  const v = breakoutVolume(r);
+  return { symbol, company: symbol, price: c.close, pillLabel: v.pill.label, pillTone: v.pill.tone, stop: c.stop, signal: null,
+    note: v.why || undefined };
 }
 
 interface SetupsDeskProps {

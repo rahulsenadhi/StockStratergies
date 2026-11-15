@@ -79,6 +79,10 @@ export interface RecentRow {
   ema220: Num;
   vol_ratio: Num;
   stop: Num;
+  /** Breakout-day volume over the prior 50-day average (absent in files saved before 2026-11-15). */
+  bk_vol_ratio?: Num;
+  /** True when that volume met the strategy's 1.5x rule. */
+  bk_volume_ok?: boolean | null;
 }
 
 export interface FunnelData {
@@ -314,6 +318,22 @@ export function recentCells(r: RecentRow) {
   };
 }
 
+/** The strategy's breakout volume rule: at least this many times the 50-day average. */
+const BREAKOUT_VOLUME_NEEDED = "1.5×";
+
+/** Why a recent breakout was or was not a buy, from its breakout-day volume. */
+export function breakoutVolume(r: RecentRow): { cell: string; pill: { label: string; tone: Tone }; why: string } {
+  const v = r.bk_vol_ratio ?? null;
+  const cell = orDash(v, (n) => `${pyFixed(n, 2)}×`);
+  if (v === null || r.bk_volume_ok == null) return { cell, pill: { label: "Broke out last 7 days", tone: "muted" }, why: "" };
+  if (r.bk_volume_ok) {
+    return { cell, pill: { label: "Volume rule met", tone: "gain" },
+      why: `Broke its high on ${cell} normal volume, which meets the ${BREAKOUT_VOLUME_NEEDED} rule.` };
+  }
+  return { cell, pill: { label: "No buy: weak volume", tone: "warn" },
+    why: `Broke its high on ${cell} normal volume. The rule needs ${BREAKOUT_VOLUME_NEEDED}, so there was no buy.` };
+}
+
 export function tradeCells(r: TradeRow) {
   return {
     entryDate: text(r.entry_date),
@@ -390,10 +410,11 @@ export const CHART_NOTE =
 export const SETUPS_TITLE = "Today's setups";
 export const SETUPS_META = "Sorted by score · evaluated on yesterday's close";
 export const RECENT_NOTE =
-  "Stocks that crossed their prior 52-week close high in the past week. They may have pulled back today (so they " +
-  "do not appear as BUY NOW) but are still trading above their EMA220 and above 92% of the breakout price, i.e. " +
-  "still buyable on a pullback. % off breakout is how far today's close is from the breakout-day close " +
-  "(negative = pulled back).";
+  "Stocks that closed above their 52-week high in the past week, are still above their 220-day line and have not " +
+  "fallen more than 8% below the breakout close. A breakout " +
+  "is a buy only when that day's volume was at least 1.5× its 50-day average (Breakout volume column). After a " +
+  "breakout the stock leaves the setups list until it dips below its 220-day line again. % off breakout is how far " +
+  "today's close is from the breakout-day close (negative = pulled back).";
 export const HIST_NOTE =
   "Hist Win% / Hist Avg% — historical performance of past trades with the same Entry Type + Recovery Speed " +
   "combo. Based on closed backtest trades only.";

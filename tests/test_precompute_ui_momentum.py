@@ -257,7 +257,8 @@ def test_trade_row_formatting(pre, mo):
 def test_recent_and_funnel(pre, mo, monkeypatch):
     out = pre.build_ui_momentum(mo)
     assert out['recent'][0] == {'symbol': 'DDD', 'days_ago': 0, 'bk_date': '2026-11-06', 'bk_price': 50.0,
-                                'close': 50.0, 'off_bk': 0.0, 'ema220': 40.0, 'vol_ratio': 1.5, 'stop': 42.5}
+                                'close': 50.0, 'off_bk': 0.0, 'ema220': 40.0, 'vol_ratio': 1.5, 'stop': 42.5,
+                                'bk_vol_ratio': None, 'bk_volume_ok': None}
     assert out['funnel']['is_bull'] is True and out['funnel']['total'] == 500
     assert [s['key'] for s in out['funnel']['steps']] == [
         'total', 'sufficient_data', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'vol_bk']
@@ -290,3 +291,42 @@ def test_main_writes_atomic_json(pre, mo, monkeypatch, tmp_path):
     pre.main()
     assert json.loads(target.read_text(encoding='utf-8'))['version'] == 1
     assert not list(tmp_path.glob('*.json.tmp'))
+
+
+def _write_volume_csv(base, symbol, volumes, start='2026-01-01'):
+    folder = base / 'data' / 'nse_bse'
+    folder.mkdir(parents=True, exist_ok=True)
+    idx = pd.bdate_range(start, periods=len(volumes))
+    close = np.full(len(volumes), 100.0)
+    pd.DataFrame({'Open': close, 'High': close, 'Low': close, 'Close': close,
+                  'Volume': np.asarray(volumes, dtype=float)}, index=idx).to_csv(folder / f'{symbol}.NS.csv')
+    return idx
+
+
+def test_recent_row_has_breakout_day_volume(pre, mo, isolated):
+    # 50 quiet days at 1000, then the breakout day at 1400 (1.4x the prior 50-day average: weak).
+    idx = _write_volume_csv(isolated, 'DDD', [1000.0] * 50 + [1400.0, 900.0])
+    mo['recent_breakouts'].loc[0, 'Bk Date'] = idx[50].strftime('%Y-%m-%d')
+    row = pre.build_ui_momentum(mo)['recent'][0]
+    assert row['bk_vol_ratio'] == pytest.approx(1.4)
+    assert row['bk_volume_ok'] is False
+
+
+def test_recent_row_strong_breakout_volume(pre, mo, isolated):
+    idx = _write_volume_csv(isolated, 'DDD', [1000.0] * 50 + [1500.0])
+    mo['recent_breakouts'].loc[0, 'Bk Date'] = idx[50].strftime('%Y-%m-%d')
+    row = pre.build_ui_momentum(mo)['recent'][0]
+    assert row['bk_vol_ratio'] == pytest.approx(1.5)
+    assert row['bk_volume_ok'] is True
+
+
+def test_recent_row_without_price_file_has_no_breakout_volume(pre, mo, isolated):
+    row = pre.build_ui_momentum(mo)['recent'][1]
+    assert row['bk_vol_ratio'] is None and row['bk_volume_ok'] is None
+
+
+def test_breakout_volume_just_under_rule_never_shows_as_passing(pre, mo, isolated):
+    idx = _write_volume_csv(isolated, 'DDD', [1000.0] * 50 + [1496.0])
+    mo['recent_breakouts'].loc[0, 'Bk Date'] = idx[50].strftime('%Y-%m-%d')
+    row = pre.build_ui_momentum(mo)['recent'][0]
+    assert row['bk_vol_ratio'] == 1.49 and row['bk_volume_ok'] is False

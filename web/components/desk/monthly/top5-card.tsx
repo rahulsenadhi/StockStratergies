@@ -4,7 +4,7 @@ import { DeskTable, NameCell } from "@/components/desk/desk-table";
 import { ChangePill, SectionHead } from "@/components/desk/primitives";
 import { useMonthlySelection } from "@/components/desk/monthly/selection";
 import { RAIL_ID } from "@/components/desk/monthly/ranking-desk";
-import { TOP5_CARD_SUB, TOP5_CARD_TITLE, rankCells, type RankRow } from "@/lib/desk/monthly-text";
+import { TOP5_CARD_TITLE, rankCells, top5Sub, type RankRow } from "@/lib/desk/monthly-text";
 import type { DeskColumn } from "@/lib/desk/table";
 
 const COLUMNS: DeskColumn<RankRow>[] = [
@@ -20,8 +20,16 @@ function scrollToRail() {
   document.getElementById(RAIL_ID)?.scrollIntoView({ block: "start" });
 }
 
-/** The stocks the model would hold this month, in saved top 5 order. */
-export function Top5Card({ ranking, top5, onSelect }: { ranking: RankRow[]; top5: string[]; onSelect?: (symbol: string) => void }) {
+interface Top5CardProps {
+  ranking: RankRow[];
+  top5: string[];
+  /** Next rotation day (YYYY-MM-DD), when the preview becomes the real pick. */
+  nextRotation?: string;
+  onSelect?: (symbol: string) => void;
+}
+
+/** Today's leaders: a daily preview of the next month-end pick, in saved top 5 order. */
+export function Top5Card({ ranking, top5, nextRotation, onSelect }: Top5CardProps) {
   const sel = useMonthlySelection();
   const pick = onSelect ?? sel?.select;
   const rows = top5
@@ -31,7 +39,7 @@ export function Top5Card({ ranking, top5, onSelect }: { ranking: RankRow[]; top5
   return (
     <section className="desk-stack" style={{ gap: 6 }} aria-label={TOP5_CARD_TITLE}>
       <SectionHead title={TOP5_CARD_TITLE} />
-      <p className="rd-note" style={{ margin: 0 }}>{TOP5_CARD_SUB}</p>
+      <p className="rd-note" style={{ margin: 0 }}>{top5Sub(nextRotation)}</p>
       <DeskTable rows={rows} columns={COLUMNS} getRowId={(r) => r.symbol} caption={TOP5_CARD_TITLE}
         selectedId={sel?.selected ?? null} onRowClick={pick ? (r) => { pick(r.symbol); scrollToRail(); } : undefined} />
     </section>

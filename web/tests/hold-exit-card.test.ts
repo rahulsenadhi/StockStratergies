@@ -85,8 +85,8 @@ describe("Top5Card", () => {
   const ranking = ["BAJFINANCE", "M&M", "HDFCBANK", "RELIANCE", "ULTRACEMCO", "ZZZ"].map((s, i) => row(i + 1, s));
   it("shows five rows in rank order with the sub-line", () => {
     const html = renderToStaticMarkup(h(Top5Card, { ranking, top5: ["BAJFINANCE", "M&M", "HDFCBANK", "RELIANCE", "ULTRACEMCO"], onSelect: () => {} }));
-    expect(html).toContain("Top 5 by today&#x27;s ranking");
-    expect(html).toContain("What the model would pick if it rebalanced today. It rebalances at month end. A model list, not an instruction.");
+    expect(html).toContain("Leading so far this month (preview)");
+    expect(html).toContain("Changes every day as prices move. The final pick is made at month end. Do not buy from this list before then.");
     const order = ["BAJFINANCE Ltd", "M&amp;M Ltd", "HDFCBANK Ltd", "RELIANCE Ltd", "ULTRACEMCO Ltd"].map((s) => html.indexOf(s));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);

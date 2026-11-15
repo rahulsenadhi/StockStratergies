@@ -80,6 +80,10 @@ export interface UiMonthly {
   rebalances: { total: number; rows: RebalanceRow[] };
   checks: CheckRow[];
   exit_rec: ExitRec | null;
+  /** The latest month-end pick, held until the next rotation (absent in files saved before 2026-11-15). */
+  held?: { date: string; symbols: string[] } | null;
+  /** Next rotation day, YYYY-MM-DD (the last weekday of the month). */
+  next_rotation?: string;
 }
 
 /** Which row is open: the requested symbol (".NS" optional) if it is in the full ranking, else the default. */
@@ -215,9 +219,25 @@ export const DETAIL_ROWS = {
 } as const;
 export const priceChartLabel = (sessions: number, savedTo: string): string =>
   `Closing price · last ${sessions} sessions (saved to ${savedTo})`;
-export const TOP5_CARD_TITLE = "Top 5 by today's ranking";
-export const TOP5_CARD_SUB = "What the model would pick if it rebalanced today. It rebalances at month end. A model list, not an instruction.";
-export const TOP5_TITLE = "Model top 5";
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const parseDay = (iso: string): Date => new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+const dateText = (iso: string): string => {
+  const d = parseDay(iso);
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+};
+/** "Mon 30 Nov 2026" from "2026-11-30". */
+export const dayText = (iso: string): string => `${WEEKDAYS[parseDay(iso).getUTCDay()]} ${dateText(iso)}`;
+
+export const HELD_CARD_TITLE = "Hold now: month-end pick";
+const HOLIDAY_NOTE = " (or the next trading day if that is a market holiday)";
+export const heldSub = (date: string, next: string | undefined): string =>
+  `Picked at the ${dateText(date)} month end. Keep these until the next rotation${next ? ` on ${dayText(next)}${HOLIDAY_NOTE}` : ""}.`;
+export const TOP5_CARD_TITLE = "Leading so far this month (preview)";
+export const top5Sub = (next: string | undefined): string =>
+  `Changes every day as prices move. The final pick is made ${next ? `on ${dayText(next)}${HOLIDAY_NOTE}` : "at month end"}. ` +
+  "Do not buy from this list before then.";
+export const TOP5_TITLE = "Leading now (preview)";
 export const TOP5_META = "RS score";
 export const exchangeLine = (symbol: string): string => `${symbol} · NSE`;
 

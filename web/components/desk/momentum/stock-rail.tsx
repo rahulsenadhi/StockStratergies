@@ -33,6 +33,8 @@ export interface RailStock {
   pillTone: Tone;
   stop: string;
   signal: SignalRow | null;
+  /** One plain line under the price, e.g. why a breakout was not a buy. */
+  note?: string;
 }
 
 /** Right rail: the chosen stock, its saved 90-session chart, the seven checks and a few facts. */
@@ -54,6 +56,7 @@ export function StockRail({ stock, detail, colour }: { stock: RailStock; detail:
           <span className="rd-li__val" style={{ fontSize: "var(--rd-fs-lg)", fontWeight: 600 }}>{stock.price}</span>
           <StatusPill label={stock.pillLabel} tone={stock.pillTone} />
         </div>
+        {stock.note ? <div className="rd-li"><span className="rd-li__sub" style={{ whiteSpace: "normal" }}>{stock.note}</span></div> : null}
       </section>
       <div className="desk-card" style={{ padding: "10px 12px" }}>
         {chart && chart.close.length > 0 ? (

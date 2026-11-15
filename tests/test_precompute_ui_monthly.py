@@ -150,3 +150,21 @@ def test_main_writes_atomic_json(pre, m, monkeypatch, tmp_path):
     pre.main()
     assert json.loads(target.read_text(encoding='utf-8'))['version'] == 1
     assert not list(tmp_path.glob('*.json.tmp'))
+
+
+def test_held_is_the_latest_month_end_pick(pre, m):
+    m['rebalance'] = _rebalance(3)
+    m['rebalance'].loc[2, 'Top5_Stocks'] = 'XXX.NS, YYY.NS, ZZZ.NS'
+    out = pre.build_ui_monthly(m, today=pd.Timestamp('2026-11-15').date())
+    assert out['held'] == {'date': m['rebalance']['Date'].iloc[-1], 'symbols': ['XXX', 'YYY', 'ZZZ']}
+
+
+def test_held_is_none_without_rebalances(pre, m):
+    m['rebalance'] = pd.DataFrame()
+    assert pre.build_ui_monthly(m, today=pd.Timestamp('2026-11-15').date())['held'] is None
+
+
+def test_next_rotation_is_last_weekday_of_month(pre, m):
+    # 30 Nov 2026 is a Monday; 31 Oct 2026 is a Saturday, so October's day is Fri 30 Oct.
+    assert pre.build_ui_monthly(m, today=pd.Timestamp('2026-11-15').date())['next_rotation'] == '2026-11-30'
+    assert pre.build_ui_monthly(m, today=pd.Timestamp('2026-10-30').date())['next_rotation'] == '2026-10-30'
