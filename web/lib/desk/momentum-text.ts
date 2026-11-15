@@ -146,6 +146,8 @@ export interface UiMomentum {
   signals: SignalRow[];
   tabs: Record<Bucket, string[]>;
   recent: RecentRow[];
+  /** Recent breakouts left out because their price files stopped updating (absent in older files). */
+  recent_left_out?: { count: number; oldest: string } | null;
   funnel: FunnelData | null;
   details: Record<string, StockDetail>;
   trades: TradeRow[];
@@ -332,6 +334,20 @@ export function breakoutVolume(r: RecentRow): { cell: string; pill: { label: str
   }
   return { cell, pill: { label: "No buy: weak volume", tone: "warn" },
     why: `Broke its high on ${cell} normal volume. The rule needs ${BREAKOUT_VOLUME_NEEDED}, so there was no buy.` };
+}
+
+const isoDay = (iso: string): string => {
+  const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+};
+
+/** One line under the Recent tab naming the stocks left out for old prices ("" when none). */
+export function recentLeftOutNote(x: { count: number; oldest: string } | null | undefined): string {
+  if (!x || x.count <= 0) return "";
+  if (x.count === 1) {
+    return `1 stock left out: its saved prices stopped updating (since ${isoDay(x.oldest)}), so its breakout date is not reliable.`;
+  }
+  return `${x.count} stocks left out: their saved prices stopped updating (some since ${isoDay(x.oldest)}), so their breakout dates are not reliable.`;
 }
 
 export function tradeCells(r: TradeRow) {

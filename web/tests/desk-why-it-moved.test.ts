@@ -109,3 +109,21 @@ describe("Monthly cards separate the held pick from today's preview", () => {
     expect(html).toContain("The final pick is made on Mon 30 Nov 2026 (or the next trading day if that is a market holiday).");
   });
 });
+
+import { recentLeftOutNote } from "@/lib/desk/momentum";
+
+describe("Momentum Recent tab: stocks left out for old prices", () => {
+  test("note names the count and the oldest last price day", () => {
+    expect(recentLeftOutNote({ count: 21, oldest: "2026-05-13" })).toBe(
+      "21 stocks left out: their saved prices stopped updating (some since 13 May 2026), so their breakout dates are not reliable.");
+    expect(recentLeftOutNote({ count: 1, oldest: "2026-09-29" })).toBe(
+      "1 stock left out: its saved prices stopped updating (since 29 Sep 2026), so its breakout date is not reliable.");
+    expect(recentLeftOutNote(null)).toBe("");
+    expect(recentLeftOutNote(undefined)).toBe("");
+  });
+  test("the Recent tab shows the note", () => {
+    const data = { ...momentum([rec({ bk_vol_ratio: 1.41, bk_volume_ok: false })]), recent_left_out: { count: 21, oldest: "2026-05-13" } };
+    const html = renderToStaticMarkup(h(MomentumDesk, { data, ticker: "UNIONBANK" }));
+    expect(html).toContain("21 stocks left out: their saved prices stopped updating");
+  });
+});

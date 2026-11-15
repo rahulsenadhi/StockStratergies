@@ -7,7 +7,7 @@ import { Tabs } from "@/components/desk/tabs";
 import { IndicatorChart } from "@/components/desk/momentum/indicator-chart";
 import { signalTone, StockRail, type RailStock } from "@/components/desk/momentum/stock-rail";
 import {
-  EMPTY_NO_SIGNALS, HIST_NOTE, RAIL_PLACEHOLDER, breakoutVolume, countsLine, exchangeOf, RECENT_NOTE, SETUPS_META, SETUPS_TITLE, recentCells, signalCells, tabLabels, tabRows,
+  EMPTY_NO_SIGNALS, HIST_NOTE, RAIL_PLACEHOLDER, breakoutVolume, recentLeftOutNote, countsLine, exchangeOf, RECENT_NOTE, SETUPS_META, SETUPS_TITLE, recentCells, signalCells, tabLabels, tabRows,
   type RecentRow, type SetupTab, type SignalRow, type UiMomentum, type ViewKey,
 } from "@/lib/desk/momentum-text";
 import type { DeskColumn } from "@/lib/desk/table";
@@ -111,6 +111,7 @@ export function SetupsDesk({ data, view, initial }: SetupsDeskProps) {
     panel = (
       <div className="desk-stack" style={{ gap: 8 }}>
         <p className="rd-note" style={{ margin: 0 }}>{RECENT_NOTE}</p>
+        {recentLeftOutNote(data.recent_left_out) ? <p className="rd-note" style={{ margin: 0 }}>{recentLeftOutNote(data.recent_left_out)}</p> : null}
         <div className="desk-compact">
         <DeskTable rows={data.recent} columns={RECENT_COLUMNS} getRowId={(r) => r.symbol} selectedId={selected}
           onRowClick={(r) => onRow(r.symbol)} caption="Stocks that broke out in the last 7 days" empty="No recent breakouts" />

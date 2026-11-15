@@ -104,6 +104,37 @@ def _breakout_volume(symbol: str, bk_date) -> dict:
     return {'bk_vol_ratio': math.floor(ratio * 100) / 100, 'bk_volume_ok': ratio >= BREAKOUT_VOLUME_NEEDED}
 
 
+def _last_date(path: Path | None) -> pd.Timestamp | None:
+    if path is None:
+        return None
+    try:
+        idx = pd.read_csv(path, index_col=0, parse_dates=True, usecols=[0]).index
+        return pd.Timestamp(idx.max()) if len(idx) else None
+    except (OSError, ValueError, TypeError) as exc:
+        print(f'warning: {path.name} last date not read ({exc})', file=sys.stderr)
+        return None
+
+
+def _drop_old_price_rows(recent: pd.DataFrame) -> tuple[pd.DataFrame, dict | None]:
+    """Leave out recent breakouts whose price file stopped before the market's latest day.
+
+    _scan_recent_breakouts reads each file's last bar as "today", so a file that stopped
+    updating shows an old breakout as 0 days ago. The market's latest day is the last
+    Nifty (^NSEI) bar; when that file is missing nothing is judged old.
+    """
+    if recent.empty:
+        return recent, None
+    market = _last_date(Path(md.BASE_DIR) / 'data' / 'nse_bse' / '^NSEI.csv')
+    if market is None:
+        return recent, None
+    lasts = recent['Ticker'].map(lambda t: _last_date(_chart_path(_symbol(t))))
+    old = lasts.notna() & (lasts < market)
+    if not old.any():
+        return recent, None
+    left_out = {'count': int(old.sum()), 'oldest': lasts[old].min().strftime('%Y-%m-%d')}
+    return recent[~old].reset_index(drop=True), left_out
+
+
 def _recent_rows(recent: pd.DataFrame) -> list[dict]:
     cols = {'days_ago': 'Days Ago', 'bk_date': 'Bk Date', 'bk_price': 'Bk Price (₹)',
             'close': 'Close (₹)', 'off_bk': '% Off Bk', 'ema220': '220 EMA (₹)',
@@ -332,6 +363,7 @@ def build_ui_momentum(mo: dict) -> dict:
     raw_sigs = raw_sigs if raw_sigs is not None else pd.DataFrame()
     recent = mo.get('recent_breakouts')
     recent = recent if recent is not None else pd.DataFrame()
+    recent, recent_left_out = _drop_old_price_rows(recent)
     mx = md._equity_metrics(eq, 'Equity', 'Equity') if eq is not None else {}
     sigs = _signals_frame(raw_sigs) if not raw_sigs.empty else raw_sigs
     tr = _sorted_trades(trades)
@@ -348,6 +380,7 @@ def build_ui_momentum(mo: dict) -> dict:
         'signals': [_signal_row(r) for _, r in sigs.iterrows()],
         'tabs': tabs,
         'recent': _recent_rows(recent),
+        'recent_left_out': recent_left_out,
         'funnel': _funnel(mo.get('funnel') or {}),
         'details': _details(sigs, recent, trades),
         'trades': _trade_rows(tr),

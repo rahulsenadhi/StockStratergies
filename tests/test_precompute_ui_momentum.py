@@ -330,3 +330,22 @@ def test_breakout_volume_just_under_rule_never_shows_as_passing(pre, mo, isolate
     mo['recent_breakouts'].loc[0, 'Bk Date'] = idx[50].strftime('%Y-%m-%d')
     row = pre.build_ui_momentum(mo)['recent'][0]
     assert row['bk_vol_ratio'] == 1.49 and row['bk_volume_ok'] is False
+
+
+def test_recent_rows_with_old_price_files_are_left_out_and_counted(pre, mo, isolated):
+    # Market (^NSEI) runs to the 60th business day; DDD's file stops 10 days earlier.
+    nifty = _write_volume_csv(isolated, '^NSEI', [1000.0] * 60)
+    (isolated / 'data' / 'nse_bse' / '^NSEI.NS.csv').rename(isolated / 'data' / 'nse_bse' / '^NSEI.csv')
+    _write_volume_csv(isolated, 'DDD', [1000.0] * 50)
+    _write_volume_csv(isolated, 'EEE', [1000.0] * 60)
+    out = pre.build_ui_momentum(mo)
+    assert [r['symbol'] for r in out['recent']] == ['EEE']
+    assert 'DDD' not in out['details']
+    assert out['recent_left_out'] == {'count': 1, 'oldest': nifty[49].strftime('%Y-%m-%d')}
+
+
+def test_recent_left_out_is_none_when_all_fresh_or_market_date_unknown(pre, mo, isolated):
+    _write_volume_csv(isolated, 'DDD', [1000.0] * 50)
+    out = pre.build_ui_momentum(mo)   # no ^NSEI file: nothing is judged old
+    assert [r['symbol'] for r in out['recent']] == ['DDD', 'EEE']
+    assert out['recent_left_out'] is None
