@@ -56,6 +56,14 @@ if errorlevel 1 (
     echo  ok exit recommendations done >> "%LOG%"
 )
 
+echo [4b] Researching sell rules (success rate, safe and risk plans) ... >> "%LOG%"
+"%PY%" research_sell_rules.py >> "%LOG%" 2>&1
+if errorlevel 1 (
+    echo  !! research_sell_rules.py FAILED with exit code %ERRORLEVEL% >> "%LOG%"
+) else (
+    echo  ok sell-rule research done >> "%LOG%"
+)
+
 echo [5/12] Pre-warming PEAD yfinance cache ... >> "%LOG%"
 "%PY%" -c "from concurrent.futures import ThreadPoolExecutor; import pandas as pd; from core.yf_cache import get_snapshot; u = pd.read_csv('data/universe/universe.csv')['yf_ticker'].dropna().tolist(); print(f'Warming {len(u)} tickers'); ex = ThreadPoolExecutor(max_workers=12); list(ex.map(get_snapshot, u)); print('Cache warm')" >> "%LOG%" 2>&1
 if errorlevel 1 (

@@ -15,6 +15,7 @@ import pandas as pd
 MIN_FORWARD_BARS = 20
 HORIZON_DAYS = 250
 MISMATCH_PCT = 30.0
+JUMP_LOW, JUMP_HIGH = 0.6, 1.7   # overnight open / previous close outside this = data break
 TRAIL_ACTIVATE_PCT = 5.0
 PRICE_COLS = ["Open", "High", "Low", "Close"]
 
@@ -91,7 +92,10 @@ def _usable(path: pd.DataFrame) -> pd.DataFrame:
 
 
 def check_entry(path: pd.DataFrame, entry_price: float) -> str | None:
-    rows = _usable(path)
+    rows = _usable(path).head(HORIZON_DAYS)
+    gaps = rows["Open"].to_numpy(dtype=float)[1:] / rows["Close"].to_numpy(dtype=float)[:-1]
+    if ((gaps < JUMP_LOW) | (gaps > JUMP_HIGH)).any():
+        return "price_jump"          # likely a split or bonus the price file did not adjust for
     if len(rows) < MIN_FORWARD_BARS:
         return "too_few_bars"
     first_open = float(rows["Open"].iloc[0])

@@ -187,3 +187,17 @@ def test_results_matrix_aligns_to_trades():
     m = sell_rules.results_matrix([good, short], [100.0, 100.0], [Rule(8, target_pct=20)], ZERO)
     row = m["s8_t20"]
     assert row[0].exit_kind == "target" and row[1] is None
+
+
+def test_overnight_jump_is_flagged_as_unadjusted_corporate_action():
+    split = bars([FLAT, FLAT, (10, 10.2, 9.8, 10)])           # opens at 10% of the previous close
+    assert sell_rules.check_entry(split, 100.0) == "price_jump"
+    bonus = bars([FLAT, (50, 51, 49, 50)])                      # 1:1 bonus halves the price
+    assert sell_rules.check_entry(bonus, 100.0) == "price_jump"
+    normal_drop = bars([FLAT, (70, 71, 69, 70)])                # -30% gap is a real move, kept
+    assert sell_rules.check_entry(normal_drop, 100.0) is None
+
+
+def test_jump_is_reported_even_on_a_short_path():
+    short_split = bars([FLAT, (20, 21, 19, 20)] + [(20, 20, 20, 20)] * 5, pad=0)
+    assert sell_rules.check_entry(short_split, 100.0) == "price_jump"

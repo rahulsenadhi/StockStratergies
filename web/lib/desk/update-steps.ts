@@ -16,6 +16,7 @@ export const UPDATE_STEPS: Record<UpdateStrategy, string[][]> = {
     ["precompute_insights.py"],
     ["precompute_ui_home.py"],
     ["precompute_ui_monthly.py"],
+    ["research_sell_rules.py"],
     ["portfolio_monitor.py"],
   ],
   IPO: [
@@ -23,6 +24,7 @@ export const UPDATE_STEPS: Record<UpdateStrategy, string[][]> = {
     ["convert_to_parquet.py", "--sync", "ipo_data"],
     ["ipo_edge_backtest.py"],
     ["precompute_exit_recommendations.py"],
+    ["research_sell_rules.py"],
     ["precompute_suggestions.py"],
     ["precompute_insights.py"],
     ["precompute_ui_home.py"],
@@ -38,6 +40,7 @@ export const UPDATE_STEPS: Record<UpdateStrategy, string[][]> = {
     ["momentum_edge_backtest.py"],
     ["precompute_momentum_signals.py"],
     ["precompute_exit_recommendations.py"],
+    ["research_sell_rules.py"],
     ["precompute_suggestions.py"],
     ["precompute_insights.py"],
     ["precompute_ui_home.py"],

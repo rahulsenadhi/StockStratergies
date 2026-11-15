@@ -56,3 +56,7 @@ ui_portfolio.json.tmp
 # Alert channel keys (Telegram bot token, Gmail app password) and the scheduled check log
 .env
 holdings_check.log
+
+# Sell-rule research results (research_sell_rules.py)
+sell_rules_research.json
+sell_rules_research.json.tmp
