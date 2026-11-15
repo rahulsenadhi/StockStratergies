@@ -1,0 +1,115 @@
+import math
+
+import numpy as np
+import pandas as pd
+
+from core import sell_rules
+from core.portfolio import DEFAULT_SETTINGS
+from core.sell_rules import Rule, TradeResult
+
+ZERO = (0.0, 0.0)
+FLAT = (100.0, 100.0, 100.0, 100.0)
+
+
+def bars(rows, ema=None, pad=25):
+    """Path DataFrame from (open, high, low, close) tuples, padded with flat rows to reach MIN_FORWARD_BARS."""
+    rows = list(rows) + [FLAT] * pad
+    df = pd.DataFrame(rows, columns=["Open", "High", "Low", "Close"],
+                      index=pd.bdate_range("2024-01-02", periods=len(rows)))
+    df["ema220"] = np.nan if ema is None else (list(ema) + [np.nan] * (len(rows) - len(ema)))
+    return df
+
+
+def test_stop_hit_intraday_fills_at_stop_level():
+    path = bars([FLAT, (100, 101, 99, 100), (99, 100, 91, 95)])
+    r = sell_rules.simulate(path, 100.0, Rule(8), ZERO)
+    assert (round(r.ret_pct, 6), r.exit_kind, r.days) == (-8.0, "stop", 3)
+
+
+def test_gap_below_stop_fills_at_open():
+    path = bars([FLAT, (85, 86, 84, 85)])
+    r = sell_rules.simulate(path, 100.0, Rule(8), ZERO)
+    assert (round(r.ret_pct, 6), r.exit_kind) == (-15.0, "stop")
+
+
+def test_target_hit_fills_at_target():
+    path = bars([FLAT, (101, 105, 100, 104), (104, 110, 103, 109), (109, 121, 108, 118)])
+    r = sell_rules.simulate(path, 100.0, Rule(8, target_pct=20), ZERO)
+    assert (round(r.ret_pct, 6), r.exit_kind, r.days) == (20.0, "target", 4)
+
+
+def test_gap_above_target_fills_at_open():
+    path = bars([FLAT, (130, 131, 129, 130)])
+    r = sell_rules.simulate(path, 100.0, Rule(8, target_pct=20), ZERO)
+    assert (round(r.ret_pct, 6), r.exit_kind) == (30.0, "target")
+
+
+def test_stop_and_target_same_day_takes_stop():
+    path = bars([FLAT, (100, 125, 90, 110)])
+    r = sell_rules.simulate(path, 100.0, Rule(8, target_pct=20), ZERO)
+    assert (round(r.ret_pct, 6), r.exit_kind) == (-8.0, "stop")
+
+
+def test_trailing_stop_activates_after_5pct_and_fills_next_open():
+    path = bars([(100, 100, 100, 100), (106, 106, 106, 106), (112, 112, 112, 112),
+                 (95, 96, 94, 95), (94, 95, 93, 94)])
+    r = sell_rules.simulate(path, 100.0, Rule(15, trail_pct=15), ZERO)
+    assert (round(r.ret_pct, 6), r.exit_kind, r.days) == (-6.0, "trail", 5)
+
+
+def test_trail_not_active_below_5pct_gain():
+    path = bars([(100, 104, 99, 104), (104, 104, 95, 96), (96, 97, 95, 96)])
+    r = sell_rules.simulate(path, 100.0, Rule(15, trail_pct=5), ZERO)
+    assert r.exit_kind != "trail"
+
+
+def test_time_cap_sells_at_close():
+    path = bars([FLAT, (100, 103, 99, 102), (102, 104, 101, 103.5)])
+    r = sell_rules.simulate(path, 100.0, Rule(15, max_days=3), ZERO)
+    assert (round(r.ret_pct, 6), r.exit_kind, r.days) == (3.5, "time", 3)
+
+
+def test_ema_exit_queues_to_next_open():
+    path = bars([FLAT, (100, 100, 98, 98), (97, 98, 96, 97)], ema=[95, 99, 99])
+    r = sell_rules.simulate(path, 100.0, Rule(15, ema_exit=True), ZERO)
+    assert (round(r.ret_pct, 6), r.exit_kind, r.days) == (-3.0, "ema", 3)
+
+
+def test_horizon_close_marks_open():
+    path = bars([], pad=30)
+    r = sell_rules.simulate(path, 100.0, Rule(15), ZERO, horizon=25)
+    assert (r.exit_kind, r.open_at_horizon, r.days) == ("horizon", True, 25)
+
+
+def test_nan_rows_are_skipped():
+    path = bars([FLAT, (np.nan, np.nan, np.nan, np.nan), (100, 103, 99, 102)])
+    r = sell_rules.simulate(path, 100.0, Rule(15, max_days=2), ZERO)
+    assert math.isfinite(r.ret_pct) and r.days == 2 and round(r.ret_pct, 6) == 2.0
+
+
+def test_too_few_bars_returns_none_and_check_entry_says_why():
+    path = bars([FLAT] * 10, pad=0)
+    assert sell_rules.simulate(path, 100.0, Rule(8), ZERO) is None
+    assert sell_rules.check_entry(path, 100.0) == "too_few_bars"
+
+
+def test_price_mismatch_detected():
+    path = bars([(160, 161, 159, 160)])
+    assert sell_rules.check_entry(path, 100.0) == "price_mismatch"
+    assert sell_rules.check_entry(bars([]), 100.0) is None
+
+
+def test_costs_applied_once_per_side():
+    buy, sell = sell_rules.cost_pcts(DEFAULT_SETTINGS["charges"])
+    assert 0.2 < buy < 0.3 and 0.2 < sell < 0.3          # STT 0.1 + slippage 0.1 + small fees
+    assert sell_rules.net_return(100, 100, (buy, sell)) < 0
+    assert round(sell_rules.net_return(100, 110, (0.0, 0.0)), 6) == 10.0
+
+
+def test_rule_labels_and_keys():
+    r = Rule(8, target_pct=20, max_days=90)
+    assert r.key() == "s8_t20_d90" and r.label() == "Stop -8%, sell at +20%, or after 90 days"
+    assert Rule(15, ema_exit=True).label() == "Stop -15%, sell on a close below the 220-day EMA"
+    assert Rule(15, ema_exit=True).key() == "s15_ema"
+    assert Rule(8, trail_pct=15).key() == "s8_tr15" and Rule(8, trail_pct=15).label() == "Stop -8%, trail 15% below the high"
+    assert Rule(5).label() == "Stop -5%, otherwise hold up to 250 days"
