@@ -18,6 +18,7 @@ export const UPDATE_STEPS: Record<UpdateStrategy, string[][]> = {
     ["precompute_ui_monthly.py"],
     ["research_sell_rules.py"],
     ["portfolio_monitor.py"],
+    ["precompute_ui_plan.py"],
   ],
   IPO: [
     ["ipo_edge_downloader.py"],
@@ -32,6 +33,7 @@ export const UPDATE_STEPS: Record<UpdateStrategy, string[][]> = {
     ["precompute_ui_momentum.py"],
     ["precompute_ui_ipo.py"],
     ["portfolio_monitor.py"],
+    ["precompute_ui_plan.py"],
   ],
   Momentum: [
     ["build_universe.py"],
@@ -49,6 +51,7 @@ export const UPDATE_STEPS: Record<UpdateStrategy, string[][]> = {
     ["precompute_ui_ipo.py"],
     ["precompute_ui_momentum_charts.py"],
     ["portfolio_monitor.py"],
+    ["precompute_ui_plan.py"],
   ],
   PEAD: [
     ["pead_downloader.py"],
@@ -56,5 +59,6 @@ export const UPDATE_STEPS: Record<UpdateStrategy, string[][]> = {
     ["precompute_insights.py"],
     ["precompute_ui_home.py"],
     ["portfolio_monitor.py"],
+    ["precompute_ui_plan.py"],
   ],
 };

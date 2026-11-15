@@ -142,3 +142,11 @@ def test_no_forbidden_words():
     text = json.dumps(p).lower()
     for word in ("sure", "guarantee", "no loss", "risk-free", "must buy", "median", "cagr", "p25"):
         assert word not in text, word
+
+
+def test_rule_codes_become_plain_reasons():
+    held = [Holding("A.NS", "momentum_edge", 10, 1000.0, 100.0, "EXIT", "hard stop", {}, -16.0, "x"),
+            Holding("B.NS", "momentum_edge", 10, 1000.0, 100.0, "EXIT", "EMA220 break", {}, -3.0, "x")]
+    p = run(holdings=held, today=MID)
+    assert [s["why"] for s in p["sell"]] == ["Fell to its stop level (15% below your buy price)",
+                                            "Closed below its 220-day line"]

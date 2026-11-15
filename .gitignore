@@ -60,3 +60,7 @@ holdings_check.log
 # Sell-rule research results (research_sell_rules.py)
 sell_rules_research.json
 sell_rules_research.json.tmp
+
+# Today's plan (precompute_ui_plan.py)
+ui_plan.json
+ui_plan.json.tmp

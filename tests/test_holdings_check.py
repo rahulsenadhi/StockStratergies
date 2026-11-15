@@ -60,8 +60,13 @@ def no_fetch(ticker, start, end):
     return None
 
 
+def no_plan(argv=None, root=None, now=None):
+    return 0
+
+
 def run(root, monitor, senders, argv=(), now=NOW):
-    return hc.main(list(argv), now=now, root=root, fetch=no_fetch, monitor=monitor, senders=senders)
+    return hc.main(list(argv), now=now, root=root, fetch=no_fetch, monitor=monitor, senders=senders,
+                   planner=no_plan)
 
 
 def subjects(sent):
@@ -138,7 +143,7 @@ def test_failed_nifty_download_is_reported(tmp_path):
     def offline(ticker, start, end):
         raise ConnectionError("offline")
     hc.main([], now=NOW, root=root, fetch=offline, monitor=fake_monitor(root, ui_doc([position("A.NS")])),
-            senders=senders)
+            senders=senders, planner=no_plan)
     problem = [b for c, s, b in sent if c == "telegram" and s.startswith("Holdings check problem")]
     assert problem and "Nifty" in problem[0]
 

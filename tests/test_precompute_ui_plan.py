@@ -1,0 +1,132 @@
+import json
+from datetime import datetime
+
+import holdings_check as hc
+import precompute_ui_plan as pup
+from core import notify
+from core.exit_monitor import IST
+
+NOW = datetime(2026, 11, 16, 18, 0, tzinfo=IST)          # Monday evening
+
+
+def write(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def setup(root, momentum=None, sessions=("2026-11-12", "2026-11-13", "2026-11-16")):
+    write(root / "strategies_index.json", json.dumps({"strategies": [
+        {"id": "monthly_rotation", "name": "Monthly Rotation", "equity_csv": "backtest_results.csv",
+         "kpis_inline": {"cagr": 0.209, "max_dd": -0.12, "num_trades": 36}},
+        {"id": "momentum_edge", "name": "Momentum Edge", "equity_csv": "momentum_edge_equity.csv",
+         "kpis_inline": {"cagr": 0.088, "max_dd": -0.305, "num_trades": 140}},
+        {"id": "pead", "name": "PEAD", "kpis_inline": {"cagr": 0.26, "max_dd": -0.03, "num_trades": 4}}]}))
+    write(root / "backtest_results.csv", "Date,Portfolio_Value\n2023-11-30,1\n2026-11-12,2\n")
+    write(root / "momentum_edge_equity.csv", "Date,Equity\n2017-01-04,1\n2026-11-11,2\n")
+    write(root / "live_rankings.csv", "Rank,Ticker,Company,Current_Price,RS_Score\n" +
+          "".join(f"{i},M{i}.NS,M{i},100,{10 - i}\n" for i in range(1, 7)))
+    write(root / "ui_momentum.json", momentum if momentum is not None else json.dumps({"signals": [
+        {"symbol": "BRK", "action": "BUY NOW", "close": 200.0, "score": 70.0, "stop_pct": -15.0},
+        {"symbol": "WAT", "action": "WATCH", "close": 50.0, "score": 60.0, "stop_pct": -15.0}]}))
+    write(root / "ui_portfolio.json", json.dumps({"positions": [
+        {"symbol": "HELD.NS", "open_qty": 100, "avg_price": 90.0, "unrealised_pnl_pct": 11.1,
+         "evaluation": {"strategy": "momentum_edge", "action": "EXIT", "rule": "EMA220 break",
+                        "last_close": 100.0, "levels": {"ema220": 105.0, "hard_stop": 76.5},
+                        "explanation": "x", "last_bar_date": sessions[-1]}}]}))
+    write(root / "data" / "nse_bse" / "^NSEI.csv", "Date,Close\n" + "".join(f"{d},1\n" for d in sessions))
+    write(root / "portfolio" / "settings.json", json.dumps({"plan": {"total_money": 1000000,
+                                                                     "shares": {"monthly_rotation": 70, "momentum_edge": 30}}}))
+
+
+def load(root):
+    return json.loads((root / "ui_plan.json").read_text(encoding="utf-8"))
+
+
+def test_builds_plan_from_saved_files(tmp_path):
+    setup(tmp_path)
+    assert pup.main([], root=tmp_path, now=NOW) == 0
+    p = load(tmp_path)
+    assert p["version"] == 1 and p["prices_as_of"] == "2026-11-16" and p["stale"] is False
+    assert [s["symbol"] for s in p["sell"]] == ["HELD.NS"]
+    assert [b["symbol"] for b in p["buy"]] == ["BRK.NS"]                 # BUY NOW only; Monthly waits for month-end
+    assert p["monthly_preview"] == ["M1.NS", "M2.NS", "M3.NS", "M4.NS", "M5.NS"]
+    mon = [s for s in p["strategies"] if s["id"] == "monthly_rotation"][0]
+    assert mon["past"] == "about 21% a year, worst fall -12%, 3 years of data" and mon["name"] == "Monthly rotation"
+    pead = [s for s in p["strategies"] if s["id"] == "pead"][0]
+    assert pead["past"] == "Too few trades to judge (4)" and pead["has_feed"] is False
+
+
+def test_corrupt_momentum_file_still_writes_plan(tmp_path):
+    setup(tmp_path, momentum="{broken")
+    assert pup.main([], root=tmp_path, now=NOW) == 0
+    p = load(tmp_path)
+    assert p["buy"] == [] and "Momentum: no daily picks today (its saved file could not be read)." in p["notes"]
+
+
+def test_old_prices_are_marked_stale(tmp_path):
+    setup(tmp_path, sessions=("2026-11-06", "2026-11-09", "2026-11-10"))
+    pup.main([], root=tmp_path, now=NOW)
+    p = load(tmp_path)
+    assert p["stale"] is True and "Prices are old. Update data first." in p["notes"]
+
+
+def test_plan_message_lists_actions_and_changes_key_with_content():
+    plan = {"sell": [{"symbol": "HELD.NS", "shares": 100, "why": "Close below 220-day EMA"}],
+            "buy": [{"symbol": "BRK.NS", "shares": 333, "amount": 66600.0, "hold": "Sell if it closes below its line"}]}
+    m = notify.plan_message(plan, "2026-11-16")
+    assert m["subject"] == "Today's plan 2026-11-16: 1 to sell, 1 to buy"
+    assert "SELL HELD.NS - 100 shares - Close below 220-day EMA" in m["body"]
+    assert "BUY BRK.NS - 333 shares (₹66,600) - Sell if it closes below its line" in m["body"]
+    other = notify.plan_message({**plan, "sell": []}, "2026-11-16")
+    assert m["key"].startswith("plan:2026-11-16:") and other["key"] != m["key"]
+    assert notify.plan_message({"sell": [], "buy": []}, "2026-11-16") is None
+
+
+def test_holdings_check_sends_plan_only_without_problems(tmp_path):
+    (tmp_path / "portfolio").mkdir()
+    (tmp_path / ".env").write_text("TELEGRAM_BOT_TOKEN=1:a\nTELEGRAM_CHAT_ID=1\n", encoding="utf-8")
+    sent = []
+    plan_doc = {"sell": [{"symbol": "HELD.NS", "shares": 1, "why": "x"}], "buy": []}
+
+    def monitor(argv):
+        (tmp_path / "ui_portfolio.json").write_text(json.dumps({"monitor": {"ok": True}, "positions": []}), encoding="utf-8")
+        (tmp_path / "portfolio" / "alerts.json").write_text('{"version": 1, "state": {}, "alerts": []}', encoding="utf-8")
+        return 0
+
+    def planner(argv=None, root=None, now=None):
+        (tmp_path / "ui_plan.json").write_text(json.dumps(plan_doc), encoding="utf-8")
+        return 0
+    now = datetime(2026, 11, 14, 16, 20, tzinfo=IST)
+    hc.main([], now=now, root=tmp_path, fetch=lambda *a: None, monitor=monitor, planner=planner,
+            senders={"telegram": lambda s, b: sent.append(s)})
+    assert any(s.startswith("Today's plan") for s in sent)
+    sent.clear()
+
+    def failing(argv):
+        raise RuntimeError("boom")
+    hc.main([], now=datetime(2026, 11, 17, 16, 20, tzinfo=IST), root=tmp_path, fetch=lambda *a: None,
+            monitor=failing, planner=planner, senders={"telegram": lambda s, b: sent.append(s)})
+    assert not any(s.startswith("Today's plan") for s in sent) and any(s.startswith("Holdings check problem") for s in sent)
+
+
+def test_empty_pead_file_means_no_picks_and_years_come_from_trades(tmp_path):
+    setup(tmp_path)
+    write(tmp_path / "pead_data" / "live_signals.csv", "")
+    idx = json.loads((tmp_path / "strategies_index.json").read_text(encoding="utf-8"))
+    idx["strategies"].append({"id": "ipo_edge", "name": "IPO Edge", "equity_csv": "ipo_edge_equity.csv",
+                              "trades_csv": "ipo_edge_trades.csv",
+                              "kpis_inline": {"cagr": 0.024, "max_dd": -0.042, "num_trades": 126}})
+    write(tmp_path / "strategies_index.json", json.dumps(idx))
+    write(tmp_path / "ipo_edge_equity.csv", "Date,Equity\n2016-01-04,1\n2026-11-11,2\n")
+    write(tmp_path / "ipo_edge_trades.csv", "Ticker,Entry_Date\nA.NS,2025-11-20\nB.NS,2026-10-01\n")
+    pup.main([], root=tmp_path, now=NOW)
+    p = load(tmp_path)
+    assert not any("PEAD" in n for n in p["notes"])
+    ipo = [s for s in p["strategies"] if s["id"] == "ipo_edge"][0]
+    assert ipo["past"] == "about 2% a year, worst fall -4%, 1 year of data"
+
+
+def test_sell_reasons_are_plain_words(tmp_path):
+    setup(tmp_path)
+    pup.main([], root=tmp_path, now=NOW)
+    assert load(tmp_path)["sell"][0]["why"] == "Closed below its 220-day line"

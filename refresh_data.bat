@@ -128,6 +128,14 @@ if errorlevel 1 (
     echo  ok ui_portfolio.json done >> "%LOG%"
 )
 
+echo [13] Building Today's plan ... >> "%LOG%"
+"%PY%" precompute_ui_plan.py >> "%LOG%" 2>&1
+if errorlevel 1 (
+    echo  !! precompute_ui_plan.py FAILED with exit code %ERRORLEVEL% >> "%LOG%"
+) else (
+    echo  ok ui_plan.json done >> "%LOG%"
+)
+
 echo Refresh finished: %DATE% %TIME% >> "%LOG%"
 echo ====================================================== >> "%LOG%"
 

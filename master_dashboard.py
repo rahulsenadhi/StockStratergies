@@ -4943,23 +4943,24 @@ _PRECOMPUTE_FOR: dict[str, list[str]] = {
     # saves the IPO page's data (Momentum's exit step rewrites the IPO exit research);
     # precompute_ui_momentum_charts.py (Momentum only) saves each stock's indicator chart.
     # research_sell_rules.py saves the sell-plan research (success rate, safe and risk plans).
+    # precompute_ui_plan.py (after the holdings check) saves Today's plan.
     # portfolio_monitor.py (last in every list) checks every open holding against the exit
     # rules, appends the audit log and alerts, and writes ui_portfolio.json.
     'Monthly':  ['precompute_suggestions.py', 'precompute_insights.py',
                  'precompute_ui_home.py', 'precompute_ui_monthly.py',
-                 'research_sell_rules.py', 'portfolio_monitor.py'],
+                 'research_sell_rules.py', 'portfolio_monitor.py', 'precompute_ui_plan.py'],
     'IPO':      ['precompute_exit_recommendations.py', 'research_sell_rules.py', 'precompute_suggestions.py',
                  'precompute_insights.py', 'precompute_ui_home.py', 'precompute_ui_monthly.py',
                  'precompute_ui_momentum.py', 'precompute_ui_ipo.py',
-                 'portfolio_monitor.py'],
+                 'portfolio_monitor.py', 'precompute_ui_plan.py'],
     'Momentum': ['precompute_momentum_signals.py', 'precompute_exit_recommendations.py',
                  'research_sell_rules.py',
                  'precompute_suggestions.py', 'precompute_insights.py',
                  'precompute_ui_home.py', 'precompute_ui_monthly.py',
                  'precompute_ui_momentum.py', 'precompute_ui_ipo.py',
-                 'precompute_ui_momentum_charts.py', 'portfolio_monitor.py'],
+                 'precompute_ui_momentum_charts.py', 'portfolio_monitor.py', 'precompute_ui_plan.py'],
     'PEAD':     ['precompute_pead_screener.py', 'precompute_insights.py', 'precompute_ui_home.py',
-                 'portfolio_monitor.py'],
+                 'portfolio_monitor.py', 'precompute_ui_plan.py'],
 }
 
 

@@ -102,15 +102,32 @@ def _messages(root: Path, ui: dict | None, reasons: list[str], today: str, setti
     return msgs
 
 
+def _run_planner(root: Path, now: datetime, planner) -> list[str]:
+    if planner is None:
+        import precompute_ui_plan
+        planner = precompute_ui_plan.main
+    try:
+        planner([], root=root, now=now)
+    except Exception as exc:  # a plan problem must not stop the alerts
+        return [f"Today's plan could not be built: {type(exc).__name__}: {exc}"]
+    return []
+
+
 def _daily(root: Path, now: datetime, today: str, fetch, monitor, senders: dict, log: Path,
-           secrets: list[str]) -> list[str]:
+           secrets: list[str], planner=None) -> list[str]:
     print("holdings_check: refreshing Nifty prices")
     reasons = _refresh_nifty(root, now, fetch)
     print("holdings_check: checking holdings")
     reasons += _run_monitor(root, monitor)
     ui = _read_json(root / "ui_portfolio.json")
     reasons += _check_results(ui) + _no_new_bar(ui, today)
+    print("holdings_check: building today's plan")
+    reasons += _run_planner(root, now, planner)
     msgs = _messages(root, ui, reasons, today, _settings(root))
+    if not reasons:
+        plan_msg = notify.plan_message(_read_json(root / "ui_plan.json") or {}, today)
+        if plan_msg:
+            msgs.append(plan_msg)
     print(f"holdings_check: sending {len(msgs)} message(s)")
     return notify.deliver(msgs, senders, log, now, secrets)
 
@@ -123,7 +140,7 @@ def _settings(root: Path) -> dict:
 
 
 def main(argv: list[str] | None = None, *, now: datetime | None = None, root: Path = ROOT,
-         fetch=None, monitor=None, senders: dict | None = None) -> int:
+         fetch=None, monitor=None, senders: dict | None = None, planner=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--test-message", action="store_true", help="send one test message on each channel")
     args = ap.parse_args(argv)
@@ -149,7 +166,7 @@ def main(argv: list[str] | None = None, *, now: datetime | None = None, root: Pa
     else:
         today = completed_cutoff(now).isoformat()
         try:
-            problems = _daily(root, now, today, fetch, monitor, senders, log, secrets)
+            problems = _daily(root, now, today, fetch, monitor, senders, log, secrets, planner)
         except BaseException as exc:  # report any crash through the failure message when possible
             reason = notify._redact(f"Holdings check crashed unexpectedly: {type(exc).__name__}: {exc}", secrets)
             print(f"holdings_check: {reason}")

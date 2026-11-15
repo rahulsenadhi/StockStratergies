@@ -17,6 +17,8 @@ BASKET_IDS = ("monthly_rotation",)
 DEFAULT_STOP_PCT = {"momentum_edge": 15.0}
 OTHER_STOP_PCT = 10.0
 MOMENTUM = "momentum_edge"
+RULE_TEXT = {"EMA220 break": "Closed below its 220-day line",
+             "hard stop": "Fell to its stop level (15% below your buy price)"}
 
 
 def kind_of(strategy_id: str) -> str:
@@ -149,7 +151,7 @@ def build_plan(settings: dict, strategies: list[dict], holdings: list[Holding],
                          "why": "Dropped out of the Monthly top 5"})
         elif kind_of(h.strategy) != "basket" and h.action == "EXIT":
             sell.append({"symbol": h.symbol, "strategy": h.strategy, "shares": h.shares,
-                         "why": h.rule or h.explanation or "Its sell rule was met"})
+                         "why": RULE_TEXT.get(h.rule or "", h.rule) or h.explanation or "Its sell rule was met"})
         else:
             hold.append({"symbol": h.symbol, "strategy": h.strategy, "shares": h.shares,
                          "pnl_pct": h.pnl_pct, "rule": _hold_rule(h, rotation_text)})

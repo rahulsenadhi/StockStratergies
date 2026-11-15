@@ -137,6 +137,22 @@ def failure_message(reason: str, today: str) -> dict:
             "body": f"{reason}\nOpen the app and press Check holdings now, or check holdings_check.log."}
 
 
+def plan_message(plan: dict, today: str) -> dict | None:
+    """Today's plan as one message; None when there is nothing to sell or buy.  The key changes when
+    the lines change, so a plan rebuilt later the same day is sent again."""
+    lines = [f"SELL {s['symbol']} - {s['shares']} shares - {s['why']}" for s in plan.get("sell") or []]
+    for b in plan.get("buy") or []:
+        size = f"{b['shares']} shares (₹{b['amount']:,.0f})" if "shares" in b else "amount after prices update"
+        lines.append(f"BUY {b['symbol']} - {size} - {b['hold']}")
+    if not lines:
+        return None
+    n_sell, n_buy = len(plan.get("sell") or []), len(plan.get("buy") or [])
+    body = "\n".join(lines + ["", "Open Today's plan in the app for details. Nothing is bought or sold automatically."])
+    digest = hashlib.sha1("\n".join(lines).encode("utf-8")).hexdigest()[:8]
+    return {"key": f"plan:{today}:{digest}", "subject": f"Today's plan {today}: {n_sell} to sell, {n_buy} to buy",
+            "body": body}
+
+
 # ---------------------------------------------------------------- senders
 
 TELEGRAM_URL = "https://api.telegram.org/bot{token}/sendMessage"
