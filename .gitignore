@@ -64,3 +64,5 @@ sell_rules_research.json.tmp
 # Today's plan (precompute_ui_plan.py)
 ui_plan.json
 ui_plan.json.tmp
+ui_plan_state.json
+ui_plan_state.json.tmp

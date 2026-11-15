@@ -84,6 +84,49 @@ def _pead(root: Path) -> list[P.Candidate]:
 
 FEEDS = {"monthly_rotation": (_monthly, "live_rankings.csv"), "momentum_edge": (_momentum, "ui_momentum.json"),
          "ipo_edge": (_ipo, "ui_ipo.json"), "pead": (_pead, "pead_data/live_signals.csv")}
+# Saved page file whose generated_at tells when a strategy's picks were last rebuilt.
+FEED_DATED_BY = {"monthly_rotation": "ui_monthly.json", "momentum_edge": "ui_momentum.json", "ipo_edge": "ui_ipo.json"}
+STATE_NAME = "ui_plan_state.json"
+LATE_ROTATION_DAYS = 4
+
+
+def _feed_date(root: Path, sid: str):
+    """Date the strategy's picks were rebuilt (IST), or None when unknown."""
+    name = FEED_DATED_BY.get(sid)
+    try:
+        stamp = _read_json(root / name).get("generated_at") if name else None
+        return datetime.fromisoformat(stamp).astimezone(IST).date() if stamp else None
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+
+
+def _last_rotation(sessions: list):
+    for i in range(len(sessions), 0, -1):
+        if P.rotation_due(sessions[:i]):
+            return sessions[i - 1]
+    return None
+
+
+def _rotation_candidates(root: Path, sessions: list, current: list[P.Candidate], monthly_held: set[str],
+                         fresh: bool) -> tuple[list[P.Candidate], bool]:
+    """Month-end picks frozen on the rotation day (or up to a few days late) and kept until bought."""
+    last = _last_rotation(sessions)
+    path = root / STATE_NAME
+    try:
+        state = _read_json(path)
+    except (OSError, ValueError):
+        state = {}
+    if (last and fresh and current and state.get("date") != last.isoformat()
+            and (sessions[-1] - last).days <= LATE_ROTATION_DAYS):
+        state = {"date": last.isoformat(), "picks": [[c.symbol, c.price] for c in current]}
+        _atomic_write(path, state)
+    if not last or state.get("date") != last.isoformat():
+        return current, False
+    prices = {c.symbol: c.price for c in current}
+    frozen = [P.Candidate(sym, "monthly_rotation", float(prices.get(sym, price)), float(len(state["picks"]) - i), None)
+              for i, (sym, price) in enumerate(state["picks"])]
+    pending = {c.symbol for c in frozen} != monthly_held
+    return (frozen, True) if pending else (current, False)
 
 
 # ---------------------------------------------------------------- inputs
@@ -170,6 +213,12 @@ def build(root: Path, now: datetime) -> dict:
     strategies = _strategies(root)
     notes: list[str] = []
     candidates: dict[str, list[P.Candidate]] = {}
+    sessions = _sessions(root, now)
+    cutoff = completed_cutoff(now)
+    session = sessions[-1] if sessions else None
+    stale = session is None or trading_days_between(session, cutoff) > 1
+    today = session or cutoff
+    fresh: dict[str, bool] = {}
     for s in strategies:
         feed = FEEDS.get(s["id"])
         if not feed or not s["has_feed"]:
@@ -178,18 +227,33 @@ def build(root: Path, now: datetime) -> dict:
             candidates[s["id"]] = feed[0](root)
         except Exception:  # one bad file must not stop the plan
             notes.append(f"{s['name']}: no daily picks today (its saved file could not be read).")
-    sessions = _sessions(root, now)
-    cutoff = completed_cutoff(now)
-    session = sessions[-1] if sessions else None
-    stale = session is None or trading_days_between(session, cutoff) > 1
-    today = session or cutoff
+            continue
+        dated = _feed_date(root, s["id"])
+        fresh[s["id"]] = dated is None or session is None or dated >= session
+        if not fresh[s["id"]] and s["id"] != "monthly_rotation":
+            candidates.pop(s["id"])
+            notes.append(f"{s['name']}: picks were last updated on {P._day_text(dated)}, so none are used today. "
+                         "Run Update data.")
+    holdings = _holdings(root)
+    try:
+        portfolio_ok = (_read_json(root / "ui_portfolio.json").get("monitor") or {}).get("ok", True) is not False
+    except (OSError, ValueError):
+        portfolio_ok = True
+    rotation_today = False
+    if "monthly_rotation" in candidates and sessions:
+        monthly_held = {h.symbol for h in holdings if h.strategy == "monthly_rotation"}
+        candidates["monthly_rotation"], rotation_today = _rotation_candidates(
+            root, sessions, candidates["monthly_rotation"], monthly_held, fresh.get("monthly_rotation", True))
+    if not portfolio_ok:
+        candidates = {k: v for k, v in candidates.items() if k == "monthly_rotation" and not rotation_today}
+        notes.append("Your holdings could not be read, so buys are hidden until they can.")
     try:
         settings = load_settings(root / "portfolio" / "settings.json").get("plan", {})
     except Exception:
         settings = {}
         notes.append("Plan settings could not be read; enter your money and shares again.")
-    body = P.build_plan(settings, strategies, _holdings(root), candidates, today, P.next_rotation(today),
-                        P.rotation_due(sessions), stale)
+    body = P.build_plan(settings, strategies, holdings, candidates, today, P.next_rotation(today),
+                        rotation_today, stale)
     body["notes"] = body["notes"] + notes
     return {"version": VERSION, "generated_at": datetime.now(IST).isoformat(timespec="seconds"),
             "prices_as_of": session.isoformat() if session else None, "stale": stale, **body}

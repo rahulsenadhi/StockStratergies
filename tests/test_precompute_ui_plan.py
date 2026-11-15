@@ -130,3 +130,41 @@ def test_sell_reasons_are_plain_words(tmp_path):
     setup(tmp_path)
     pup.main([], root=tmp_path, now=NOW)
     assert load(tmp_path)["sell"][0]["why"] == "Closed below its 220-day line"
+
+
+def test_old_momentum_picks_are_not_used(tmp_path):
+    setup(tmp_path, momentum=json.dumps({"generated_at": "2026-11-10T18:00:00+05:30", "signals": [
+        {"symbol": "BRK", "action": "BUY NOW", "close": 200.0, "score": 70.0, "stop_pct": -15.0}]}))
+    pup.main([], root=tmp_path, now=NOW)
+    p = load(tmp_path)
+    assert p["buy"] == [] and any(n.startswith("Momentum: picks were last updated on Tue 10 Nov") for n in p["notes"])
+
+
+def test_unreadable_holdings_hide_buys(tmp_path):
+    setup(tmp_path)
+    write(tmp_path / "ui_portfolio.json", json.dumps({"monitor": {"ok": False, "errors": ["ledger unreadable"]},
+                                                      "positions": []}))
+    pup.main([], root=tmp_path, now=NOW)
+    p = load(tmp_path)
+    assert p["buy"] == [] and "Your holdings could not be read, so buys are hidden until they can." in p["notes"]
+
+
+def test_rotation_picks_are_frozen_and_stay_pending_until_done(tmp_path):
+    rot = datetime(2026, 11, 30, 18, 0, tzinfo=IST)
+    setup(tmp_path, sessions=("2026-11-26", "2026-11-27", "2026-11-30"))
+    pup.main([], root=tmp_path, now=rot)
+    first = load(tmp_path)
+    assert [b["symbol"] for b in first["buy"] if b["strategy"] == "monthly_rotation"] == [f"M{i}.NS" for i in range(1, 6)]
+    # next day, ranking changed but the plan keeps the frozen month-end picks until they are bought
+    write(tmp_path / "live_rankings.csv", "Rank,Ticker,Company,Current_Price,RS_Score\n" +
+          "".join(f"{i},N{i}.NS,N{i},100,{10 - i}\n" for i in range(1, 6)))
+    write(tmp_path / "data" / "nse_bse" / "^NSEI.csv", "Date,Close\n2026-11-27,1\n2026-11-30,1\n2026-12-01,1\n")
+    pup.main([], root=tmp_path, now=datetime(2026, 12, 1, 18, 0, tzinfo=IST))
+    second = load(tmp_path)
+    assert [b["symbol"] for b in second["buy"] if b["strategy"] == "monthly_rotation"] == [f"M{i}.NS" for i in range(1, 6)]
+
+
+def test_mid_month_start_does_not_freeze_picks(tmp_path):
+    setup(tmp_path)                                               # 16 Nov, no rotation state yet
+    pup.main([], root=tmp_path, now=NOW)
+    assert [b for b in load(tmp_path)["buy"] if b["strategy"] == "monthly_rotation"] == []

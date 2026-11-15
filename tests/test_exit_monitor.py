@@ -174,3 +174,8 @@ def test_monthly_holding_has_no_price_exit():
 def test_other_signal_strategies_are_review():
     e = ev(uptrend(last=80), pos(strategy="ipo_edge"))
     assert e.action == "REVIEW" and "No automated exit rules" in e.explanation
+
+
+def test_rule_less_holdings_still_get_the_latest_price():
+    e = ev(uptrend(last=80), pos(strategy="monthly_rotation"))
+    assert e.last_close is not None and e.last_bar_date is not None

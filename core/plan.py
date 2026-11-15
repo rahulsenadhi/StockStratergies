@@ -81,6 +81,17 @@ def rotation_due(sessions: list[date]) -> bool:
     return False
 
 
+def _inr(v: float) -> str:
+    """Indian digit grouping: 600000 -> '6,00,000'."""
+    s = f"{round(v):d}"
+    head, tail = s[:-3], s[-3:]
+    parts = []
+    while len(head) > 2:
+        parts.insert(0, head[-2:])
+        head = head[:-2]
+    return ",".join(([head] if head else []) + parts + [tail]) if head or parts else tail
+
+
 def _day_text(d: date) -> str:
     return f"{d:%a} {d.day} {d:%b}"
 
@@ -156,11 +167,21 @@ def build_plan(settings: dict, strategies: list[dict], holdings: list[Holding],
             hold.append({"symbol": h.symbol, "strategy": h.strategy, "shares": h.shares,
                          "pnl_pct": h.pnl_pct, "rule": _hold_rule(h, rotation_text)})
 
+    sold = {s["symbol"] for s in sell}
+    proceeds = sum(h.value for h in holdings if h.symbol in sold and kind_of(h.strategy) == "basket")
+    after_sells: dict[str, float] = {}
+    for h in holdings:
+        if h.symbol not in sold:
+            after_sells[h.strategy] = after_sells.get(h.strategy, 0.0) + h.value
     buy, skipped = [], []
     spent: dict[str, float] = {}
+    bought: set[str] = set()
     if total is None:
         notes.append("Enter your total money to see how much to buy.")
+    elif total < invested:
+        notes.append(f"Your total money is less than what you hold now (₹{_inr(invested)}). Update it to see buys.")
     else:
+        cash += proceeds
         cap = total * cap_pct / 100
         basket_first = list(candidates.get("monthly_rotation", [])) if rotation_today else []
         signals = sorted((c for sid, cands in candidates.items() if kind_of(sid) == "signal" for c in cands),
@@ -171,20 +192,29 @@ def build_plan(settings: dict, strategies: list[dict], holdings: list[Holding],
             if row is None or not row["share_pct"]:
                 continue
             name, budget = row["name"], row["budget"]
-            if c.symbol in held:
+            if c.symbol in held and c.symbol not in sold:
                 skipped.append({"symbol": c.symbol, "strategy": c.strategy, "why": "Already held"})
                 continue
-            if row["value"] > budget:
+            if c.symbol in bought:
+                skipped.append({"symbol": c.symbol, "strategy": c.strategy, "why": "Already on today's buy list"})
+                continue
+            value_now = after_sells.get(c.strategy, 0.0)
+            if value_now > budget:
                 if c.strategy not in over_noted:
                     notes.append(f"{name} is above its {row['share_pct']:g}% share; no new {name} buys until it shrinks.")
                     over_noted.add(c.strategy)
                 continue
             stop = _stop(c)
+            room = budget - value_now - spent.get(c.strategy, 0.0)
             if kind_of(c.strategy) == "basket":
-                want = total * row["share_pct"] / 100 / max(len(monthly_picks), 1)
+                want = min(total * row["share_pct"] / 100 / max(len(monthly_picks), 1), room)
+                if want <= 0:
+                    skipped.append({"symbol": c.symbol, "strategy": c.strategy,
+                                    "why": f"No free room in {name}'s {row['share_pct']:g}% share"})
+                    continue
             else:
                 want = total * risk / 100 / (stop / 100)
-                if row["value"] + spent.get(c.strategy, 0.0) + min(want, cap) > budget + 1e-6:
+                if min(want, cap) > room + 1e-6:
                     skipped.append({"symbol": c.symbol, "strategy": c.strategy,
                                     "why": f"No free room in {name}'s {row['share_pct']:g}% share"})
                     continue
@@ -196,9 +226,12 @@ def build_plan(settings: dict, strategies: list[dict], holdings: list[Holding],
                 continue
             cost = round(n * c.price, 2)
             cash -= cost
+            bought.add(c.symbol)
             spent[c.strategy] = spent.get(c.strategy, 0.0) + cost
             buy.append({"symbol": c.symbol, "strategy": c.strategy, "price": c.price, "shares": n,
                         "amount": cost, "hold": _buy_hold_text(c, stop, after_text)})
+    if buy and proceeds > 0 and any(b["strategy"] in BASKET_IDS for b in buy):
+        notes.append("Buys include the money from today's sales.")
     if stale:
         notes.append("Prices are old. Update data first.")
         buy = [{k: v for k, v in b.items() if k not in ("shares", "amount")} for b in buy]

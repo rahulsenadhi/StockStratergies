@@ -139,12 +139,20 @@ def evaluate_holding(position: Any, bars_df: Any, nifty_last_date: Any,
                      now: datetime | None, settings: dict) -> Evaluation:
     """Evaluate one open position.  Never raises for missing/short data."""
     strategy = (getattr(position, "extra", None) or {}).get("strategy", "momentum_edge")
+    latest: dict = {}
+    if strategy != "momentum_edge" and bars_df is not None and len(bars_df) and "Close" in getattr(bars_df, "columns", []):
+        try:
+            done, _ = _trim_bars(bars_df, now)
+            if len(done):
+                latest = {"last_close": round(float(done["Close"].iloc[-1]), 2), "last_bar_date": _iso(done.index[-1])}
+        except Exception:  # a price problem must not hide the holding
+            latest = {}
     if strategy == "monthly_rotation":
-        return _base(position, now, action="HOLD", rule=None,
+        return _base(position, now, action="HOLD", rule=None, **latest,
                      explanation="Sold at the month-end rotation, not by a price rule. "
                                  "See Today's plan for the next rotation day.")
     if strategy != "momentum_edge":
-        return _base(position, now, action="REVIEW", rule="no automated rules",
+        return _base(position, now, action="REVIEW", rule="no automated rules", **latest,
                      explanation="No automated exit rules for this strategy. "
                                  "Review this holding manually.")
     if bars_df is None or len(bars_df) == 0 or "ema220" not in bars_df.columns:

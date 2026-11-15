@@ -150,3 +150,36 @@ def test_rule_codes_become_plain_reasons():
     p = run(holdings=held, today=MID)
     assert [s["why"] for s in p["sell"]] == ["Fell to its stop level (15% below your buy price)",
                                             "Closed below its 220-day line"]
+
+
+# ---------------------------------------------------------------- final-review fixes
+
+def test_same_stock_from_two_strategies_is_bought_once():
+    cands = {"monthly_rotation": [Candidate("DUP.NS", "monthly_rotation", 100.0, 9.0, None)],
+             "momentum_edge": [mom("DUP.NS", score=99)]}
+    p = run(cands=cands)
+    assert [b["symbol"] for b in p["buy"]] == ["DUP.NS"]
+    assert p["skipped"] == [{"symbol": "DUP.NS", "strategy": "momentum_edge", "why": "Already on today's buy list"}]
+
+
+def test_rotation_buys_use_money_from_rotation_sales():
+    held = [hold("OLD1.NS", "monthly_rotation", 350_000), hold("OLD2.NS", "monthly_rotation", 350_000),
+            hold("MOM.NS", "momentum_edge", 300_000)]
+    p = run(holdings=held, cands={"monthly_rotation": monthly(2)})
+    assert [s["symbol"] for s in p["sell"]] == ["OLD1.NS", "OLD2.NS"]
+    assert [b["symbol"] for b in p["buy"]] == ["M0.NS", "M1.NS"]
+    assert "Buys include the money from today's sales." in p["notes"]
+
+
+def test_monthly_buys_respect_its_share():
+    held = [hold("M0.NS", "monthly_rotation", 600_000)]
+    p = run(holdings=held, cands={"monthly_rotation": monthly(3)})
+    amounts = [b["amount"] for b in p["buy"] if b["strategy"] == "monthly_rotation"]
+    assert sum(amounts) <= 100_000 + 1e-6
+
+
+def test_total_below_holdings_gives_plain_prompt_and_no_buys():
+    p = run(settings={**SETTINGS, "total_money": 500_000}, holdings=[hold("H.NS", "other", 600_000)],
+            cands={"momentum_edge": [mom("A.NS")]}, today=MID)
+    assert p["buy"] == []
+    assert "Your total money is less than what you hold now (₹6,00,000). Update it to see buys." in p["notes"]
