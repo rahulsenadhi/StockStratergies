@@ -55,6 +55,15 @@ def load_entries_generic(
     return out
 
 
+def load_trade_prices(entries: pd.DataFrame, folder: Path) -> dict[str, pd.DataFrame]:
+    """OHLCV for the tickers in `entries` only, read from `folder`."""
+    tickers = set(entries["ticker"].astype(str)) if not entries.empty else set()
+    if not tickers:
+        return {}
+    ohlcv, _ = load_ohlcv(folder, whitelist=tickers)
+    return ohlcv
+
+
 def _sue_decile_bucket(df: pd.DataFrame) -> pd.DataFrame:
     """Add a 'bucket' column = SUE decile label, when a 'sue' column is present."""
     if "sue" not in df.columns or df["sue"].notna().sum() < 10:
@@ -69,15 +78,26 @@ def build_all() -> dict:
     """Compute recommendations for every strategy. Returns the JSON-ready dict."""
     result: dict = {}
 
-    # 1. Momentum Edge — OHLCV in momentum_edge_data/, bucket by Entry_Type
-    me_ohlcv, _ = load_ohlcv(BASE_DIR / "momentum_edge_data")
+    # Momentum Edge and PEAD trades come from the full NSE/BSE universe, so their
+    # prices do too (one load for both). The old momentum_edge_data/ folder holds
+    # only a few stocks and is no longer updated.
     me_entries = load_entries_generic(
         str(BASE_DIR / "momentum_edge_trades.csv"),
         "Ticker", "Entry_Date", "Entry_Price", bucket_col="Entry_Type",
     )
+    pead_entries = load_entries_generic(
+        str(BASE_DIR / "pead_trades.csv"),
+        "ticker", "entry_date", "entry_price",
+    )
+    stock_ohlcv = load_trade_prices(
+        pd.concat([me_entries[["ticker"]], pead_entries[["ticker"]]]),
+        BASE_DIR / "data" / "nse_bse",
+    )
+
+    # 1. Momentum Edge — bucket by Entry_Type
     result["momentum_edge"] = {
         k: r.to_dict() for k, r in ea.analyze_with_buckets(
-            me_entries, me_ohlcv, "momentum_edge", "ohlcv", bucket_col="bucket"
+            me_entries, stock_ohlcv, "momentum_edge", "ohlcv", bucket_col="bucket"
         ).items()
     }
 
@@ -93,11 +113,7 @@ def build_all() -> dict:
         ).items()
     }
 
-    # 3. PEAD — prices from momentum_edge_data/, bucket by SUE decile
-    pead_entries = load_entries_generic(
-        str(BASE_DIR / "pead_trades.csv"),
-        "ticker", "entry_date", "entry_price",
-    )
+    # 3. PEAD — bucket by SUE decile
     if not pead_entries.empty:
         raw = pd.read_csv(BASE_DIR / "pead_trades.csv")
         if "sue" in raw.columns and len(raw) == len(pead_entries):
@@ -105,7 +121,7 @@ def build_all() -> dict:
             pead_entries = _sue_decile_bucket(pead_entries)
     result["pead"] = {
         k: r.to_dict() for k, r in ea.analyze_with_buckets(
-            pead_entries, me_ohlcv, "pead", "ohlcv", bucket_col="bucket"
+            pead_entries, stock_ohlcv, "pead", "ohlcv", bucket_col="bucket"
         ).items()
     }
 

@@ -269,3 +269,78 @@ def test_load_entries_generic_missing_file_returns_empty(tmp_path):
         date_col="Entry_Date", price_col="Entry_Price",
     )
     assert entries.empty
+
+
+# ---------------------------------------------------------------------------
+# Momentum Edge and PEAD exit advice must price every trade from data/nse_bse.
+# The legacy momentum_edge_data folder holds only 157 stocks and stopped
+# updating on 9 Jun 2026, so 110 of 139 Momentum Edge trades were dropped.
+# ---------------------------------------------------------------------------
+
+def _write_trades(base):
+    pd.DataFrame({
+        "Ticker": ["AAA.NS", "BBB.NS"],
+        "Entry_Date": ["2024-01-01", "2024-02-01"],
+        "Entry_Price": [100.0, 50.0],
+        "Entry_Type": ["ATH", "ATH"],
+    }).to_csv(base / "momentum_edge_trades.csv", index=False)
+    pd.DataFrame({
+        "ticker": ["CCC.NS"],
+        "entry_date": ["2024-03-01"],
+        "entry_price": [20.0],
+    }).to_csv(base / "pead_trades.csv", index=False)
+
+
+def test_build_all_prices_momentum_and_pead_from_nse_bse(tmp_path, monkeypatch):
+    from pathlib import Path
+    import precompute_exit_recommendations as pre
+    _write_trades(tmp_path)
+    loads, analysed = [], {}
+    bars = _rising_ohlcv()["A"]
+
+    def fake_load(folder, *args, whitelist=None, **kwargs):
+        loads.append((Path(folder), whitelist))
+        return {t: bars for t in (whitelist or ())}, {}
+
+    def fake_analyze(entries, ohlcv, strategy, quality, bucket_col=None):
+        analysed[strategy] = (set(entries["ticker"]), set(ohlcv))
+        return {}
+
+    monkeypatch.setattr(pre, "BASE_DIR", tmp_path)
+    monkeypatch.setattr(pre, "load_ohlcv", fake_load)
+    monkeypatch.setattr(pre.ea, "analyze_with_buckets", fake_analyze)
+    monkeypatch.setattr(pre.rotation_trades, "build", lambda *a: pd.DataFrame())
+    monkeypatch.setattr(pre.rotation_trades, "build_pseudo_ohlcv", lambda *a: {})
+
+    pre.build_all()
+
+    folders = [f for f, _ in loads]
+    assert tmp_path / "momentum_edge_data" not in folders
+    assert (tmp_path / "data" / "nse_bse", {"AAA.NS", "BBB.NS", "CCC.NS"}) in loads
+    me_tickers, me_prices = analysed["momentum_edge"]
+    assert me_tickers == {"AAA.NS", "BBB.NS"} and me_tickers <= me_prices
+    pead_tickers, pead_prices = analysed["pead"]
+    assert pead_tickers == {"CCC.NS"} and pead_tickers <= pead_prices
+
+
+def test_load_trade_prices_reads_only_traded_tickers(tmp_path, monkeypatch):
+    import precompute_exit_recommendations as pre
+    from core import store
+    monkeypatch.setattr(store, "has_store", lambda dataset: False)  # CSV path only
+    folder = tmp_path / "prices"
+    folder.mkdir()
+    bars = _rising_ohlcv()["A"].rename_axis("Date").reset_index()
+    for t in ("AAA.NS", "BBB.NS", "ZZZ.NS"):
+        bars.to_csv(folder / f"{t}.csv", index=False)
+    entries = pd.DataFrame({"ticker": ["AAA.NS", "BBB.NS", "AAA.NS"]})
+
+    prices = pre.load_trade_prices(entries, folder)
+
+    assert set(prices) == {"AAA.NS", "BBB.NS"}
+    assert len(prices["AAA.NS"]) == 40
+
+
+def test_load_trade_prices_no_trades_returns_empty(tmp_path):
+    import precompute_exit_recommendations as pre
+    entries = pd.DataFrame(columns=["ticker"])
+    assert pre.load_trade_prices(entries, tmp_path) == {}
