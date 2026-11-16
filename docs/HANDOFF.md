@@ -16,10 +16,18 @@ limits are reached. Both tools should resume the same work from these files.
   holiday re-fetch and +~70 s plan read accepted (data stays correct).
 - Protected: checksums re-baselined for the 5 downloader/core files (.superpowers/baseline/REBASELINE-2026-11-16.md).
   step1_download_data.py and step3_dashboard.py still show drift: the tool blocked the checksum edit; needs the user.
-- Saved data damage: 68 of 80 sampled stocks have half-day closes since Aug (8.1% of days, up to 2.4% off); some
-  files also hold pre-dividend prices (ANDHRSUGAR +1.30% before mid-Sep). Proposed: full re-download of price
-  folders; waiting for the user.
-- Not committed. Fundamentals design (100347a) still waiting for approval.
+- Saved data damage: 68 of 80 sampled stocks had half-day closes since Aug (8.1% of days, up to 2.4% off); files
+  also held pre-dividend prices and junk bars on NSE holidays (1 May, 28 May 2026).
+- Repair done (user: "continue"): every file in data/nse_bse, ipo_data, momentum_edge_data re-downloaded with the
+  same date span (scratch script, not in repo). Rebuilt 2,249 / 347 / 157 files; kept old 395 / 46 / 0 (Yahoo had no
+  data or a shorter history). Half-day closes fixed since Aug: 13,314 (nse_bse), 936 (ipo). Old folders and
+  data/indicator_cache moved to `C:\Users\User\Documents\Stocks\price-backup-20261116\` (outside the repo).
+  Then `convert_to_parquet.py --sync-all` and `refresh_data.bat`: all 12 steps OK. Holdings now match Yahoo on
+  every day; sell signals unchanged (ANDHRSUGAR, BHARATGEAR EMA220 break; PFOCUS stop).
+- KPIs vs 2026-11-09 baseline: Monthly CAGR 21%->20%, Sharpe 1.36->1.32; Momentum Edge Sharpe 0.68->0.73,
+  trades 144->139; IPO Edge Sharpe 0.23->0.37, trades 127->108. Not re-baselined.
+- `momentum_edge_data` stopped updating on 9 Jun 2026 (separate issue, not investigated).
+- Commit aef8c9e (code). Fundamentals design (100347a) still waiting for approval.
 
 ## Update 2026-11-15 (Claude Code, night) - "why it moved" fix; factor research brainstorm in progress
 
