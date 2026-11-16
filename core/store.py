@@ -34,6 +34,33 @@ def has_store(dataset: str) -> bool:
     return d.exists() and any(d.glob("ticker=*/bars.parquet"))
 
 
+# Ticker = partition folder name exactly as written (the CSV stem). DuckDB's hive
+# partitioning would URL-decode it (ticker=M%26M.NS -> "M&M.NS"), so it is off and
+# the name is taken from the file path instead.
+_SCAN = (r"(SELECT regexp_extract(filename, 'ticker=([^/]+)/bars\.parquet$', 1) AS ticker, "
+         r"Date, Open, High, Low, Close, Volume "
+         r"FROM read_parquet(?, filename=true, hive_partitioning=false))")
+
+
+def _partitions(dataset: str, tickers=None) -> dict[str, Path]:
+    """{ticker: bars.parquet path}. All partitions, or only the given tickers that exist."""
+    d = parquet_dir(dataset)
+    if tickers is None:
+        paths = d.glob("ticker=*/bars.parquet")
+    else:
+        paths = (d / f"ticker={t}" / "bars.parquet"
+                 for t in tickers if "/" not in t and "\\" not in t)
+    return {p.parent.name[len("ticker="):]: p for p in paths if p.is_file()}
+
+
+def _files(parts: dict[str, Path]) -> list[str]:
+    """Paths for read_parquet. DuckDB glob-expands each path, so glob characters
+    are bracket-escaped: "A[1].NS" must not match "A1.NS"."""
+    def escape(s: str) -> str:
+        return "".join(f"[{c}]" if c in "[]*?" else c for c in s)
+    return [escape(str(p).replace("\\", "/")) for p in parts.values()]
+
+
 def load_ohlcv_parquet(
     dataset: str, min_bars: int = 10,
     skip: set | None = None, whitelist: set | None = None,
@@ -47,12 +74,12 @@ def load_ohlcv_parquet(
     if not has_store(dataset):
         return {}, {}
     skip = skip or set()
-    d = parquet_dir(dataset)
-    glob = str(d / "ticker=*" / "bars.parquet").replace("\\", "/")
-    con = _connection()
-    sql = ("SELECT ticker, Date, Open, High, Low, Close, Volume "
-           "FROM read_parquet(?, hive_partitioning=true) ORDER BY ticker, Date")
-    df = con.execute(sql, [glob]).df()
+    parts = _partitions(dataset, whitelist)
+    if not parts:
+        return {}, {}
+    sql = (f"SELECT ticker, Date, Open, High, Low, Close, Volume "
+           f"FROM {_SCAN} ORDER BY ticker, Date")
+    df = _connection().execute(sql, [_files(parts)]).df()
 
     ohlcv: dict = {}
     mtimes: dict = {}
@@ -66,9 +93,8 @@ def load_ohlcv_parquet(
             continue
         gg.index.name = "Date"
         ohlcv[ticker] = gg
-        part = d / f"ticker={ticker}" / "bars.parquet"
         try:
-            mtimes[ticker] = part.stat().st_mtime
+            mtimes[ticker] = parts[ticker].stat().st_mtime
         except OSError:
             mtimes[ticker] = 0.0
     return ohlcv, mtimes
@@ -95,18 +121,16 @@ def get_bars(
         invalid = set(cols) - set(_OHLCV)
         if invalid:
             raise ValueError(f"Invalid column names: {sorted(invalid)}")
-    d = parquet_dir(dataset)
+    empty = pd.DataFrame(columns=["ticker", "Date"] + (cols or _OHLCV))
     if not has_store(dataset):
-        return pd.DataFrame(columns=["ticker", "Date"] + (cols or _OHLCV))
+        return empty
+    parts = _partitions(dataset, tickers or None)
+    if not parts:
+        return empty
 
     select_cols = ", ".join(["ticker", "Date"] + (cols or _OHLCV))
-    glob = str(d / "ticker=*" / "bars.parquet").replace("\\", "/")
     where = []
     params: list = []
-    if tickers:
-        ph = ", ".join(["?"] * len(tickers))
-        where.append(f"ticker IN ({ph})")
-        params.extend(tickers)
     if start:
         where.append("Date >= ?")
         params.append(start)
@@ -114,7 +138,5 @@ def get_bars(
         where.append("Date <= ?")
         params.append(end)
     clause = (" WHERE " + " AND ".join(where)) if where else ""
-    sql = (f"SELECT {select_cols} FROM read_parquet(?, hive_partitioning=true)"
-           f"{clause} ORDER BY ticker, Date")
-    con = _connection()
-    return con.execute(sql, [glob, *params]).df()
+    sql = f"SELECT {select_cols} FROM {_SCAN}{clause} ORDER BY ticker, Date"
+    return _connection().execute(sql, [_files(parts), *params]).df()

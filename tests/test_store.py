@@ -97,6 +97,80 @@ def test_load_ohlcv_fastpath_uses_store_and_matches(tmp_path, monkeypatch):
             via_store[t]["Close"].to_numpy(), rtol=1e-9)
 
 
+# ---------------------------------------------------------------------------
+# Ticker names must come back exactly as the CSV file stems. Hive partitioning
+# URL-decodes folder names, so `ticker=M%26M.NS` used to come back as `M&M.NS`:
+# whitelists missed it, callers keyed by CSV stem missed it, and mtime read 0.0.
+# ---------------------------------------------------------------------------
+
+def _add_encoded_ticker(csv_dir, stem="M%26M.NS", n_bars=20):
+    dates = pd.bdate_range("2024-01-01", periods=n_bars)
+    closes = np.linspace(500, 600, n_bars)
+    pd.DataFrame({"Date": dates, "Open": closes, "High": closes, "Low": closes,
+                  "Close": closes, "Volume": 1}).to_csv(csv_dir / f"{stem}.csv", index=False)
+
+
+def test_load_ohlcv_parquet_keeps_csv_stem_for_encoded_ticker(tmp_path, monkeypatch):
+    csv_dir = _make_csv_dataset(tmp_path, monkeypatch, n_tickers=1)
+    _add_encoded_ticker(csv_dir)
+    cvt.backfill("nse_bse")
+
+    out, mt = store.load_ohlcv_parquet("nse_bse")
+
+    assert set(out) == {"T0.NS", "M%26M.NS"}
+    assert mt["M%26M.NS"] > 0
+    assert out["M%26M.NS"]["Close"].iloc[-1] == pytest.approx(600)
+
+
+def test_load_ohlcv_parquet_whitelist_finds_encoded_ticker(tmp_path, monkeypatch):
+    csv_dir = _make_csv_dataset(tmp_path, monkeypatch, n_tickers=2)
+    _add_encoded_ticker(csv_dir)
+    cvt.backfill("nse_bse")
+
+    out, _ = store.load_ohlcv_parquet("nse_bse", whitelist={"M%26M.NS", "T1.NS", "NOPE.NS"})
+
+    assert set(out) == {"M%26M.NS", "T1.NS"}
+
+
+def test_load_ohlcv_parquet_empty_whitelist_returns_empty(tmp_path, monkeypatch):
+    _make_csv_dataset(tmp_path, monkeypatch)
+    cvt.backfill("nse_bse")
+    assert store.load_ohlcv_parquet("nse_bse", whitelist=set()) == ({}, {})
+
+
+def test_glob_characters_in_ticker_read_that_ticker_only(tmp_path, monkeypatch):
+    # DuckDB glob-expands file paths: "A[1].NS" would match and read "A1.NS".
+    csv_dir = _make_csv_dataset(tmp_path, monkeypatch, n_tickers=0)
+    _add_encoded_ticker(csv_dir, stem="A1.NS")
+    dates = pd.bdate_range("2024-01-01", periods=20)
+    pd.DataFrame({"Date": dates, "Open": 7.0, "High": 7.0, "Low": 7.0,
+                  "Close": 7.0, "Volume": 1}).to_csv(csv_dir / "A[1].NS.csv", index=False)
+    cvt.backfill("nse_bse")
+
+    out, _ = store.load_ohlcv_parquet("nse_bse", whitelist={"A[1].NS"})
+
+    assert set(out) == {"A[1].NS"}
+    assert out["A[1].NS"]["Close"].tolist() == [7.0] * 20
+
+
+def test_tickers_with_path_separators_are_ignored(tmp_path, monkeypatch):
+    _make_csv_dataset(tmp_path, monkeypatch, n_tickers=1)
+    cvt.backfill("nse_bse")
+    bad = {"../nse_bse/ticker=T0.NS", "x/y", "x\\y"}
+    assert store.load_ohlcv_parquet("nse_bse", whitelist=bad) == ({}, {})
+
+
+def test_get_bars_keeps_csv_stem_for_encoded_ticker(tmp_path, monkeypatch):
+    csv_dir = _make_csv_dataset(tmp_path, monkeypatch, n_tickers=1)
+    _add_encoded_ticker(csv_dir)
+    cvt.backfill("nse_bse")
+
+    allb = store.get_bars("nse_bse")
+    assert set(allb["ticker"].unique()) == {"T0.NS", "M%26M.NS"}
+    sub = store.get_bars("nse_bse", tickers=["M%26M.NS"], cols=["Close"])
+    assert len(sub) == 20 and set(sub["ticker"]) == {"M%26M.NS"}
+
+
 def test_load_ohlcv_falls_back_to_csv_without_store(tmp_path, monkeypatch):
     csv_dir = tmp_path / "weird_ds"   # basename not a known store dataset
     csv_dir.mkdir()
