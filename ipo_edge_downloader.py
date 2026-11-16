@@ -8,11 +8,10 @@ Then run:  python ipo_edge_backtest.py
 Then run:  streamlit run ipo_edge_dashboard.py
 """
 
-import datetime as dt
 import os
 import sys
 import warnings
-from datetime import datetime, timedelta
+from datetime import timedelta
 from io import StringIO
 from pathlib import Path
 
@@ -276,7 +275,7 @@ def apply_filters(ticker: str, df: pd.DataFrame, today) -> tuple[bool, str]:
 # ── Main ───────────────────────────────────────────────────────────────────────
 
 def main():
-    today    = datetime.now().date()
+    today    = incremental.last_complete_day()   # India market day, not the PC clock
     start    = today - timedelta(days=LOOKBACK_DAYS)
     cutoff   = today - timedelta(days=LISTING_AGE_MAX)
 
@@ -307,7 +306,7 @@ def main():
 
     tickers = list(universe.keys())
     status = incremental.refresh_tickers(
-        tickers, DATA_FOLDER, dt.date.today(), incremental.yf_fetch)
+        tickers, DATA_FOLDER, today, incremental.yf_fetch)
     ok = sum(1 for s in status.values() if not s.startswith("failed"))
     fail = sum(1 for s in status.values() if s.startswith("failed"))
     print(f'  Saved/current : {ok}  ·  Failed : {fail}  →  {DATA_FOLDER}/')

@@ -5,7 +5,7 @@ Downloads 10 years of OHLCV data for all NSE + BSE symbols.
 
 Pipeline:
   Phase 1 — Load symbol universe (combined_universe.csv or direct NSE fetch)
-  Phase 2 — Skip fresh files (< 1 day old)
+  Phase 2 — Skip files that already hold the last complete India trading day
   Phase 3 — Batch download: 50 symbols at a time via yf.download(group_by='ticker')
   Phase 4 — Retry every failure individually with 0.5s sleep
   Phase 5 — Benchmark (^NSEI) + save status/failed CSVs
@@ -38,7 +38,6 @@ if hasattr(sys.stdout, 'reconfigure'):
 UNIVERSE_FILE    = './data/universe/combined_universe.csv'
 DATA_FOLDER      = './data/nse_bse'
 YEARS_HISTORY    = 10           # 10y needed for backtest indicators (220-EMA etc.)
-STALE_DAYS       = 1            # skip re-download if file modified < 1 day ago
 MIN_ROWS         = 100          # discard stocks with fewer rows than this
 BATCH_SIZE       = 100          # symbols per yf.download() call
 BATCH_SLEEP      = 1.0          # seconds between batch calls
@@ -92,12 +91,27 @@ def load_symbols() -> list[str]:
 # HELPERS
 # ─────────────────────────────────────────────────────────────────────────────
 
-def _is_fresh(path: Path) -> bool:
-    """True if the file exists and was modified less than STALE_DAYS ago."""
-    if not path.exists():
-        return False
-    age = (datetime.datetime.now() - datetime.datetime.fromtimestamp(path.stat().st_mtime))
-    return age.total_seconds() / 86400 < STALE_DAYS
+def plan_symbols(symbols: list[str], data_folder: Path, day: datetime.date):
+    """Split symbols into (current, full download, {symbol: gap start}, gap end).
+
+    Decided only by the last saved date versus `day` (the last complete India
+    trading day).  No "written in the last 24 hours" shortcut: a file saved this
+    morning can still be missing today's close.
+    """
+    fresh: list[str] = []
+    full: list[str] = []          # no CSV yet → full backfill window
+    gap_starts: dict[str, datetime.date] = {}
+    gap_end: datetime.date | None = None
+    for sym in symbols:
+        plan = incremental.plan_fetch(Path(data_folder) / f'{sym}.csv', day)
+        if plan.kind == 'skip':
+            fresh.append(sym)
+        elif plan.kind == 'full':
+            full.append(sym)
+        else:  # gap
+            gap_starts[sym] = plan.start
+            gap_end = plan.end
+    return fresh, full, gap_starts, gap_end
 
 
 # Standardize / merge / save now live in core.incremental:
@@ -211,14 +225,10 @@ def download_single(
 # BENCHMARK
 # ─────────────────────────────────────────────────────────────────────────────
 
-def download_benchmark(data_folder: Path) -> None:
+def download_benchmark(data_folder: Path, day: datetime.date | None = None) -> None:
     sym = BENCHMARK_SYM
     path = data_folder / f'{sym}.csv'
-    if _is_fresh(path):
-        print(f'  Benchmark {sym}: fresh, skipping.')
-        return
-    today = datetime.date.today()
-    plan = incremental.plan_fetch(path, today)
+    plan = incremental.plan_fetch(path, day or incremental.last_complete_day())
     if plan.kind == 'skip':
         print(f'  Benchmark {sym}: up to date, skipping.')
         return
@@ -269,29 +279,8 @@ def main() -> None:
     print(f'\n  Total symbols  : {total}')
 
     # ── Phase 2: classify via plan_fetch (skip / gap / full) ──────────────────
-    # _is_fresh is a cheap mtime pre-filter: if the CSV was just written we skip
-    # the (more expensive) max-Date read inside plan_fetch.
-    today = datetime.date.today()
-    fresh_syms: list[str] = []
-    full_syms:  list[str] = []   # no CSV yet → full backfill window
-    # stale symbols carry their per-symbol gap start (from plan_fetch)
-    gap_starts: dict[str, datetime.date] = {}
-    gap_end:    datetime.date | None = None
-
-    for sym in all_symbols:
-        path = data_folder / f'{sym}.csv'
-        if _is_fresh(path):
-            fresh_syms.append(sym)
-            continue
-        plan = incremental.plan_fetch(path, today)
-        if plan.kind == 'skip':
-            fresh_syms.append(sym)
-        elif plan.kind == 'full':
-            full_syms.append(sym)
-        else:  # gap
-            gap_starts[sym] = plan.start
-            gap_end = plan.end
-
+    today = incremental.last_complete_day()   # India market day, not the PC clock
+    fresh_syms, full_syms, gap_starts, gap_end = plan_symbols(all_symbols, data_folder, today)
     stale_syms = list(gap_starts.keys())
 
     print(f'  Fresh (skip)   : {len(fresh_syms)}')

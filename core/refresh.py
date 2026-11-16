@@ -6,7 +6,6 @@ Designed to be driven from a dashboard "Update now" button or the CLI.
 """
 from __future__ import annotations
 
-import datetime as dt
 import subprocess
 import sys
 from pathlib import Path
@@ -67,7 +66,7 @@ def refresh_strategy(name: str, st_status=None) -> dict[str, str]:
         tickers = cfg["tickers_fn"]()
         log(f"Fetching gaps for {len(tickers)} tickers…")
         status = incremental.refresh_tickers(
-            tickers, cfg["folder"], dt.date.today(), incremental.yf_fetch)
+            tickers, cfg["folder"], incremental.last_complete_day(), incremental.yf_fetch)
         updated = sum(1 for v in status.values() if v.startswith(("gap_appended", "full")))
         skipped = sum(1 for v in status.values() if v == "skipped")
         failed = sum(1 for v in status.values() if v.startswith("failed"))

@@ -18,6 +18,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 import yfinance as yf
+from core import incremental
 from core.refresh_ui import render_staleness_banner
 
 warnings.filterwarnings('ignore')
@@ -380,7 +381,7 @@ def detect_signal(df: pd.DataFrame, base: dict | None, age_days: int) -> dict:
 
 def download_fresh_ohlcv(ticker: str, days_back: int = 420) -> pd.DataFrame | None:
     try:
-        today = datetime.now().date()
+        today = incremental.last_complete_day()   # India market day, not the PC clock
         start = today - timedelta(days=days_back)
         raw   = yf.download(
             ticker,
@@ -422,7 +423,7 @@ def load_all_signals() -> list[dict]:
     Load OHLCV from ipo_data/, compute signals + 3-stage classification,
     and enrich with liquidity filter, promoter quality, and PE ratio.
     """
-    today = datetime.now().date()
+    today = incremental.last_complete_day()   # India market day, not the PC clock
     rows  = []
 
     promoter_quality, _ = _load_promoter_quality()

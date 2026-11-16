@@ -6,7 +6,7 @@ Saves each stock as a separate CSV file in the /data folder.
 import sys
 import yfinance as yf
 import pandas as pd
-from datetime import datetime, timedelta
+from datetime import timedelta
 import os
 from pathlib import Path
 
@@ -126,19 +126,26 @@ def download_stock_data(ticker, start_date, end_date, data_folder):
         print(f"✗ Error: {str(e)[:50]}")
         return False, ticker, str(e)
 
+def download_window(now=None):
+    """(start, end) for yfinance; end is exclusive and stops after the last
+    complete India trading day, so an unfinished bar is never saved."""
+    from core import incremental
+    end = incremental.last_complete_day(now) + timedelta(days=1)
+    return end - timedelta(days=3*365), end
+
+
 def main():
     """Main function to orchestrate the download process."""
     # Setup
     data_folder = setup_data_folder()
-    
+
     # Calculate date range (3 years)
-    end_date = datetime.now()
-    start_date = end_date - timedelta(days=3*365)
-    
+    start_date, end_date = download_window()
+
     print(f"\n{'='*70}")
     print(f"Nifty 50 Stock Data Downloader")
     print(f"{'='*70}")
-    print(f"Date Range: {start_date.date()} to {end_date.date()}")
+    print(f"Date Range: {start_date} to {end_date - timedelta(days=1)}")
     print(f"Output Folder: {data_folder.absolute()}")
     print(f"{'='*70}\n")
     

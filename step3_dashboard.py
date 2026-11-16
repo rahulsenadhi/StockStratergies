@@ -7,6 +7,8 @@ import sys
 import pandas as pd
 import yfinance as yf
 from datetime import datetime, timedelta
+
+from core import incremental
 import warnings
 
 warnings.filterwarnings('ignore')
@@ -79,7 +81,7 @@ W                 = 105      # display width
 
 def prev_month_end(ref=None):
     if ref is None:
-        ref = datetime.now().date()
+        ref = incremental.last_complete_day()   # India market day, not the PC clock
     return ref.replace(day=1) - timedelta(days=1)
 
 
@@ -134,7 +136,7 @@ def signal_label(rs):
 
 
 def next_rebalance():
-    today = datetime.now().date()
+    today = incremental.last_complete_day()   # India market day, not the PC clock
     m, y = today.month, today.year
     if m == 12:
         first_next = today.replace(year=y + 1, month=1, day=1)
@@ -153,7 +155,7 @@ def sep(ch='─'):
 # ─── Main ──────────────────────────────────────────────────────────────────────
 
 def main():
-    today = datetime.now().date()
+    today = incremental.last_complete_day()   # India market day, not the PC clock
     pme   = prev_month_end(today)       # previous month-end
     ppme  = prev_month_end(pme)         # two months ago end (HOLD detection)
 

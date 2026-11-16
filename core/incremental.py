@@ -19,6 +19,16 @@ MIN_ROWS = 100                 # discard brand-new tickers with fewer rows than 
 FULL_LOOKBACK_DAYS = 365 * 10  # initial backfill window for a never-seen ticker
 
 
+def last_complete_day(now: dt.datetime | None = None) -> dt.date:
+    """Latest India trading date whose daily bar is final (today only after 15:45 IST).
+
+    Price downloads pass this as `today`, never date.today(): the computer's clock
+    may not be on India time, and a bar fetched before the close is unfinished.
+    """
+    from core.exit_monitor import completed_cutoff
+    return completed_cutoff(now)
+
+
 def last_stored_date(path) -> dt.date | None:
     """Return max(Date) in a ticker CSV, or None if missing/empty/unreadable."""
     p = Path(path)

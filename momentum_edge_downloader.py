@@ -7,11 +7,10 @@ Then run:  python momentum_edge_backtest.py
 Then run:  streamlit run momentum_edge_dashboard.py
 """
 
-import datetime as dt
 import os
 import sys
 import warnings
-from datetime import datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -96,7 +95,7 @@ def validate(ticker: str, df: pd.DataFrame) -> tuple[bool, str]:
 
 
 def main():
-    today = datetime.now().date()
+    today = incremental.last_complete_day()   # India market day, not the PC clock
     start = today - timedelta(days=LOOKBACK_DAYS)
 
     universe = load_symbols(SYMBOLS_FILE)
@@ -117,7 +116,7 @@ def main():
 
     tickers = list(universe.keys())
     status = incremental.refresh_tickers(
-        tickers, DATA_FOLDER, dt.date.today(), incremental.yf_fetch)
+        tickers, DATA_FOLDER, today, incremental.yf_fetch)
     counts = {
         "ok": sum(1 for s in status.values() if not s.startswith("failed")),
         "fail": sum(1 for s in status.values() if s.startswith("failed")),

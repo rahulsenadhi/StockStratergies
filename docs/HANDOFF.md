@@ -1,0 +1,199 @@
+# Shared handoff: Codex and Claude Code
+
+Updated 2026-11-10. The user switches between Codex and Claude Code when usage
+limits are reached. Both tools should resume the same work from these files.
+
+## Update 2026-11-16 (Claude Code, morning IST) - price downloads used the PC clock (uncommitted)
+
+- User report: portfolio shows the same price after refresh. Not a bug at 11:10 IST Monday: only completed
+  closes are used (Fri 13 Nov). Found a real bug on the way: the PC clock is Pacific time; downloaders used
+  date.today(), so runs between about 13:30 and 15:45 IST saved unfinished bars as closes (never corrected,
+  merge_save keeps the old row); nse_bse_downloader also skipped files written < 24 h ago.
+- Fix (user approved, TDD): `incremental.last_complete_day()` (IST, 15:45 cutoff) used by core/refresh.py,
+  nse_bse/momentum_edge/ipo_edge downloaders, step1_download_data.py (`download_window`), step3_dashboard.py,
+  ipo_edge_dashboard.py; nse_bse `plan_symbols()` decides by last saved date only. Tests:
+  tests/test_complete_day.py (15). pytest 569 passed. Code review: 2 red + 5 yellow; reds and test fixes done;
+  holiday re-fetch and +~70 s plan read accepted (data stays correct).
+- Protected: checksums re-baselined for the 5 downloader/core files (.superpowers/baseline/REBASELINE-2026-11-16.md).
+  step1_download_data.py and step3_dashboard.py still show drift: the tool blocked the checksum edit; needs the user.
+- Saved data damage: 68 of 80 sampled stocks have half-day closes since Aug (8.1% of days, up to 2.4% off); some
+  files also hold pre-dividend prices (ANDHRSUGAR +1.30% before mid-Sep). Proposed: full re-download of price
+  folders; waiting for the user.
+- Not committed. Fundamentals design (100347a) still waiting for approval.
+
+## Update 2026-11-15 (Claude Code, night) - "why it moved" fix; factor research brainstorm in progress
+
+- User asked why UNIONBANK left the Momentum list and why Monthly buys keep changing. Both were by design, not bugs:
+  UNIONBANK broke its high on 12 Nov on 1.41x volume (rule 1.5x), so no buy, and the 1-2-3 state machine
+  (master_dashboard.py ~4143) drops it from setups after a breakout; Monthly's "top 5" was the daily month-to-date preview.
+- Commit c6f5322: Monthly shows "Hold now: month-end pick" (held + next_rotation from precompute_ui_monthly.py) above
+  "Leading so far this month (preview)"; Momentum Recent tab shows breakout-day volume (bk_vol_ratio, bk_volume_ok from
+  precompute_ui_momentum.py) with a "No buy: weak volume" pill and note. Review: 3 minor fixes applied, 2 declined.
+- Checks: pytest 551 passed (+1 after); vitest 432 + known glossary failure; tsc clean; lint baseline; fit OK at 390/1024/1280.
+- Commit 7a41cb2 (user: "do whats best"): precompute_ui_momentum drops Recent-breakout rows whose price file ends before
+  the latest ^NSEI bar and saves recent_left_out {count, oldest}; the Recent tab says "N stocks left out: their saved
+  prices stopped updating". Real data: 40 left out, 132 kept. Cause: 153 of 2,266 price files stopped because those
+  stocks left NSE's EQ series (build_universe.py keeps SERIES == 'EQ'), so the downloader no longer fetches them.
+  Not a download bug; the setups scanner already ignores them.
+- Project 1 design written: docs/superpowers/specs/2026-11-15-fundamentals-history-design.md (builder check running,
+  then user approval, then writing-plans).
+- Factor research (brainstorm, not yet written up): user chose Screener.in company pages (12 years of yearly reports) as
+  the history source; order = (1) download + store fundamentals, (2) year-by-year factor research, (3) a separate
+  "Stock check" page in Trendlyne style (list of today's candidates from all strategies ranked by our own
+  Company strength / Price value / Price trend scores + 23 checks, with search). Next: write the project 1 design doc
+  (docs/superpowers/specs/), builder check, user approval, then writing-plans.
+
+## Update 2026-11-15 (Claude Code, evening) - Today's plan built and reviewed
+
+- Spec `docs/superpowers/specs/2026-11-15-todays-plan-design.md`, plan `docs/superpowers/plans/2026-11-15-todays-plan.md`,
+  ledger `.superpowers/sdd/2026-11-15-todays-plan/progress.md`. Commits 5f9db82 money rules (core/plan.py), 2c7ef76 strategy
+  ids on purchases + `portfolio_monitor.py --plan-settings`, aa08ee6 precompute_ui_plan.py (ui_plan.json; wired after the
+  holdings check in every update path, refresh_data.bat and holdings_check alerts), 4d3e7c4 /plan page + /api/plan/settings,
+  8416fe8 step-order tests, d651c04 final-review fixes (3 Critical, 5 Important).
+- Defaults: Monthly 70% / Momentum 30% / others 0%; 1% risk per signal trade; 15% per stock; Monthly rotates on the last
+  weekday (late after a holiday); month-end picks frozen in git-ignored ui_plan_state.json until bought.
+- Checks: pytest 538 passed; vitest 425 + known glossary failure; tsc clean; verify_protected KPI drift only.
+- Real plan now: sell ANDHRSUGAR, BHARATGEAR (closed below 220-day line), PFOCUS (stop); no buys until total money is set.
+- Not pushed since d3ebbad. Next: user enters total money; Trendlyne/P-B/Piotroski factor research (separate project).
+
+## Update 2026-11-15 (Claude Code, later) - sell-rule research reviewed and fixed; plain-words pass
+
+- Fix pass 56aa57f after the final review (1 Critical, 5 Important; see ledger): Monthly entries now on the same price basis,
+  buy-day stops, splits cut the path, honest worst loss, still-held counts, "makes less than current rule" warnings.
+- Corrected results: Momentum current rule 32% wins / avg +6.4%; safe (stop 8%, +10%) 37% / -1.9%; risk (stop 15%, hold) 30% / +0.4%.
+  Monthly current 58% / +1.7%; safe (stop 8%, +10%, or 40 days) 51% / +0.7%; risk (stop 15%, +15%) 54% / +3.7% but 36 of 89
+  still held at the end and picked in 0 of 2 tests (rough). IPO: safe 47% / -0.5%; risk -4.8%. No plan beat the current rule on
+  both counts anywhere.
+- User wants plain words everywhere (memory: plain-words-in-ui): card now leads with a decision line; T1/T2/T3 -> 1st/2nd/3rd sale;
+  p25/p75 -> "1 in 4 did worse/better"; Streamlit _exit_badge reworded to match (parity test).
+- Checks: pytest 499 passed; vitest 416 passed + known glossary failure; tsc clean; verify_protected KPI drift only.
+- Not pushed since d3ebbad. Open questions to the user: which next - (a) typical days row (now done in the card), (b) "Better past
+  odds" tag on today's signals, (c) position-size calculator; plus the alerts .env.
+
+## Update 2026-11-15 (Claude Code) - sell-rule research built; final review running
+
+- Spec `docs/superpowers/specs/2026-11-15-sell-rule-research-design.md`, plan `docs/superpowers/plans/2026-11-15-sell-rule-research.md`,
+  ledger `.superpowers/sdd/2026-11-15-sell-rule-research/progress.md` (rulings + real results).
+- Commits b79b263 simulator, fe2f8ff grid/walk-forward, e34c7b8 runner (`research_sell_rules.py` -> `sell_rules_research.json`,
+  git-ignored; step added to refresh_data.bat, master_dashboard._PRECOMPUTE_FOR and web update-steps for Monthly/IPO/Momentum),
+  1ef9883 web (Hold and exit card "Sell plans from past trades" on /monthly and /momentum).
+- Results (out-of-sample, after charges): Momentum as traded 31% wins, current rule avg +6.7%; safe plan (stop 8%, sell at +10%)
+  40% wins but avg -1.3%; risk plan (stop 15%, hold up to 250 days) avg +3.7%. Monthly: safe (stop 8%, +10%, or 120 days) 61% wins,
+  avg +2.5% vs current 58% / +1.7%. IPO (1 year only): safe 45% wins, avg -0.6%; risk avg -5.0%.
+- Data finding: unadjusted splits/bonus in price files (SILVERTUC 1:10, PGIL 1:1, BUILDPRO 1:5) - skipped by the research; the
+  protected Momentum backtest records SILVERTUC as -88% for the same reason (reported, not fixed).
+- Checks: pytest 491 passed; vitest 413 passed + known glossary failure; tsc clean; verify_protected KPI drift only.
+- Alerts (2026-11-14) still wait on the user's `.env`. Old 16:00 refresh task settings fixed 2026-11-15.
+- Next: final review fixes; then sell plan saved with each buy + alerts on its levels; record Trendlyne DVM/P-B going forward.
+
+## Update 2026-11-14 (Claude Code) - holdings alerts built; waiting on user setup
+
+- Pushed `redesign/nextjs-desk` to GitHub (origin, new branch) on 2026-11-14; later commits are local until the next push.
+- `4cf5138` portfolio refresh of holdings behind Nifty + STALE rule text; `3c67b34` indicator chart per-pane axis
+  formats (rupee only on the price pane, K/L/Cr on volume), Dismiss clears update errors, honesty note wording.
+- Holdings alerts (spec `docs/superpowers/specs/2026-11-14-holdings-alerts-design.md`, plan
+  `docs/superpowers/plans/2026-11-14-holdings-alerts.md`, ledger `.superpowers/sdd/2026-11-14-holdings-alerts/`):
+  `core/notify.py` (texts, .env config, send-once log `portfolio/notifications.jsonl`, Telegram + Gmail senders,
+  secret redaction), `holdings_check.py` (Nifty refresh -> portfolio_monitor -> messages; `--test-message`),
+  `scripts/register_holdings_task.ps1` (task "NSE Strategy Hub Holdings Check", weekdays 16:15, catch-up, on battery),
+  user guide `docs/holdings-alerts-setup.md`. `.env` and `holdings_check.log` are git-ignored.
+- Final review (opus): 4 Important fixed in `d3ebbad` (rule levels + true bar date in alerts, weekday with no new
+  bar reported, crash guard). 6 minors deferred (ledger). Checks: pytest 454 passed (--ignore=tests/test_store.py);
+  verify_protected: functions and files unchanged, KPI drift only (uncommitted data refresh; not re-baselined).
+- Note: all current EXIT/REVIEW alerts in portfolio/alerts.json are already acknowledged, so the first run sends
+  only the summary for them; new alerts are sent as they occur.
+- Found: the old task "NSE Strategy Hub Daily Refresh" (16:00, refresh_data.bat) has never completed (no
+  refresh_log.txt, last result 0x800710E0; skipped on battery, no catch-up). Fixed 2026-11-15 with the user's OK:
+  StartWhenAvailable on, runs and keeps running on battery, time limit 3 h (was 72 h). Branch pushed again at d3ebbad.
+- Waiting on user: create bot + Gmail app password, fill `.env`, run `--test-message`, approve running the register script.
+- Next (user-approved order): sell-rule research (success rate per strategy, safe vs risk sell plans, walk-forward,
+  Indian costs, Momentum on all 144 trades via data/nse_bse), then a sell plan saved with each buy. Hosting later
+  (Oracle free tier first, Hetzner fallback; Cloudflare Access for login). Historical Trendlyne DVM/P-B unavailable:
+  can only be recorded from now on.
+
+## Active work
+
+Branch: `redesign/nextjs-desk` (keep unmerged).
+
+Desk feedback round 1 is complete (2026-11-10). Commits: `bc892b2` page update
+button, `987da4f` and `6d4c1fa` hold and exit card with Monthly top 5, `77e1c5b`
+chart precompute, `77f124d` and `4302244` Momentum indicator chart, plus the
+Task 5 marker commit "test(web): fit audit after desk feedback round 1". Checks:
+pytest 425 passed; vitest 399 passed and 1 failed (the known
+`tests/glossary.test.ts`, which expects 28 terms while GLOSSARY has 31); tsc
+clean; lint at baseline (2 errors, 3 warnings); `verify_protected` OK; fit audit
+ALL PASS for `/`, `/monthly`, `/momentum` and `/portfolio` at 5 viewports.
+Screenshots are in `C:/Users/User/Documents/Stocks/.superpowers/audit/`
+(`next-feedback1-*`); the user has not approved them yet.
+
+Next: the IPO plan `docs/superpowers/plans/2026-11-08-nextjs-desk-ipo.md`,
+Task 4 (the IPO page). Use `PageUpdateButton` (update button in the page
+header) and `HoldExitCard` (instead of the ExitResearch tab). Then do the
+deferred final-wave minors listed in the portfolio progress ledger.
+
+Earlier work, portfolio and sell monitoring (complete):
+
+Plan: `docs/superpowers/plans/2026-11-08-portfolio-and-sell-monitoring.md`.
+Detailed progress and amendments:
+`.superpowers/sdd/2026-11-08-portfolio-and-sell-monitoring/progress.md`.
+Local `MEMORY.md` contains the user's original holdings and prior decisions.
+
+Tasks 1–3 (stale-cache fix, ledger, exit monitoring) are built. Task 4 portfolio
+APIs were committed as `0a6111b`; its original targeted checks passed (20 Python,
+13 API tests). Latest tracked market data and results are committed as `66de819`.
+GitHub pushes failed because this sandbox could not connect to github.com:443.
+Do not describe these commits as pushed without verifying the remote.
+
+Codex built most of Task 5, the My portfolio page, on 2026-11-09, and committed
+the acknowledgement/monitor fixes (`639e441`, `dd34d86`, `0f1bb22`). Codex also
+entered the 7 opening balances into `portfolio/ledger.json` (08:26, 2026-11-09).
+Claude Code checked all 7 against the user's message: quantities and prices
+match; charges null; date_known false.
+
+Claude Code finished Task 5 on 2026-11-09 as `02f0bbb`. It added
+`web/tests/desk-portfolio.test.ts` and fixed full-width buttons in portfolio
+rows, rail column gaps, the `₹-` sign order, bare Momentum symbols in "I bought
+this" (now `.NS`), a lint error in `runMonitor`, and the stale fit-audit row
+selector. Checks run: pytest 418 passed; vitest 374 passed; tsc clean (after
+regenerating a corrupt `.next/dev/types`); lint at baseline (2 errors and
+3 warnings, all pre-existing); fit audit ALL PASS for `/`, `/monthly`,
+`/momentum` and `/portfolio` at 5 viewports. The browser BUY → VOID → Check
+now test ran on a scratch copy (`PORTFOLIO_DIR`), not on the real ledger.
+
+Task 6 DONE on 2026-11-09 as `b7b770d`. The user approved the
+`verify_protected` re-baseline (see `.superpowers/baseline/REBASELINE-2026-11-09.md`;
+it now reports OK). The user confirmed TMCV = Tata Motors CV and JAYBARMARU =
+Jay Bharat Maruti, so the "please confirm" UI flags are removed. The original
+ledger notes on those two opening balances still contain "Please confirm…".
+The ledger is append-only, so they stay as historical text.
+
+The portfolio plan is complete. Still open: the deferred final-wave minors in
+the progress ledger. Paused plans: feedback-1 (next is Task 4) and IPO (next is
+Task 4).
+
+Port 3000 on this machine may be used by another project (Requestar). Run this
+app's dev server on a different port, for example 3100. The fit audit has
+`localhost:3000` hard-coded, so run a copy that uses the other port.
+
+## Design and tools
+
+The user explicitly reminded Codex that Mobbin MCP was part of the workflow.
+Preferred saved references:
+
+- Perplexity Finance watchlist: https://mobbin.com/screens/0dc467a6-069f-434d-8500-14d1946c12d5
+- Mercury transactions: https://mobbin.com/screens/38664478-d88e-4575-a0b0-78ec6c218ce9
+
+Follow existing v2 desk styling: compact tables, list/detail layout, plain labels;
+primary viewport 1280×600 CSS pixels, phone second. Mobbin tools were not exposed
+in this Codex session and plugin discovery returned no matches. Check again in
+each session. Existing local styles and saved references allow work to continue;
+authenticated Mobbin screens have not been inspected in this session.
+
+## Environment
+
+Windows PowerShell. Use `npm.cmd` (npm.ps1 is blocked by execution policy).
+Git may require a per-command `-c safe.directory=` for this repository under the
+sandbox account. Python tests need a unique writable workspace `--basetemp`
+and `-p no:cacheprovider`; the existing user temp/cache folders may deny access.
+Run web tests with `PYTHONUTF8=1` and the project's Python interpreter.
+Never commit root `portfolio/`, credentials, node_modules, or local logs.
