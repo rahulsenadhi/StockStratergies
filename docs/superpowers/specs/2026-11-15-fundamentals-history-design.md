@@ -1,6 +1,71 @@
 # Company fundamentals history (Screener.in) — design
 
-Date: 2026-11-15. Project 1 of 3 in the factor-research work. Status: draft for the user's approval.
+Date: 2026-11-15; revised by Codex 2026-11-22 at the user's request to improve the plan. Project 1 of 3 in the factor-research work. Status: revised design; implementation not started.
+
+## Revision: prove useful data before collecting everything
+
+Keep the selected Screener-first approach. First validate a representative 20-company pilot,
+then collect past-strategy companies, then the remaining universe. Adding official filings as
+a second automatic source is a separate follow-up if the pilot exposes important missing inputs;
+do not expand this project into an exchange-filings system. The following decisions supersede
+older assumptions wherever they differ. These are Codex's engineering recommendations.
+
+- **Two honest ways to read history:** `as_of` requires `mode="observed"` or
+  `mode="estimated"`. Observed mode admits values only after this system actually collected
+  and extracted them; estimated mode allows the initial historical bootstrap to use lag-based
+  dates. Neither mode means the data is an authenticated original filing. Old research must
+  explicitly opt into estimated mode; recent monitoring can use observed mode.
+- **No invented inputs:** produce a field-availability report for sales/profit growth, return
+  on equity, debt, P/B and each of the nine existing Piotroski input groups, without calculating
+  scores. Missing detail stays unavailable. Do not substitute operating profit for gross profit,
+  total borrowings for long-term debt, or today's face value/share count for historical values.
+  Do not assume that eight of nine Piotroski checks are supported. Historical P/B needs a
+  compatible price/share basis and dated equity inputs; this collection alone does not prove it.
+
+  | Intended later research | Collection must establish first |
+  |---|---|
+  | Sales/profit growth | Same issuer, basis and comparable reporting durations across years |
+  | Return on equity | Compatible profit and equity definitions/periods, including ownership scope |
+  | Debt checks | What the reported borrowing figure includes; no assumed long-term split |
+  | Price/book value | Dated equity/share inputs and compatible historical price adjustment basis |
+  | Piotroski checks | Each required input explicitly present; unsupported checks stay unavailable |
+  | Quarterly trends | Enough actual consecutive quarters for the specified comparison |
+
+- **Comparable reports:** retain both accounting bases and return explicit basis selection.
+  Any later factor requires compatible basis across its tables AND comparison years. Preserve
+  source period labels, annual/quarterly/half-year/instant/unknown classification, and duration
+  evidence where present. Financial-year changes and unknown durations are flagged, never
+  assumed to be ordinary comparable years. Balance sheets are point-in-time observations,
+  not twelve-month flows; a September balance sheet must not be misclassified as an annual flow.
+- **Correct company:** verify a page's displayed NSE/BSE identifiers against the requested
+  issuer, preserve source identity and supplied ISIN with provenance, and quarantine conflicts.
+  A redirect/name similarity is not evidence that two issuers share history. Encoding aliases
+  can be normalized; rename/merger mappings require evidence and must not be fabricated.
+- **Include the research population:** universe is the union of current stocks, saved IPO
+  stocks, Monthly rebalance constituents and tickers in all saved strategy trade files.
+  Preserve a dated membership snapshot and the source of each inclusion. This helps coverage
+  of existing backtests but does not recover every delisted company or remove survivorship bias.
+- **Repeatable research:** store collection time, extraction time, raw digest and parser/schema/
+  availability-policy versions separately. Immutable snapshot manifests pin parsed observation
+  IDs and versions; later reparsing creates a new extraction generation, never changes an old
+  research snapshot. New fields recovered from old HTML become observed only after extraction;
+  an explicitly new estimated snapshot may reconstruct them with its caveat attached.
+- **Useful coverage:** report input coverage by strategy, entry year and input group with the
+  full trade/selection denominator, unavailable counts and reasons. Do not treat missing data
+  as a failed factor or remove missing stocks from the denominator. Monthly rebalance dates
+  are selection dates, not automatically trade execution dates. Factor performance remains
+  Project 2, not part of this coverage report.
+- **Pilot acceptance:** no unexplained parser/identity/unit errors in the representative sample;
+  full observed values checked against archived source tables. Record supported/unsupported
+  input groups before bulk download. Cross-provider differences are diagnostics, not proof one
+  provider is correct. Banks and other distinct reporting formats are labelled separately.
+- **Small operational surface:** bounded locked background worker, status and stop commands,
+  durable progress, and one automatic batch per IST date (300 companies/20 minutes maximum).
+  Explicit initial/resume commands can continue a full run. Downloaded status and research-ready
+  status are separate; refresh eligibility is based on last successful validation, not an attempt.
+
+The corresponding tasks and acceptance checks are in
+`docs/superpowers/plans/2026-11-22-fundamentals-history.md`.
 
 ## Why
 
@@ -25,8 +90,8 @@ Projects 2 and 3 get their own designs. This document covers only collecting and
 1. Store, for every stock in the app's universe, Screener.in's yearly profit and loss, balance sheet, cash
    flow and ratios (Mar 2015 to now, about 12 years), the quarterly results table (about 13 quarters),
    shareholding (quarterly about 12 quarters and yearly about 10 years), and the sector/industry tags.
-2. Store every number with the date it could first have been known (`available_from`), so research can ask
-   "what did we know on 14 Mar 2019?" without looking ahead.
+2. Store each value's estimated availability and actual collection/extraction dates separately,
+   so research cannot mistake reconstructed history for values recorded at the time.
 3. Keep growing the quarterly history from now on: each refresh adds new quarters and keeps the first value
    seen for each quarter.
 4. Give Python code one small, read-only way to get these numbers as of any date.
@@ -116,7 +181,7 @@ Numbers are stored in a long table: one row per (symbol, table, line item, perio
 On each refresh, a (symbol, table, item, period) row that already exists keeps its stored value; a different
 new value is recorded separately as a revision with its own `first_seen`. Research uses the first-seen value
 when it is known. Yearly numbers before the first download are as Screener shows them today (possibly
-restated); this is a known small bias, written on every research result.
+restated); the size of this bias is unknown and must be disclosed on every research result.
 
 ### Download behaviour
 
@@ -145,11 +210,11 @@ restated); this is a known small bias, written on every research result.
 A small read-only Python module (for example `core/fundamentals_store.py`) with functions like:
 
 - `load(symbol, table)` — all stored rows for one company and table.
-- `as_of(symbol, on_date)` — every period of every item whose `available_from <= on_date` (full history up to
-  that date, not only the latest period, because growth and Piotroski need earlier years). For each period it
-  returns the newest value that was known by `on_date`: rows from the first download count as known from their
-  `available_from`; a later revision counts only from its own `first_seen`. It also returns the basis per period.
-  This is the only function research may use. *(Builder check answer; our call.)*
+- `as_of(symbol, on_date, mode=..., snapshot_id=..., basis=...)` — full eligible history, not only the
+  latest period. Mode and immutable snapshot are mandatory; observed mode respects collection/extraction
+  dates, estimated mode explicitly admits reconstructed bootstrap history. Optional basis requests one
+  accounting basis; default selection and its limitations are reported per table/period. Subsequent
+  discoveries/revisions never overwrite the frozen snapshot. This is the only read path for research.
 - `coverage()` — which companies have which years, for honest "data covers X of Y trades" notes.
 
 `core/fundamentals.py` and `core/piotroski.py` (yfinance) stay as they are; PEAD keeps using them until a later
@@ -162,8 +227,9 @@ decision.
 - Yearly numbers may be restated values, not first published ones.
 - Companies that shut down or left the market before the first download are missing (same gap as the price
   data).
-- Piotroski's current-ratio check must be estimated (Screener does not split short-term assets and liabilities);
-  the other 8 checks come from stored numbers.
+- Piotroski input availability must be measured in the pilot. Missing current assets/liabilities,
+  gross profit, long-term debt or historical share information remains unavailable; no full score
+  or claim that the other eight checks are supported without evidence.
 - Sector tags are today's, not historical.
 - Companies that file after the deadline can still be "known" a little early in research; the safety margins
   reduce, but do not remove, this.

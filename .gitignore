@@ -17,6 +17,9 @@ ipo_data/
 # Regenerable Parquet store (rebuilt from CSVs by convert_to_parquet.py)
 data/parquet/
 
+# Collected company reports, frozen history and worker logs
+/data/fundamentals/
+
 # Claude Code internal files
 .claude/
 
