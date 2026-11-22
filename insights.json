@@ -1,111 +1,111 @@
 {
   "momentum_edge": {
     "overall": {
-      "n": 144,
-      "winRate": 31.9,
-      "avgPnl": 4.74,
-      "medianPnl": -10.8
+      "n": 141,
+      "winRate": 32.6,
+      "avgPnl": 5.18,
+      "medianPnl": -10.7
     },
     "byEntryType": [
       {
         "group": "52W_HIGH_FALLBACK",
-        "count": 43,
-        "winRate": 32.6,
-        "avgPnl": 12.6,
-        "medianPnl": -13.92
+        "count": 42,
+        "winRate": 33.3,
+        "avgPnl": 13.17,
+        "medianPnl": -14.59
       },
       {
         "group": "ATH",
-        "count": 101,
-        "winRate": 31.7,
-        "avgPnl": 1.39,
-        "medianPnl": -10.7
+        "count": 99,
+        "winRate": 32.3,
+        "avgPnl": 1.79,
+        "medianPnl": -10.67
       }
     ],
     "byRecoverySpeed": [
       {
         "group": "Fast",
-        "count": 139,
-        "winRate": 32.4,
-        "avgPnl": 5.22,
+        "count": 137,
+        "winRate": 32.8,
+        "avgPnl": 5.51,
         "medianPnl": -10.7
       },
       {
         "group": "Normal",
-        "count": 5,
-        "winRate": 20.0,
-        "avgPnl": -8.82,
-        "medianPnl": -13.31
+        "count": 4,
+        "winRate": 25.0,
+        "avgPnl": -6.15,
+        "medianPnl": -11.99
       }
     ],
     "byExitReason": [
       {
         "group": "15% Hard Stop",
-        "count": 53,
+        "count": 54,
         "winRate": 0.0,
-        "avgPnl": -17.74,
-        "medianPnl": -15.72
+        "avgPnl": -17.65,
+        "medianPnl": -15.73
       },
       {
         "group": "220 EMA Break",
-        "count": 91,
-        "winRate": 50.5,
-        "avgPnl": 17.83,
-        "medianPnl": 0.39
+        "count": 87,
+        "winRate": 52.9,
+        "avgPnl": 19.35,
+        "medianPnl": 0.98
       }
     ],
     "byScoreBucket": [
       {
-        "group": "(61.609, 84.358]",
-        "count": 29,
-        "winRate": 31.0,
-        "avgPnl": 13.39,
-        "medianPnl": -13.92
-      },
-      {
-        "group": "(84.358, 95.446]",
+        "group": "(61.609, 85.13]",
         "count": 29,
         "winRate": 37.9,
-        "avgPnl": 5.23,
-        "medianPnl": -10.22
+        "avgPnl": 18.95,
+        "medianPnl": -12.76
       },
       {
-        "group": "(95.446, 98.602]",
+        "group": "(85.13, 95.41]",
+        "count": 28,
+        "winRate": 35.7,
+        "avgPnl": 0.97,
+        "medianPnl": -12.96
+      },
+      {
+        "group": "(95.41, 98.57]",
         "count": 28,
         "winRate": 25.0,
         "avgPnl": 0.94,
         "medianPnl": -11.8
       },
       {
-        "group": "(98.602, 99.758]",
-        "count": 29,
-        "winRate": 31.0,
-        "avgPnl": 2.41,
-        "medianPnl": -12.64
+        "group": "(98.57, 99.75]",
+        "count": 28,
+        "winRate": 32.1,
+        "avgPnl": 2.99,
+        "medianPnl": -11.78
       },
       {
-        "group": "(99.758, 100.0]",
-        "count": 29,
-        "winRate": 34.5,
-        "avgPnl": 1.6,
-        "medianPnl": -8.04
+        "group": "(99.75, 100.0]",
+        "count": 28,
+        "winRate": 32.1,
+        "avgPnl": 1.55,
+        "medianPnl": -8.06
       }
     ]
   },
   "ipo_edge": {
     "overall": {
-      "n": 127,
-      "winRate": 39.4,
-      "avgPnl": 0.58,
-      "medianPnl": -1.29
+      "n": 108,
+      "winRate": 42.6,
+      "avgPnl": 1.19,
+      "medianPnl": -1.1
     },
     "bySetupType": [
       {
         "group": "EARLY BOOM",
-        "count": 31,
-        "winRate": 35.5,
-        "avgPnl": -1.17,
-        "medianPnl": -2.41
+        "count": 19,
+        "winRate": 36.8,
+        "avgPnl": -1.12,
+        "medianPnl": -2.89
       },
       {
         "group": "FLAG",
@@ -116,33 +116,33 @@
       },
       {
         "group": "STANDARD",
-        "count": 81,
-        "winRate": 38.3,
-        "avgPnl": -0.01,
-        "medianPnl": -1.29
+        "count": 74,
+        "winRate": 41.9,
+        "avgPnl": 0.5,
+        "medianPnl": -1.18
       },
       {
         "group": "U-TURN",
         "count": 12,
         "winRate": 50.0,
-        "avgPnl": 6.13,
-        "medianPnl": 1.44
+        "avgPnl": 6.29,
+        "medianPnl": 1.69
       }
     ],
     "byExitReason": [
       {
         "group": "Hard Stop",
-        "count": 14,
+        "count": 12,
         "winRate": 0.0,
-        "avgPnl": -14.74,
+        "avgPnl": -15.56,
         "medianPnl": -9.82
       },
       {
         "group": "Open",
-        "count": 9,
-        "winRate": 55.6,
-        "avgPnl": 1.67,
-        "medianPnl": 0.7
+        "count": 6,
+        "winRate": 100.0,
+        "avgPnl": 5.16,
+        "medianPnl": 4.58
       },
       {
         "group": "SL\u2192Breakeven",
@@ -153,26 +153,26 @@
       },
       {
         "group": "SMA10 Trail",
-        "count": 103,
-        "winRate": 42.7,
-        "avgPnl": 2.53,
-        "medianPnl": -0.93
+        "count": 89,
+        "winRate": 43.8,
+        "avgPnl": 3.14,
+        "medianPnl": -0.8
       }
     ],
     "byEntryStage": [
       {
         "group": "Stage 1 \u2014 Building Base",
-        "count": 54,
-        "winRate": 42.6,
-        "avgPnl": 1.76,
-        "medianPnl": -1.23
+        "count": 46,
+        "winRate": 43.5,
+        "avgPnl": 2.22,
+        "medianPnl": -1.1
       },
       {
         "group": "Stage 3 \u2014 Breakout",
-        "count": 73,
-        "winRate": 37.0,
-        "avgPnl": -0.29,
-        "medianPnl": -1.36
+        "count": 62,
+        "winRate": 41.9,
+        "avgPnl": 0.42,
+        "medianPnl": -1.01
       }
     ]
   }

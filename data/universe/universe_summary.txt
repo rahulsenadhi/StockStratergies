@@ -1,10 +1,10 @@
 NSE + BSE Universe Build Summary
 ========================================
-Build date              : 2026-11-07 09:08:53
-NSE symbols found       : 2390
-BSE symbols found       : 2831
-Duplicates removed      : 2290
+Build date              : 2026-11-15 21:08:10
+NSE symbols found       : 2403
+BSE symbols found       : 2839
+Duplicates removed      : 2303
 Failed validation       : 0
-FINAL UNIVERSE SIZE     : 2931
-  - NSE symbols         : 2390
-  - BSE-exclusive       : 541
+FINAL UNIVERSE SIZE     : 2939
+  - NSE symbols         : 2403
+  - BSE-exclusive       : 536
