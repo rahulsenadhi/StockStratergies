@@ -170,3 +170,23 @@ def test_absent_company_page_waits_a_month(tmp_path):
     run_download(DownloadConfig(tmp_path, [target()], pilot=True), session=session, clock=clock, sleep=clock.sleep)
     retry = datetime.fromisoformat(read_state('companies', root=tmp_path)['TEST.NS']['retry_after'])
     assert retry - clock.now() >= timedelta(days=30)
+
+
+def test_fund_units_are_not_companies(tmp_path):
+    from core.fundamentals_download import universe_manifest
+    folder = tmp_path / 'data/universe'
+    folder.mkdir(parents=True)
+    (folder/'combined_universe.csv').write_text(
+        'Symbol,ISIN,Exchange\n537007.BO,INF109K012R6,BSE\n500009.BO,INE001A01036,BSE\n')
+    targets, manifest = universe_manifest(tmp_path)
+    assert [t.symbol for t in targets] == ['500009.BO']
+    assert manifest['excluded_funds'] == ['537007.BO']
+
+
+def test_page_without_financial_reports_waits_a_month(tmp_path):
+    clock = Clock()
+    fund = ('<html><h1>Some ETF</h1><a>NSE: TEST</a><a>BSE: 500001</a></html>')
+    session = Session([Response(200, 'User-agent: *\n'), Response(200, fund)], clock)
+    run_download(DownloadConfig(tmp_path, [target()], pilot=True), session=session, clock=clock, sleep=clock.sleep)
+    retry = datetime.fromisoformat(read_state('companies', root=tmp_path)['TEST.NS']['retry_after'])
+    assert retry - clock.now() >= timedelta(days=30)

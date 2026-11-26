@@ -36,11 +36,14 @@ SOURCE_COLUMNS = {
 
 
 def universe_manifest(repo_root: Path, archive_root: Path | None = None):
-    targets, sources = {}, {}
+    targets, sources, funds = {}, {}, set()
 
     def add(symbol, source, isin=None):
         symbol = symbol.strip()
         if not symbol.endswith(('.NS', '.BO')) or symbol.startswith('^') or symbol in ('NIFTYBEES.NS',):
+            return
+        if isin and isin.startswith('INF'):  # mutual fund / ETF units: no company reports exist
+            funds.add(symbol)
             return
         code, suffix = unquote(symbol).rsplit('.', 1)
         if any(c in code for c in '/\\?#') or not code:
@@ -83,7 +86,8 @@ def universe_manifest(repo_root: Path, archive_root: Path | None = None):
                 for symbol in ast.literal_eval(node.value):
                     add(symbol, path.name)
     ordered = sorted(targets.values(), key=lambda t: (not any('trades' in s or 'rebalance' in s for s in t.included_by), t.symbol))
-    return ordered, {'sources': sources, 'targets': [asdict(t) for t in ordered]}
+    funds -= {alias for t in ordered for alias in t.aliases}
+    return ordered, {'sources': sources, 'targets': [asdict(t) for t in ordered], 'excluded_funds': sorted(funds)}
 
 
 def build_universe(repo_root: Path) -> list[CompanyTarget]:
@@ -224,8 +228,9 @@ def _run_locked(config, session, clock, sleep, summary):
             except Exception as exc:
                 in_a_row += not isinstance(exc, MissingPage)  # an absent page says nothing about blocking
                 summary.failed[t.symbol] = str(exc)[:400]
-                # No page, or a redirect to another company/fund: unlikely to change soon.
-                lasting = isinstance(exc, MissingPage) or 'identity does not match' in str(exc)
+                # No page, a redirect to another company/fund, or a page without reports: unlikely to change soon.
+                lasting = isinstance(exc, MissingPage) or any(
+                    words in str(exc) for words in ('identity does not match', 'Missing financial reports'))
                 states[t.symbol] = {**previous, 'last_attempt': clock.now().isoformat(), 'error': str(exc)[:400],
                                     'retry_after': (clock.now() + timedelta(days=30 if lasting else 1)).isoformat()}
             write_state('companies', states, root=root)
