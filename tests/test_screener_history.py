@@ -114,3 +114,12 @@ def test_standalone_column_and_short_reporting_duration():
     assert p.rows[1]['period_kind'] == 'unknown'
     assert p.annual_period_count == 0
 
+
+def test_exact_source_date_inside_the_labelled_month_is_kept():
+    # Shareholding can be reported on an event date, e.g. "Nov 2026" dated 2026-11-05.
+    raw = page_html().replace('<th>Mar 2024</th>', '<th data-date-key="2024-03-15">Mar 2024</th>')
+    p = parse_company_page(raw, 'TEST.NS', 'https://www.screener.in/company/TEST/', NOW)
+    assert [r['period_end'] for r in p.rows] == ['2023-03-31', '2024-03-15']
+    other_month = page_html().replace('<th>Mar 2024</th>', '<th data-date-key="2024-04-30">Mar 2024</th>')
+    with pytest.raises(ParseError, match='Contradictory'):
+        parse_company_page(other_month, 'TEST.NS', 'https://www.screener.in/company/TEST/', NOW)

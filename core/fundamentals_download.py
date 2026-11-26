@@ -158,7 +158,10 @@ def _run_locked(config, session, clock, sleep, summary):
             s = states.get(t.symbol, {})
             last = datetime.fromisoformat(s['last_success']) if s.get('last_success') else None
             retry = datetime.fromisoformat(s['retry_after']) if s.get('retry_after') else None
-            if (config.force or last is None or (now - last).days >= 30) and (retry is None or now >= retry):
+            # The retry delay protects rolling batches from one bad symbol; a forced run of
+            # explicitly named symbols is an operator's choice and may retry at once.
+            waiting = retry is not None and now < retry and not (config.pilot and config.force)
+            if (config.force or last is None or (now - last).days >= 30) and not waiting:
                 eligible.append(t)
         eligible.sort(key=lambda t: (bool(states.get(t.symbol, {}).get('last_success')),
                                      states.get(t.symbol, {}).get('last_success', ''),

@@ -1,4 +1,4 @@
-"""Collect public company reports; --status never contacts the network."""
+"""Collect public company reports; --status and --reparse never contact the network."""
 from __future__ import annotations
 
 import argparse
@@ -11,6 +11,7 @@ import requests
 
 from core.fundamentals_download import DownloadConfig, run_download, universe_manifest
 from core.fundamentals_http import Clock
+from core.fundamentals_reparse import reparse_archived
 from core.fundamentals_store import DEFAULT_ROOT, read_state
 from core.fundamentals_writer import write_state
 
@@ -28,10 +29,16 @@ def main(argv=None):
     p.add_argument('--resume', action='store_true')
     p.add_argument('--resume-blocked', action='store_true')
     p.add_argument('--force', action='store_true')
+    p.add_argument('--reparse', action='store_true',
+                   help='re-read saved pages with the current parser into a new extraction generation (offline)')
     args = p.parse_args(argv)
     if args.status:
         print(json.dumps({k: read_state(k, None, root=args.data_dir) for k in ('run_summary', 'pilot_validated', 'blocked_until', 'automatic_day')}, indent=2))
         return 0
+    if args.reparse:
+        report = reparse_archived(args.data_dir, Clock().now())
+        print(json.dumps(report, indent=2))
+        return 1 if report['failed'] or report['stopped_reason'] else 0
     if args.stop:
         args.data_dir.mkdir(parents=True, exist_ok=True)
         (args.data_dir / 'stop.request').touch()

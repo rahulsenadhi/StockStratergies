@@ -128,3 +128,17 @@ def test_universe_includes_old_trades_and_encoding_alias(tmp_path):
     assert {t.screener_code for t in targets} == {'OLD', 'M&M', '500009'}
     assert set(next(t for t in targets if t.screener_code == 'M&M').aliases) == {'M&M.NS', 'M%26M.NS'}
 
+
+def test_forced_named_symbols_skip_the_failure_retry_delay(tmp_path):
+    from core.fundamentals_writer import write_state
+    clock = Clock()
+    later = (clock.now() + timedelta(days=1)).isoformat()
+    write_state('companies', {'TEST.NS': {'error': 'old parser', 'retry_after': later}}, root=tmp_path)
+    waiting = Session([], clock)
+    r = run_download(DownloadConfig(tmp_path, [target()], pilot=True), session=waiting, clock=clock, sleep=clock.sleep)
+    assert r.remaining == 0 and waiting.calls == []  # a plain run still waits a day
+    session = Session([Response(200, 'User-agent: *\n'), Response(200, page_html()),
+                       Response(200, page_html(basis='Standalone'))], clock)
+    r = run_download(DownloadConfig(tmp_path, [target()], pilot=True, force=True),
+                     session=session, clock=clock, sleep=clock.sleep)
+    assert r.fetched == 1 and r.failed == {}

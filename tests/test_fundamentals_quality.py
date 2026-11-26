@@ -5,6 +5,9 @@ import pandas as pd
 
 from core.fundamentals_quality import input_readiness, coverage_for_events, validate_pilot
 from core.fundamentals_store import HistorySnapshot
+from core.screener_history import PARSER_VERSION, POLICY_VERSION
+
+GENERATION = PARSER_VERSION + ':' + POLICY_VERSION
 
 
 def history(rows):
@@ -41,7 +44,7 @@ def test_inferred_periods_and_missing_inputs_are_not_scores():
 
 def test_coverage_keeps_all_events(tmp_path):
     from core.fundamentals_writer import create_snapshot
-    sid = create_snapshot(tmp_path, mode='estimated', generation_id='1:1')
+    sid = create_snapshot(tmp_path, mode='estimated', generation_id=GENERATION)
     events = [{'strategy': 'IPO', 'symbol': 'MISSING.NS', 'date': '2024-01-01'},
               {'strategy': 'IPO', 'symbol': 'OTHER.NS', 'date': 'bad'}]
     report = coverage_for_events(events, mode='estimated', snapshot_id=sid, root=tmp_path)
@@ -53,7 +56,7 @@ def test_coverage_keeps_all_events(tmp_path):
 
 def test_pilot_refuses_short_or_missing_sample(tmp_path):
     from core.fundamentals_writer import create_snapshot
-    sid = create_snapshot(tmp_path, mode='estimated', generation_id='1:1')
+    sid = create_snapshot(tmp_path, mode='estimated', generation_id=GENERATION)
     r = validate_pilot(['TEST.NS'], snapshot_id=sid, mode='estimated', root=tmp_path)
     assert not r['passed']
     assert r['errors']

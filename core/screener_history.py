@@ -109,8 +109,16 @@ def _period(header) -> tuple[str, str] | None:
         end = date(year, month, calendar.monthrange(year, month)[1])
     except (ValueError, IndexError) as exc:
         raise ParseError(f'Unknown period: {label}') from exc
-    if header.get('data-date-key') and header.get('data-date-key') != end.isoformat():
-        raise ParseError('Contradictory period date')
+    key = header.get('data-date-key')
+    if key and key != end.isoformat():
+        # An exact source date inside the labelled month wins (e.g. shareholding dated 2026-11-05).
+        try:
+            exact = date.fromisoformat(key)
+        except ValueError as exc:
+            raise ParseError('Contradictory period date') from exc
+        if (exact.year, exact.month) != (year, month):
+            raise ParseError('Contradictory period date')
+        end = exact
     return end.isoformat(), label
 
 
