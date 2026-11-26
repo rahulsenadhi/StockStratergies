@@ -1,5 +1,26 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-11-26 later (Claude Code) - fundamentals Task 4 done; full download running
+
+- User: "ok" to the pilot findings. Applied the recommendation: fc27cad parser v3 marks a column whose gap
+  to the previous column matches the cadence as `consecutive_columns`; readiness accepts it (a table's
+  first column stays ambiguous). Missing Piotroski/ROE/P-B inputs stay "missing"; no second source added.
+  Offline reparse to v3; pilot re-validated (20 companies, 13,956 values, 0 errors). Growth/ROA/cash/asset
+  turnover now ready wherever data exists.
+- 3d348bf Task 4: precompute_fundamentals.py starts download_fundamentals.py --automatic hidden/detached
+  (log data/fundamentals/worker.log) and returns at once, always exit 0. Skips when pilot not validated,
+  site block cooldown, today's batch already started, stop requested, or worker running. Uses .venv Python
+  (system 3.13 has no lxml). Placed just before portfolio_monitor.py in master_dashboard._PRECOMPUTE_FOR,
+  web update-steps.ts and refresh_data.bat (unnumbered step).
+- Full download started 2026-11-26 about 11:55 IST: `.venv python download_fundamentals.py --full`, hidden,
+  PID 33160, logs data/fundamentals/full-run.log / full-run.err.log. About 2,935 companies; expect 3+ hours.
+  Early failure: 590108.BO "Missing accounting basis in quarters" (retried after a day). Check progress with
+  `.venv/Scripts/python.exe download_fundamentals.py --status`; stop with `--stop`.
+- Checks: .venv pytest 649 passed; web desk-update vitest 10 passed; tsc clean. Nothing pushed.
+- Remaining (plan Task 5): when the download ends, run check_fundamentals_history.py for a new snapshot and
+  report downloaded vs research-ready counts; write docs/fundamentals-history.md; one fresh whole-change
+  review; final checks (full vitest, verify_protected).
+
 ## Update 2026-11-26 (Claude Code) - portfolio Update prices button; fundamentals pilot passed
 
 - User: "continue also , portfolio doesnt have update button".
