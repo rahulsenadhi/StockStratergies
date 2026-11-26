@@ -120,6 +120,10 @@ if errorlevel 1 (
     echo  ok ui_snapshot.json done >> "%LOG%"
 )
 
+echo Starting the optional company-history download in the background ... >> "%LOG%"
+REM Returns at once and always exits 0; the download never delays or fails this refresh.
+"%PY%" precompute_fundamentals.py >> "%LOG%" 2>&1
+
 echo [12/12] Checking open holdings against the exit rules ... >> "%LOG%"
 "%PY%" portfolio_monitor.py >> "%LOG%" 2>&1
 if errorlevel 1 (
