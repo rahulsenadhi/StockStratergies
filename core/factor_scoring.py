@@ -21,7 +21,8 @@ NOT_HELPED_SHARE = 0.3
 
 
 def _stats(signals: list[Signal]) -> dict:
-    rets = [s.net_return_pct for s in signals if s.status == 'closed' and s.net_return_pct is not None]
+    # float(): returns may be numpy numbers, whose comparisons would leak numpy bools into the JSON
+    rets = [float(s.net_return_pct) for s in signals if s.status == 'closed' and s.net_return_pct is not None]
     return {'n': len(signals), 'open': sum(s.status == 'open' for s in signals), 'closed': len(rets),
             'win_rate': round(sum(r > 0 for r in rets) / len(rets), 4) if rets else None,
             'avg_return': round(statistics.fmean(rets), 4) if rets else None,
@@ -29,7 +30,7 @@ def _stats(signals: list[Signal]) -> dict:
 
 
 def _beats(a: dict, b: dict, key: str) -> bool:
-    return a[key] is not None and b[key] is not None and a[key] > b[key]
+    return bool(a[key] is not None and b[key] is not None and a[key] > b[key])
 
 
 def _half(years: list[int], by_year: dict, pass_group: str, fail_group: str) -> bool | None:

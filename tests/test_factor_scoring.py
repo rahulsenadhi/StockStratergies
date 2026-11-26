@@ -66,3 +66,12 @@ def test_pe_thirds_per_year_and_loss_making():
     items = [(0, 2020, 10.0, False), (1, 2020, 20.0, False), (2, 2020, 30.0, False),
              (3, 2020, None, True), (4, 2020, None, None), (5, 2021, 50.0, False)]
     assert pe_groups(items) == {0: 'cheap', 1: 'middle', 2: 'expensive', 3: 'loss_making', 4: 'unknown', 5: 'cheap'}
+
+
+def test_result_is_json_safe_with_numpy_returns():
+    import json
+    import numpy as np
+    years = [GOOD, BAD, GOOD, GOOD, GOOD]       # the BAD year makes the win-rate comparison False
+    rows = [(sig(2015 + i, np.float64(r)), g) for i, (p, f) in enumerate(years)
+            for g, rets in (('pass', p), ('fail', f)) for r in rets]
+    json.dumps(score_check(rows))

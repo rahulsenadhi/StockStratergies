@@ -6,6 +6,7 @@ import sqlite3
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
+from functools import lru_cache
 from pathlib import Path
 
 import pandas as pd
@@ -71,18 +72,30 @@ def _check_args(mode: str, basis: str | None) -> None:
         raise ValueError('Unknown accounting basis')
 
 
+@lru_cache(maxsize=8)
+def _manifest(root: str, snapshot_id: str) -> tuple[str, dict]:
+    """(mode, aliases) of a snapshot. Snapshots never change once made, so one read is enough;
+    the manifest also lists every observation ID, which is slow to parse on each call."""
+    with reader(Path(root)) as con:
+        meta = con.execute('SELECT manifest FROM snapshots WHERE id=?', (snapshot_id,)).fetchone() if con else None
+    if meta is None:
+        raise ValueError('Unknown company-history snapshot')
+    manifest = json.loads(meta[0])
+    return manifest['mode'], manifest['aliases']
+
+
 def _load(symbol: str, mode: str, snapshot_id: str, root: Path) -> tuple[list[dict], str | None]:
     """All of the issuer's observations frozen in the snapshot, decoded, in saved order."""
+    snap_mode, aliases = _manifest(str(Path(root).resolve()), snapshot_id)
+    if snap_mode != mode:
+        raise ValueError('Snapshot mode does not match requested mode')
+    issuer = aliases.get(symbol)
     with reader(root) as con:
-        meta = con.execute('SELECT manifest FROM snapshots WHERE id=?', (snapshot_id,)).fetchone() if con else None
-        if meta is None:
-            raise ValueError('Unknown company-history snapshot')
-        manifest = json.loads(meta[0])
-        if manifest['mode'] != mode:
-            raise ValueError('Snapshot mode does not match requested mode')
-        issuer = manifest['aliases'].get(symbol)
-        records = con.execute('SELECT o.* FROM observations o JOIN snapshot_rows s ON s.observation=o.id '
-                              'WHERE s.snapshot=? AND o.issuer=? ORDER BY o.id', (snapshot_id, issuer)).fetchall()
+        # Drive from the issuer's own rows (indexed), then check snapshot membership by primary key;
+        # joining from snapshot_rows scanned every row of the snapshot for each company.
+        records = con.execute('SELECT o.* FROM observations o WHERE o.issuer=? AND EXISTS (SELECT 1 FROM '
+                              'snapshot_rows s WHERE s.snapshot=? AND s.observation=o.id) ORDER BY o.id',
+                              (issuer, snapshot_id)).fetchall()
     return [decode(r) for r in records], issuer
 
 
