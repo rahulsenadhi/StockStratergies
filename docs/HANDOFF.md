@@ -1,5 +1,15 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-11-26 late night (Claude Code) - split repair attempt rolled back; push blocked
+
+- User: "do what you think is best". Tried `git push origin redesign/nextjs-desk` (37 commits; checked: no private
+  files tracked) - denied by the auto-mode permission check. User must push: `! git push origin redesign/nextjs-desk`.
+- Split repair: added a second-NSE-day check (8 of 37 candidates survived), applied them, and found new jumps: the
+  "splits" are Yahoo's bogus Diwali special-session rows (27 Oct 2019, 14 Nov 2020, Sunday rows that revert the next
+  day). All 8 files restored exactly (inverse rescale; parquet resynced). `--apply` removed (4414d00); `--repair`
+  only reports. Next fix to build: drop one-day weekend/muhurat spikes instead of rescaling. SILVERTUC keeps its
+  segment jumps (2023-01-02, 2024-01-01, 2026-01-01) until then.
+
 ## Update 2026-11-26 night (Claude Code) - NSE daily price files fill Yahoo gaps
 
 - User: broker is Zerodha; will set up Kite Connect for holdings sync themselves. Asked me to do NSE files.
