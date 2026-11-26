@@ -123,3 +123,13 @@ def test_fill_reports_but_does_not_rescale_a_small_gap(tmp_path):
     out = bc.fill_file(p, 'AAA', [(date(2026, 11, 23), frame('2026-11-23', [('AAA', 'EQ', 113, 112)]))])
     assert out['factor'] is None and out['mismatch'] == pytest.approx(1.12)
     assert list(saved(p)['Close']) == [98, 100, 113]
+
+
+def test_day_files_parse_each_day_once(tmp_path, monkeypatch):
+    calls = []
+    real_parse = bc.parse
+    monkeypatch.setattr(bc, 'parse', lambda text: calls.append(1) or real_parse(text))
+    (tmp_path / '20261125.csv').write_text(csv_text('2026-11-25', [('AAA', 'EQ', 10, 9)]), encoding='utf-8')
+    files = bc.DayFiles(tmp_path, lambda url: None)
+    first, second = files.get(date(2026, 11, 25)), files.get(date(2026, 11, 25))
+    assert len(calls) == 1 and first.loc['AAA', 'Close'] == second.loc['AAA', 'Close'] == 10

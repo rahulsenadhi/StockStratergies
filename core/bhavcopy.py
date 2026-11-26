@@ -55,8 +55,14 @@ class DayFiles:
 
     def __init__(self, folder: Path, fetch: Callable[[str], bytes | None]):
         self.folder, self.fetch = Path(folder), fetch
+        self._parsed: dict[date, pd.DataFrame | None] = {}   # each day's file parsed once per run
 
     def get(self, day: date) -> pd.DataFrame | None:
+        if day not in self._parsed:
+            self._parsed[day] = self._load(day)
+        return self._parsed[day]
+
+    def _load(self, day: date) -> pd.DataFrame | None:
         ymd = day.strftime('%Y%m%d')
         csv_path, holiday = self.folder / f'{ymd}.csv', self.folder / f'{ymd}.holiday'
         if holiday.exists():

@@ -1,4 +1,5 @@
 from datetime import date
+import pandas as pd
 
 import nse_bhavcopy_fill as nbf
 from tests.test_bhavcopy import frame, saved, write_prices
@@ -190,3 +191,58 @@ def test_unit_errors_unreadable_file_reported_and_others_fixed(tmp_path):
                        date(2024, 1, 1): _nse('2024-01-01', 100, 100)})
     out = nbf.fix_unit_errors(tmp_path, files, apply=True)
     assert out['fixed'] == {'SSS.NS': [['2024-01-03', 0.1]]} and list(out['errors']) == ['BAD.NS']
+
+
+def test_leading_zero_volume_filler_is_dropped(tmp_path):
+    days = [d.date().isoformat() for d in pd.bdate_range('2016-06-03', periods=30)]
+    filler = [(d, 104, 104, 104, 104, 0) for d in days[:25]] + [(d, 280, 280, 280, 280, 500) for d in days[25:]]
+    short = [(d, 104, 104, 104, 104, 0) for d in days[:5]] + [(d, 280, 280, 280, 280, 500) for d in days[5:]]
+    traded = [(d, 104, 104, 104, 104, 10) for d in days[:25]] + [(d, 280, 280, 280, 280, 500) for d in days[25:]]
+    for name, rows in (('AHL', filler), ('SHT', short), ('TRD', traded)):
+        write_prices(tmp_path / f'{name}.NS.csv', rows)
+    out = nbf.drop_leading_filler(tmp_path)
+    assert out == {'AHL.NS': 25}
+    assert list(saved(tmp_path / 'AHL.NS.csv')['Close']) == [280] * 5
+    assert len(saved(tmp_path / 'SHT.NS.csv')) == 30 and len(saved(tmp_path / 'TRD.NS.csv')) == 30
+
+
+def test_routine_runs_check_only_recent_rows(tmp_path):
+    """Old rows were checked once; routine updates look only at recent rows (no NSE downloads for old days)."""
+    old_spike = [('2019-10-24', 100, 100, 100, 100, 10), ('2019-10-25', 40, 40, 40, 40, 1), ('2019-10-28', 101, 101, 101, 101, 10)]
+    write_prices(tmp_path / 'OLD.NS.csv', old_spike)
+    write_prices(tmp_path / 'SSS.NS.csv', _flat(['2019-01-01', '2019-01-02'], 100) + _flat(['2019-01-03'], 10))
+    files = FakeFiles({date(2019, 10, 25): frame('2019-10-25', [('OLD', 'EQ', 100, 100)]),
+                       date(2019, 1, 3): _nse('2019-01-03', 100, 100), date(2019, 1, 2): _nse('2019-01-02', 100, 100),
+                       date(2019, 1, 1): _nse('2019-01-01', 100, 100)})
+    assert nbf.drop_spikes(tmp_path, files, since=date(2026, 10, 1)) == {}
+    assert nbf.fix_unit_errors(tmp_path, files, since=date(2026, 10, 1))['fixed'] == {}
+    assert files.asked == []
+    assert nbf.drop_spikes(tmp_path, files) == {'OLD.NS': ['2019-10-25']}
+
+
+def test_leading_filler_blocks_in_a_row_all_go_in_one_run(tmp_path):
+    days = [d.date().isoformat() for d in pd.bdate_range('2016-06-03', periods=60)]
+    rows = ([(d, 438, 438, 438, 438, 0) for d in days[:25]] + [(d, 453, 453, 453, 453, 0) for d in days[25:50]]
+            + [(d, 460, 460, 460, 460, 900) for d in days[50:]])
+    write_prices(tmp_path / 'EXP.NS.csv', rows)
+    assert nbf.drop_leading_filler(tmp_path) == {'EXP.NS': 50}
+    assert nbf.drop_leading_filler(tmp_path) == {}
+
+
+def test_clean_prices_reads_and_writes_each_file_once(tmp_path, monkeypatch):
+    days = [d.date().isoformat() for d in pd.bdate_range('2026-09-01', periods=30)]
+    rows = [(d, 104, 104, 104, 104, 0) for d in days[:22]] + [(d, 280, 280, 280, 280, 500) for d in days[22:]]
+    rows[26] = (days[26], 900, 900, 900, 900, 1)            # one-day spike, NSE shows no move
+    write_prices(tmp_path / 'AAA.NS.csv', rows)
+    write_prices(tmp_path / 'BBB.NS.csv', [(d, 50, 50, 50, 50, 10) for d in days])
+    before = (tmp_path / 'BBB.NS.csv').stat().st_mtime_ns
+    files = FakeFiles({date.fromisoformat(days[26]): frame(days[26], [('AAA', 'EQ', 281, 280)])})
+    writes = []
+    real_write = nbf._write
+    monkeypatch.setattr(nbf, '_write', lambda path, df: writes.append(path.name) or real_write(path, df))
+    out = nbf.clean_prices(tmp_path, files, since=date(2026, 9, 1))
+    assert out == {'filler': {'AAA.NS': 22}, 'spikes': {'AAA.NS': [days[26]]},
+                   'units': {'fixed': {}, 'unresolved': [], 'errors': {}}}
+    assert writes == ['AAA.NS.csv']
+    assert list(saved(tmp_path / 'AAA.NS.csv')['Close']) == [280] * 7
+    assert (tmp_path / 'BBB.NS.csv').stat().st_mtime_ns == before
