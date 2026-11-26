@@ -60,3 +60,10 @@ def test_pilot_refuses_short_or_missing_sample(tmp_path):
     r = validate_pilot(['TEST.NS'], snapshot_id=sid, mode='estimated', root=tmp_path)
     assert not r['passed']
     assert r['errors']
+
+
+def test_consecutive_column_duration_counts_as_established():
+    rows = [row('sales', 2023), row('sales', 2024)]
+    for r in rows:
+        r['duration_evidence'] = 'consecutive_columns'
+    assert result(rows).status == 'ready'

@@ -10,7 +10,7 @@ from urllib.parse import unquote
 
 from lxml import html as lhtml
 
-PARSER_VERSION = '2'
+PARSER_VERSION = '3'
 POLICY_VERSION = '1'
 TABLES = {'quarters': 'quarters', 'profit-loss': 'profit_loss', 'balance-sheet': 'balance_sheet',
           'cash-flow': 'cash_flow', 'ratios': 'ratios', 'shareholding': 'shareholding'}
@@ -211,6 +211,8 @@ def parse_company_page(html: str, symbol: str, source_url: str, fetched_at: date
                         months = (cur.year - prev.year) * 12 + cur.month - prev.month
                         if months != duration:
                             kind, duration, evidence = 'unknown', None, 'unknown'
+                        else:  # columns are contiguous, so the gap is the reporting period
+                            evidence = 'consecutive_columns'
                     duration_label = re.search(r'\b(\d{1,2})m\b', source_label)
                     explicit = headers[i + 1].get('data-duration-months') or (duration_label[1] if duration_label else None)
                     if explicit:

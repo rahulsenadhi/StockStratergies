@@ -123,3 +123,9 @@ def test_exact_source_date_inside_the_labelled_month_is_kept():
     other_month = page_html().replace('<th>Mar 2024</th>', '<th data-date-key="2024-04-30">Mar 2024</th>')
     with pytest.raises(ParseError, match='Contradictory'):
         parse_company_page(other_month, 'TEST.NS', 'https://www.screener.in/company/TEST/', NOW)
+
+
+def test_gap_to_previous_column_establishes_duration():
+    p = parsed(headers=['Mar 2022', 'Mar 2023', 'Mar 2024'])
+    assert [r['duration_evidence'] for r in p.rows] == ['inferred_cadence', 'consecutive_columns', 'consecutive_columns']
+    assert {r['duration_months'] for r in p.rows} == {12}

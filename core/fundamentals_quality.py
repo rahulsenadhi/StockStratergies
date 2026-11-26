@@ -38,6 +38,11 @@ REQUIREMENTS = {
 }
 
 
+# Duration stated by the source, or proven by the gap to the previous contiguous column.
+# 'inferred_cadence' (a table's first column) stays ambiguous.
+ESTABLISHED_DURATION = ('explicit_source', 'consecutive_columns')
+
+
 @dataclass
 class InputReadiness:
     group: str
@@ -79,7 +84,7 @@ def input_readiness(history: HistorySnapshot) -> list[InputReadiness]:
                 ambiguous.append('Input unit or definition is unsupported')
             if r['period_kind'] != 'instant' and r['duration_months'] != 12:
                 incompatible.append('Reporting duration is not a full year')
-            elif r['duration_evidence'] != 'explicit_source':
+            elif r['duration_evidence'] not in ESTABLISHED_DURATION:
                 ambiguous.append('Reporting duration is inferred, not established by the source')
         if any(r['item'] in ('deposits', 'financing_profit') for r in rows):
             ambiguous.append('Financial-company reporting needs a separate definition check')
