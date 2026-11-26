@@ -56,22 +56,40 @@ def test_only_named_symbols(tmp_path):
     assert set(nbf.fill_behind(tmp_path, date(2026, 11, 25), files, symbols=['BBB.NS'])['filled']) == {'BBB.NS'}
 
 
+EARLIER = [('2026-11-06', 100, 100, 100, 100, 10), ('2026-11-17', 100, 100, 100, 100, 10),
+           ('2026-11-18', 100, 100, 100, 100, 10)]
+EARLIER_NSE = (date(2026, 11, 6), frame('2026-11-06', [('EEE', 'EQ', 100, 100), ('FFF', 'EQ', 100, 100)]))
+
+
 def test_repair_confirms_split_and_leaves_crash(tmp_path):
-    write_prices(tmp_path / 'EEE.NS.csv', [('2026-11-19', 100, 100, 100, 100, 10), ('2026-11-20', 50, 50, 50, 50, 20)])
-    write_prices(tmp_path / 'FFF.NS.csv', [('2026-11-19', 100, 100, 100, 100, 10), ('2026-11-20', 50, 50, 50, 50, 20)])
+    write_prices(tmp_path / 'EEE.NS.csv', EARLIER + [('2026-11-19', 100, 100, 100, 100, 10), ('2026-11-20', 50, 50, 50, 50, 20)])
+    write_prices(tmp_path / 'FFF.NS.csv', EARLIER + [('2026-11-19', 100, 100, 100, 100, 10), ('2026-11-20', 50, 50, 50, 50, 20)])
     crash_before = (tmp_path / 'FFF.NS.csv').read_bytes()
-    files = FakeFiles({date(2026, 11, 20): frame('2026-11-20', [('EEE', 'EQ', 50, 50), ('FFF', 'EQ', 50, 100)])})
+    files = FakeFiles({date(2026, 11, 20): frame('2026-11-20', [('EEE', 'EQ', 50, 50), ('FFF', 'EQ', 50, 100)]),
+                       EARLIER_NSE[0]: EARLIER_NSE[1]})
     out = nbf.repair(tmp_path, files, apply=True)
     assert out['fixed'] == {'EEE.NS': [['2026-11-20', 0.5]]}
     assert out['unconfirmed'] == [['FFF.NS', '2026-11-20']]
-    assert list(saved(tmp_path / 'EEE.NS.csv')['Close']) == [50, 50]
+    assert list(saved(tmp_path / 'EEE.NS.csv')['Close']) == [50] * 5
     assert (tmp_path / 'FFF.NS.csv').read_bytes() == crash_before
 
 
 def test_repair_reports_without_writing_unless_applied(tmp_path):
-    write_prices(tmp_path / 'EEE.NS.csv', [('2026-11-19', 100, 100, 100, 100, 10), ('2026-11-20', 50, 50, 50, 50, 20)])
+    write_prices(tmp_path / 'EEE.NS.csv', EARLIER + [('2026-11-19', 100, 100, 100, 100, 10), ('2026-11-20', 50, 50, 50, 50, 20)])
     before = (tmp_path / 'EEE.NS.csv').read_bytes()
-    files = FakeFiles({date(2026, 11, 20): frame('2026-11-20', [('EEE', 'EQ', 50, 50)])})
+    files = FakeFiles({date(2026, 11, 20): frame('2026-11-20', [('EEE', 'EQ', 50, 50)]), EARLIER_NSE[0]: EARLIER_NSE[1]})
     out = nbf.repair(tmp_path, files, apply=False)
     assert out['fixed'] == {'EEE.NS': [['2026-11-20', 0.5]]}
     assert (tmp_path / 'EEE.NS.csv').read_bytes() == before
+
+
+def test_repair_needs_an_earlier_day_to_agree(tmp_path):
+    rows = [('2026-11-06', 100, 100, 100, 100, 10)] + [(f'2026-11-{d}', 100, 100, 100, 100, 10) for d in (17, 18, 19)] \
+        + [('2026-11-20', 50, 50, 50, 50, 20)]
+    write_prices(tmp_path / 'GGG.NS.csv', rows)     # real 1:2 split on 20 Nov
+    write_prices(tmp_path / 'HHH.NS.csv', rows)     # NSE's earlier close disagrees: Yahoo glitch, not a split
+    files = FakeFiles({date(2026, 11, 20): frame('2026-11-20', [('GGG', 'EQ', 50, 50), ('HHH', 'EQ', 50, 50)]),
+                       date(2026, 11, 6): frame('2026-11-06', [('GGG', 'EQ', 100, 100), ('HHH', 'EQ', 300, 300)])})
+    out = nbf.repair(tmp_path, files, apply=False)
+    assert out['fixed'] == {'GGG.NS': [['2026-11-20', 0.5]]}
+    assert ['HHH.NS', '2026-11-20'] in out['unconfirmed']

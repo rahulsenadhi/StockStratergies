@@ -1,7 +1,7 @@
 """Fill late NSE price files from NSE's official daily price files (bhavcopy).
 
   .venv/Scripts/python.exe nse_bhavcopy_fill.py             # fill files behind the last trading day
-  .venv/Scripts/python.exe nse_bhavcopy_fill.py --repair    # list old split/bonus errors (add --apply to fix)
+  .venv/Scripts/python.exe nse_bhavcopy_fill.py --repair    # list old split/bonus errors (report only)
 
 Runs after the Yahoo download. Only appends missing days (and adjusts history when NSE confirms
 a split or bonus); never changes a day already saved. Always exits 0: a failure is reported and
@@ -29,6 +29,11 @@ SPACING_SECONDS = 1.0
 REPAIR_JUMP = 0.4                 # one-day moves this big are checked against NSE
 SPLIT_RATIO_OUTSIDE = (0.8, 1.25)  # old Yahoo prices are dividend-adjusted, so only split-sized ratios count
 _last_request = 0.0
+# REPAIR_NOTE: applying repairs on real data (2026-11-26) made files worse. Most "splits" were Yahoo's bogus
+# Diwali special-session rows (27 Oct 2019, 14 Nov 2020) that revert the next day; rescaling all earlier
+# history created new jumps. Repair therefore only reports until one-day spikes are handled separately.
+CHECK_ROWS_BEFORE = 10          # the second, earlier day used to confirm a repair
+CHECK_TOLERANCE = 0.05          # dividends since then may move old prices a little
 
 
 def http_fetch(url: str) -> bytes | None:
@@ -114,6 +119,24 @@ def _confirmed_ratio(df: pd.DataFrame, i: int, frame: pd.DataFrame | None, symbo
     return ratio if adjusted_move < raw_move / 2 else None
 
 
+def _earlier_day_agrees(df: pd.DataFrame, i: int, ratio: float, files, symbol: str) -> bool:
+    """A second NSE day must agree: unchanged if Yahoo missed a split (ratio < 1), times the ratio if
+    Yahoo's old prices are on the wrong scale (ratio > 1). One matching day could be chance."""
+    j = max(0, i - CHECK_ROWS_BEFORE)
+    if j >= i - 1:
+        return False
+    try:
+        frame = files.get(date.fromisoformat(str(df['Date'].iloc[j])[:10]))
+    except Exception:
+        return False
+    stored = float(df['Close'].iloc[j])
+    if frame is None or symbol not in frame.index or stored <= 0:
+        return False
+    seen = float(frame.loc[symbol, 'Close']) / stored
+    expected = 1.0 if ratio < 1 else ratio
+    return abs(seen / expected - 1) <= CHECK_TOLERANCE
+
+
 def repair(folder: Path, files, jump: float = REPAIR_JUMP, apply: bool = False) -> dict:
     """Find split/bonus errors NSE confirms; rewrite files only with apply=True (review the list first)."""
     out = {'fixed': {}, 'unconfirmed': []}
@@ -131,6 +154,8 @@ def repair(folder: Path, files, jump: float = REPAIR_JUMP, apply: bool = False) 
             except Exception:  # cannot check this day: leave it and report
                 frame = None
             ratio = _confirmed_ratio(df, i, frame, name[:-3])
+            if ratio is not None and not _earlier_day_agrees(df, i, ratio, files, name[:-3]):
+                ratio = None
             if ratio is None:
                 out['unconfirmed'].append([name, day.isoformat()])
                 continue
@@ -147,14 +172,13 @@ def repair(folder: Path, files, jump: float = REPAIR_JUMP, apply: bool = False) 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--repair', action='store_true', help='list old split/bonus errors NSE confirms')
-    ap.add_argument('--apply', action='store_true', help='with --repair: rewrite the listed files')
     ap.add_argument('--symbols', nargs='+', help='only these files, e.g. MAHLOG.NS')
     args = ap.parse_args(argv)
     files = DayFiles(CACHE, http_fetch)
     try:
         if args.repair:
-            r = repair(PRICES, files, apply=args.apply)
-            print(f"nse_bhavcopy_fill: {'repaired' if args.apply else 'would repair (use --apply)'} {len(r['fixed'])} stocks; {len(r['unconfirmed'])} big moves left "
+            r = repair(PRICES, files, apply=False)   # report only: see REPAIR_NOTE
+            print(f"nse_bhavcopy_fill: {'candidates (not applied)'} {len(r['fixed'])} stocks; {len(r['unconfirmed'])} big moves left "
                   f"as they are (NSE shows no split): {r['fixed']}")
         else:
             r = fill_behind(PRICES, incremental.last_complete_day(), files, symbols=args.symbols)
