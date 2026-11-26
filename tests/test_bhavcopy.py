@@ -97,3 +97,20 @@ def test_fill_leaves_saved_days_alone(tmp_path):
     before = p.read_bytes()
     out = bc.fill_file(p, 'AAA', [(date(2026, 11, 20), frame('2026-11-20', [('AAA', 'EQ', 105, 100)]))])
     assert out == {'added': 0, 'factor': None, 'skipped_days': 0} and p.read_bytes() == before
+
+
+OLD = ('SYMBOL,SERIES,OPEN,HIGH,LOW,CLOSE,LAST,PREVCLOSE,TOTTRDQTY,TOTTRDVAL,TIMESTAMP,TOTALTRADES,ISIN,\n'
+       'AAA,EQ,10,11,9,10.5,10.5,10,500,5000,15-MAR-2023,5,INE000000001,\n'
+       '182D180523,TB,98,98,98,98,98,98,2000,1,15-MAR-2023,5,IN002022Y344,\n')
+
+
+def test_parse_reads_the_pre_july_2024_format():
+    df = bc.parse(OLD)
+    assert list(df.index) == ['AAA']
+    assert df.loc['AAA', 'Close'] == 10.5 and df.loc['AAA', 'PrevClose'] == 10 and df.loc['AAA', 'Volume'] == 500
+
+
+def test_old_days_use_the_old_file_name():
+    assert bc.url_for(date(2023, 3, 15)) == ('https://nsearchives.nseindia.com/content/historical/EQUITIES/'
+                                             '2023/MAR/cm15MAR2023bhav.csv.zip')
+    assert bc.url_for(date(2026, 11, 25)).endswith('BhavCopy_NSE_CM_0_0_0_20261125_F_0000.csv.zip')

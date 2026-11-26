@@ -18,6 +18,10 @@ from typing import Callable
 import pandas as pd
 
 URL = 'https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_{ymd}_F_0000.csv.zip'
+OLD_URL = 'https://nsearchives.nseindia.com/content/historical/EQUITIES/{yyyy}/{mon}/cm{dd}{mon}{yyyy}bhav.csv.zip'
+NEW_FORMAT_FROM = date(2024, 7, 8)      # NSE switched to the UDiFF file on this trading day
+OLD_COLUMNS = {'OPEN': 'Open', 'HIGH': 'High', 'LOW': 'Low', 'CLOSE': 'Close', 'TOTTRDQTY': 'Volume',
+               'PREVCLOSE': 'PrevClose'}
 SERIES = ('EQ', 'BE', 'BZ', 'SM', 'ST')
 TOLERANCE = 0.03          # previous-close gaps within 3% are dividends or rounding, not splits
 PRICE_COLS = ('Open', 'High', 'Low', 'Close')
@@ -25,11 +29,23 @@ COLUMNS = {'OpnPric': 'Open', 'HghPric': 'High', 'LwPric': 'Low', 'ClsPric': 'Cl
            'TtlTradgVol': 'Volume', 'PrvsClsgPric': 'PrevClose'}
 
 
+def url_for(day: date) -> str:
+    if day >= NEW_FORMAT_FROM:
+        return URL.format(ymd=day.strftime('%Y%m%d'))
+    mon = day.strftime('%b').upper()
+    return OLD_URL.format(yyyy=day.year, mon=mon, dd=day.strftime('%d'))
+
+
 def parse(csv_text: str) -> pd.DataFrame:
-    """Equity rows of one bhavcopy, indexed by NSE symbol."""
-    df = pd.read_csv(io.StringIO(csv_text), dtype={'TckrSymb': str, 'SctySrs': str})
-    df = df[df['SctySrs'].isin(SERIES)]
-    out = df.rename(columns=COLUMNS).set_index('TckrSymb')[list(COLUMNS.values())]
+    """Equity rows of one bhavcopy (either NSE file format), indexed by NSE symbol."""
+    df = pd.read_csv(io.StringIO(csv_text), dtype=str)
+    if 'TckrSymb' in df.columns:
+        symbol, series, columns = 'TckrSymb', 'SctySrs', COLUMNS
+    else:
+        symbol, series, columns = 'SYMBOL', 'SERIES', OLD_COLUMNS
+    df = df[df[series].str.strip().isin(SERIES)]
+    out = df.rename(columns=columns).set_index(symbol)[list(columns.values())].astype(float)
+    out.index = out.index.str.strip()
     return out[~out.index.duplicated(keep='first')]
 
 
@@ -45,7 +61,7 @@ class DayFiles:
         if holiday.exists():
             return None
         if not csv_path.exists():
-            raw = self.fetch(URL.format(ymd=ymd))
+            raw = self.fetch(url_for(day))
             self.folder.mkdir(parents=True, exist_ok=True)
             if raw is None:
                 holiday.touch()
