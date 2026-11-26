@@ -106,6 +106,36 @@ def fill_behind(folder: Path, last_day: date, files, max_gap_days: int = 30,
     return out
 
 
+SPIKE_MOVE = 0.4        # a weekend row this far from the day before ...
+SPIKE_RETURN = 0.15     # ... that is back within this much the next trading day is a bad Yahoo row
+
+
+def drop_weekend_spikes(folder: Path, symbols: list[str] | None = None) -> dict:
+    """Remove Yahoo's bogus weekend rows (Diwali special sessions): one-day spikes that revert.
+
+    Real weekend sessions that do not spring back, and every weekday row, are kept.
+    Returns {symbol: [dropped dates]}.
+    """
+    out = {}
+    for name, path in _nse_files(folder, symbols):
+        df = pd.read_csv(path)
+        if len(df) < 3:
+            continue
+        close = df['Close'].astype(float).to_numpy()
+        weekend = pd.to_datetime(df['Date']).dt.weekday.to_numpy() >= 5
+        drop = [i for i in range(1, len(df) - 1)
+                if weekend[i] and close[i - 1] > 0
+                and abs(close[i] / close[i - 1] - 1) >= SPIKE_MOVE
+                and abs(close[i + 1] / close[i - 1] - 1) < SPIKE_RETURN]
+        if not drop:
+            continue
+        out[name] = [str(df['Date'].iloc[i])[:10] for i in drop]
+        buf = io.StringIO()
+        df.drop(index=df.index[drop]).to_csv(buf, index=False)
+        _atomic_write_bytes(path, buf.getvalue().encode('utf-8'))
+    return out
+
+
 def _confirmed_ratio(df: pd.DataFrame, i: int, frame: pd.DataFrame | None, symbol: str) -> float | None:
     """NSE's ratio for a split or bonus on row i, or None when NSE does not confirm one."""
     prev, close = float(df['Close'].iloc[i - 1]), float(df['Close'].iloc[i])
@@ -182,6 +212,8 @@ def main(argv: list[str] | None = None) -> int:
                   f"as they are (NSE shows no split): {r['fixed']}")
         else:
             r = fill_behind(PRICES, incremental.last_complete_day(), files, symbols=args.symbols)
+            spikes = drop_weekend_spikes(PRICES, args.symbols)
+            print(f'nse_bhavcopy_fill: removed {sum(map(len, spikes.values()))} bad weekend rows in {len(spikes)} stocks')
             print(f"nse_bhavcopy_fill: filled {len(r['filled'])} stocks ({sum(r['filled'].values())} days), "
                   f"adjusted {len(r['adjusted'])} for splits/bonuses {r['adjusted']}, "
                   f"{len(r['mismatch'])} where NSE's previous close differs (left as is) {r['mismatch']}, "

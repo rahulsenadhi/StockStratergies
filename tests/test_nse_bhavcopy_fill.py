@@ -93,3 +93,15 @@ def test_repair_needs_an_earlier_day_to_agree(tmp_path):
     out = nbf.repair(tmp_path, files, apply=False)
     assert out['fixed'] == {'GGG.NS': [['2026-11-20', 0.5]]}
     assert ['HHH.NS', '2026-11-20'] in out['unconfirmed']
+
+
+def test_weekend_one_day_spikes_are_dropped(tmp_path):
+    spike = [('2019-10-25', 100, 100, 100, 100, 10), ('2019-10-27', 40, 40, 40, 40, 1), ('2019-10-29', 101, 101, 101, 101, 10)]
+    stays = [('2019-10-25', 100, 100, 100, 100, 10), ('2019-10-27', 40, 40, 40, 40, 1), ('2019-10-29', 42, 42, 42, 42, 10)]
+    weekday = [('2019-10-24', 100, 100, 100, 100, 10), ('2019-10-25', 40, 40, 40, 40, 1), ('2019-10-28', 101, 101, 101, 101, 10)]
+    for name, rows in (('AAA', spike), ('BBB', stays), ('CCC', weekday)):
+        write_prices(tmp_path / f'{name}.NS.csv', rows)
+    out = nbf.drop_weekend_spikes(tmp_path)
+    assert out == {'AAA.NS': ['2019-10-27']}
+    assert list(saved(tmp_path / 'AAA.NS.csv')['Date']) == ['2019-10-25', '2019-10-29']
+    assert len(saved(tmp_path / 'BBB.NS.csv')) == 3 and len(saved(tmp_path / 'CCC.NS.csv')) == 3
