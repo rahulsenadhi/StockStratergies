@@ -162,3 +162,11 @@ def test_retry_after_is_clamped_to_a_finite_week():
     assert ProviderBlocked(429, float('nan')).retry_after == 86400
     assert ProviderBlocked(429, 10).retry_after == 86400
     assert ProviderBlocked(429, 3 * 86400).retry_after == 3 * 86400
+
+
+def test_absent_company_page_waits_a_month(tmp_path):
+    clock = Clock()
+    session = Session([Response(200, 'User-agent: *\n'), Response(404), Response(404)], clock)
+    run_download(DownloadConfig(tmp_path, [target()], pilot=True), session=session, clock=clock, sleep=clock.sleep)
+    retry = datetime.fromisoformat(read_state('companies', root=tmp_path)['TEST.NS']['retry_after'])
+    assert retry - clock.now() >= timedelta(days=30)

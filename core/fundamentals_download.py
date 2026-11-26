@@ -224,8 +224,10 @@ def _run_locked(config, session, clock, sleep, summary):
             except Exception as exc:
                 in_a_row += not isinstance(exc, MissingPage)  # an absent page says nothing about blocking
                 summary.failed[t.symbol] = str(exc)[:400]
+                # No page, or a redirect to another company/fund: unlikely to change soon.
+                lasting = isinstance(exc, MissingPage) or 'identity does not match' in str(exc)
                 states[t.symbol] = {**previous, 'last_attempt': clock.now().isoformat(), 'error': str(exc)[:400],
-                                    'retry_after': (clock.now() + timedelta(days=1)).isoformat()}
+                                    'retry_after': (clock.now() + timedelta(days=30 if lasting else 1)).isoformat()}
             write_state('companies', states, root=root)
             write_state('run_summary', asdict(summary), root=root)
             print(f"Company reports: {summary.fetched} saved, {summary.unchanged} unchanged, {len(summary.failed)} failed, {summary.remaining} left", flush=True)

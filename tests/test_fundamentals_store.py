@@ -110,3 +110,12 @@ def test_column_position_alone_is_not_a_revision(tmp_path):
     shifted = replace(page, rows=[{**r, 'duration_evidence': 'inferred_cadence'} for r in page.rows])
     result = save_company(tmp_path, 'TEST.NS', [shifted], when(23))
     assert (result.inserted, result.revised) == (0, 0)
+
+
+def test_standalone_page_owns_standalone_rows(tmp_path):
+    from tests.test_screener_history import CONSOLIDATED_VIEW, NOW, page_html
+    from core.screener_history import parse_company_page
+    cons = parsed(basis='', extra=CONSOLIDATED_VIEW, headers=['Mar 2023 (S)', 'Mar 2024 (S)'])
+    stand = parse_company_page(page_html(basis=''), 'TEST.NS', 'https://www.screener.in/company/TEST/', NOW)
+    result = save_company(tmp_path, 'TEST.NS', [cons, stand], when(22))
+    assert (result.inserted, result.revised) == (2, 0)

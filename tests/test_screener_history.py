@@ -139,3 +139,15 @@ def test_unconfirmed_quarter_uses_the_cautious_date():
     assert [(r['duration_evidence'], r['available_from']) for r in rows] == [
         ('inferred_cadence', '2024-10-31'),     # first column: length unconfirmed, + 123 days
         ('consecutive_columns', '2024-11-29')]  # confirmed quarter, + 60 days
+
+
+CONSOLIDATED_VIEW = '<a href="/insights/company/1/quarter/?is_consolidated=1">Insights</a>'
+
+
+def test_caption_without_basis_uses_the_page_view():
+    # Companies reporting one basis get "Figures in Rs. Crores" with no basis word.
+    cons = parsed(basis='', extra=CONSOLIDATED_VIEW, headers=['Mar 2023 (S)', 'Mar 2024 (S)'])
+    assert cons.basis == 'consolidated'
+    assert {r['basis'] for r in cons.rows} == {'standalone'}
+    stand = parse_company_page(page_html(basis=''), 'TEST.NS', 'https://www.screener.in/company/TEST/', NOW)
+    assert stand.basis == 'standalone' and {r['basis'] for r in stand.rows} == {'standalone'}

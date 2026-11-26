@@ -10,7 +10,7 @@ from urllib.parse import unquote
 
 from lxml import html as lhtml
 
-PARSER_VERSION = '4'
+PARSER_VERSION = '5'
 POLICY_VERSION = '1'
 TABLES = {'quarters': 'quarters', 'profit-loss': 'profit_loss', 'balance-sheet': 'balance_sheet',
           'cash-flow': 'cash_flow', 'ratios': 'ratios', 'shareholding': 'shareholding'}
@@ -149,12 +149,18 @@ def parse_company_page(html: str, symbol: str, source_url: str, fetched_at: date
             continue
         section = sections[0]
         if name != 'shareholding':
-            captions = section.xpath('.//p[contains(@class,"sub")]')
-            caption = text(captions[0]).split(' /')[0] if captions else ''
+            # The "(S): Standalone figures, shown where ..." note explains column marks; it is not a caption.
+            captions = [text(c) for c in section.xpath('.//p[contains(@class,"sub")]')]
+            captions = [c for c in captions if c and not c.startswith('(S)')]
+            caption = captions[0].split(' /')[0] if captions else ''
             found = re.search(r'\b(Consolidated|Standalone)\b', caption)
-            if not found:
+            if found:
+                bases.add(found[1].lower())
+            elif not caption or caption.startswith('Figures in Rs.'):
+                # Companies with one basis get no basis word; the page view says which one this is.
+                bases.add('consolidated' if 'is_consolidated=1' in html else 'standalone')
+            else:
                 raise ParseError(f'Missing accounting basis in {name}')
-            bases.add(found[1].lower())
             if name != 'ratios' and 'Rs. Crores' not in caption:
                 raise ParseError(f'Unknown table currency/unit in {name}')
         tables = section.xpath('.//table[contains(concat(" ",normalize-space(@class)," ")," data-table ")]')

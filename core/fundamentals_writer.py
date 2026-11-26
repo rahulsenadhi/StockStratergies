@@ -133,6 +133,8 @@ def save_company(root: Path, symbol: str, pages: list[ParsedCompanyPage], fetche
             archive(root, page)
             for row in page.rows:
                 row_basis = row.get('basis', page.basis)
+                if row_basis != page.basis and any(p.basis == row_basis for p in pages):
+                    continue  # "(S)" columns on the consolidated page: the standalone page owns those rows
                 identity = canonical([row['table'], row['item'], row['period_end'], row_basis, row['period_kind']])
                 payload = canonical(row)
                 old = con.execute('SELECT * FROM observations WHERE issuer=? AND generation=? AND identity=? ORDER BY id DESC LIMIT 1',
