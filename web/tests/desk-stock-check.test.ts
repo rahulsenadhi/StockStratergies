@@ -50,3 +50,14 @@ describe("filterRows", () => {
     expect(filterRows(ROWS, { q: "", view: "all" }, 2)).toHaveLength(2);
   });
 });
+
+describe("rowWarning", () => {
+  test("names missing data first, then stopped prices", async () => {
+    const { rowWarning } = await import("@/lib/desk/stock-check-text");
+    expect(rowWarning({ ...row("A.NS", "A"), note: "No saved company data or prices yet, so no checks." }))
+      .toBe("No saved company data or prices yet, so no checks.");
+    expect(rowWarning({ ...row("A.NS", "A"), prices_stale: true, price_date: "2026-04-30" }))
+      .toBe("Prices stopped updating on 2026-04-30");
+    expect(rowWarning(row("A.NS", "A"))).toBeNull();
+  });
+});

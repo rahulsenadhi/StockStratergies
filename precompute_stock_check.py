@@ -28,6 +28,7 @@ ROOT = Path(__file__).resolve().parent
 OUT_NAME = 'ui_stock_check.json'
 SCORED_GROUPS = ('strength', 'value', 'trend')
 INDUSTRY_MIN = 5
+STALE_DAYS = 5          # a price file this many days behind Nifty has stopped updating
 RESEARCH_KEY = {**{k: k for k in CHECKS}, 'quality_count': 'quality_count',
                 'pe_below_own_median': 'pe', 'pe_cheapest_third_industry': 'pe'}
 ALL_KEYS = list(CHECKS) + ['quality_count', 'ttm_sales_grew', 'ttm_profit_grew', 'roe_15', 'low_debt',
@@ -193,9 +194,25 @@ def _finish(r: dict, w: dict) -> dict:
     passed = sum(c['outcome'] == 'pass' for c in checks)
     failed = sum(c['outcome'] == 'fail' for c in checks)
     return {'symbol': r['symbol'], 'name': r['name'], 'industry': r['industry'], 'tags': r['tags'], 'close': r['close'],
+            'price_date': r['price_date'], 'prices_stale': r['prices_stale'], 'note': r.get('note'),
             'scores': scores, 'bands': {g: band(s) for g, s in scores.items()},
             'pass_pct': round(100 * passed / (passed + failed)) if passed + failed else None,
             'passed': passed, 'failed': failed, 'checks': checks}
+
+
+def _bare_row(symbol: str, tags: list[str], prices: pd.DataFrame | None) -> dict:
+    """A candidate or holding with no saved company data or prices: listed, never silently dropped."""
+    none = {g: None for g in SCORED_GROUPS}
+    return {'symbol': symbol, 'name': symbol, 'industry': None, 'tags': tags,
+            'close': round(float(prices['Close'].iloc[-1]), 2) if prices is not None else None,
+            'price_date': str(prices.index[-1].date()) if prices is not None else None, 'prices_stale': None,
+            'note': 'No saved company data or prices yet, so no checks.', 'scores': none, 'bands': dict(none),
+            'pass_pct': None, 'passed': 0, 'failed': 0, 'checks': []}
+
+
+def _stale_trend(checks: list[Check], price_date) -> list[Check]:
+    return [Check(c.key, c.group, c.label, 'unknown', f'Prices stopped updating on {price_date}')
+            if c.group == 'trend' else c for c in checks]
 
 
 def build(root: Path, history_root: Path, snapshot_id: str) -> dict:
@@ -210,6 +227,10 @@ def build(root: Path, history_root: Path, snapshot_id: str) -> dict:
     nifty_df = _prices(root, '^NSEI')
     nifty = nifty_df['Close'] if nifty_df is not None else pd.Series(dtype=float)
     today = datetime.now(IST).date()
+    nifty_date = nifty.index[-1].date() if len(nifty) else None
+    by_issuer: dict[str, list[str]] = defaultdict(list)
+    for sym, iss in aliases.items():
+        by_issuer[iss].append(sym)
     rows, seen = [], set()
     for symbol in sorted(aliases, key=lambda s: ('%' in s, s)):
         issuer = aliases[symbol]
@@ -227,11 +248,18 @@ def build(root: Path, history_root: Path, snapshot_id: str) -> dict:
             return float(s.iloc[-1]) if len(s) else None
 
         name, sector_tags = _facts(facts.get(symbol, {}))
-        rows.append({'symbol': symbol, 'name': name or symbol, 'tags': tags.get(symbol, []), 'close': round(close, 2),
+        price_date = prices.index[-1].date()
+        stale = nifty_date is not None and (nifty_date - price_date).days > STALE_DAYS
+        trend = price_checks(prices, nifty)
+        # Tags may be recorded under any of the company's symbols (e.g. X.NS while X.BO sorts first).
+        row_tags = list(dict.fromkeys(t for s in sorted(by_issuer[issuer]) for t in tags.get(s, [])))
+        rows.append({'symbol': symbol, 'name': name or symbol, 'tags': row_tags, 'close': round(close, 2),
+                     'price_date': str(price_date), 'prices_stale': stale,
                      '_tags': sector_tags, '_metrics': _metrics(history, close),
-                     '_checks': report_checks(history, close, price_at=price_at) + price_checks(prices, nifty)})
+                     '_checks': report_checks(history, close, price_at=price_at) + (_stale_trend(trend, price_date) if stale else trend)})
     add_industry_checks(rows)
     done = [_finish(r, w) for r in rows]
+    done += [_bare_row(sym, t, _prices(root, sym)) for sym, t in sorted(tags.items()) if aliases.get(sym) not in seen]
     tagged = sorted((r for r in done if r['tags']), key=lambda r: -(r['scores']['strength'] or -1))
     rest = sorted((r for r in done if not r['tags']), key=lambda r: r['symbol'])
     return {'version': 1, 'generated_at': datetime.now(IST).isoformat(timespec='seconds'), 'snapshot_id': snapshot_id,

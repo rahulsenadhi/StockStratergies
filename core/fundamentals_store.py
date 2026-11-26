@@ -81,7 +81,7 @@ def _manifest(root: str, snapshot_id: str) -> tuple[str, dict]:
     if meta is None:
         raise ValueError('Unknown company-history snapshot')
     manifest = json.loads(meta[0])
-    return manifest['mode'], manifest['aliases']
+    return manifest['mode'], manifest['aliases']  # cached: only read here (one symbol lookup), never handed out
 
 
 def _load(symbol: str, mode: str, snapshot_id: str, root: Path) -> tuple[list[dict], str | None]:

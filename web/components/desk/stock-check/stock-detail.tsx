@@ -1,7 +1,7 @@
 import { Checklist, SectionHead, StatusPill } from "@/components/desk/primitives";
 import { formatRupees } from "@/lib/desk/format";
 import {
-  bandTone, EVIDENCE_TEXT, GROUP_LABELS, OUTCOME_PILL, SCORE_GROUPS, STOCK_CHECK_TEXT, type Group, type StockRow,
+  bandTone, EVIDENCE_TEXT, GROUP_LABELS, OUTCOME_PILL, rowWarning, SCORE_GROUPS, STOCK_CHECK_TEXT, type Group, type StockRow,
 } from "@/lib/desk/stock-check-text";
 
 const GROUP_ORDER: readonly Group[] = ["strength", "ownership", "value", "trend"];
@@ -11,7 +11,9 @@ export function StockDetail({ row, notAvailable }: { row: StockRow; notAvailable
   return (
     <section id="detail" className="desk-card desk-stack" aria-label={`${row.name} checklist`}>
       <SectionHead title={row.name}
-        meta={[row.symbol, row.industry, `close ${formatRupees(row.close, 2)}`].filter(Boolean).join(" · ")} />
+        meta={[row.symbol, row.industry, row.close === null ? null : `close ${formatRupees(row.close, 2)}`]
+          .filter(Boolean).join(" · ")} />
+      {rowWarning(row) ? <p className="rd-note" role="status">{rowWarning(row)}</p> : null}
       <div className="desk-row" style={{ justifyContent: "flex-start" }}>
         {SCORE_GROUPS.map((g) => (
           <span key={g} className="desk-row" style={{ gap: 6 }}>

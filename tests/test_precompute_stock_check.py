@@ -75,3 +75,44 @@ def test_build_writes_rows_with_tags_first(tmp_path):
     assert {c['group'] for c in first['checks']} == {'strength', 'ownership', 'value', 'trend'}
     assert all(c['evidence'] == 'not_researched' for c in first['checks'])
     assert first['passed'] + first['failed'] <= len(first['checks'])
+
+
+def setup_two(tmp_path, aaa_bars=300, bo_alias=False):
+    hroot = tmp_path / 'fundamentals'
+    for sym, code in (('AAA', '500111'), ('TEST', '500222')):
+        raw = page_html(symbol=sym).replace('500001', code)
+        page = parse_company_page(raw, f'{sym}.NS', f'https://www.screener.in/company/{sym}/', NOW)
+        save_company(hroot, f'{sym}.NS', [page], datetime(2026, 11, 22, tzinfo=timezone.utc))
+        if bo_alias and sym == 'TEST':
+            from dataclasses import replace
+            save_company(hroot, 'TEST.BO', [replace(page, symbol='TEST.BO')], datetime(2026, 11, 22, tzinfo=timezone.utc))
+    sid = create_snapshot(hroot, mode='estimated', generation_id=PARSER_VERSION + ':' + POLICY_VERSION)
+    folder = tmp_path / 'data' / 'nse_bse'
+    folder.mkdir(parents=True)
+    prices(folder / 'AAA.NS.csv', n=aaa_bars)
+    for name in ('TEST.NS', '^NSEI') + (('TEST.BO',) if bo_alias else ()):
+        prices(folder / f'{name}.csv')
+    return hroot, sid
+
+
+def test_tags_follow_the_company_across_its_symbols(tmp_path):
+    hroot, sid = setup_two(tmp_path, bo_alias=True)
+    (tmp_path / 'ui_portfolio.json').write_text(json.dumps({'positions': [{'symbol': 'TEST.NS'}]}), encoding='utf-8')
+    rows = psc.build(tmp_path, hroot, sid)['rows']
+    test_row = next(r for r in rows if r['symbol'].startswith('TEST'))
+    assert test_row['tags'] == ['Holding']
+
+
+def test_stale_prices_make_trend_checks_unknown(tmp_path):
+    hroot, sid = setup_two(tmp_path, aaa_bars=250)          # AAA stops 50 trading days before Nifty
+    aaa = next(r for r in psc.build(tmp_path, hroot, sid)['rows'] if r['symbol'] == 'AAA.NS')
+    assert aaa['prices_stale'] is True and aaa['price_date'] < '2026-08-01'
+    assert {c['outcome'] for c in aaa['checks'] if c['group'] == 'trend'} == {'unknown'}
+
+
+def test_candidate_without_company_data_is_still_listed(tmp_path):
+    hroot, sid = setup_two(tmp_path)
+    (tmp_path / 'ui_portfolio.json').write_text(json.dumps({'positions': [{'symbol': 'NEWIPO.NS'}]}), encoding='utf-8')
+    row = next(r for r in psc.build(tmp_path, hroot, sid)['rows'] if r['symbol'] == 'NEWIPO.NS')
+    assert row['tags'] == ['Holding'] and row['checks'] == [] and row['close'] is None
+    assert 'No saved company data' in row['note']

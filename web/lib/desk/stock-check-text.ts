@@ -23,7 +23,10 @@ export interface StockRow {
   name: string;
   industry: string | null;
   tags: string[];
-  close: number;
+  close: number | null;
+  price_date?: string | null;
+  prices_stale?: boolean | null;
+  note?: string | null;
   scores: Record<ScoreGroup, number | null>;
   bands: Record<ScoreGroup, Band>;
   pass_pct: number | null;
@@ -71,6 +74,12 @@ export const EVIDENCE_TEXT: Record<Evidence, string> = {
   helped: "Helped in past signals", did_not_help: "Did not help in past signals (not counted)",
   not_proven: "Not proven by past signals", not_researched: "Not researched",
 };
+
+/** Short warning under a company's name: no data at all, or prices that stopped updating. */
+export function rowWarning(row: StockRow): string | null {
+  if (row.note) return row.note;
+  return row.prices_stale && row.price_date ? `Prices stopped updating on ${row.price_date}` : null;
+}
 
 export function bandTone(band: Band): Tone {
   return band === "high" ? "gain" : band === "low" ? "loss" : band === "middle" ? "warn" : "muted";

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { StatusPill } from "@/components/desk/primitives";
 import {
-  bandTone, GROUP_LABELS, SCORE_GROUPS, STOCK_CHECK_TEXT, type StockRow, type View,
+  bandTone, GROUP_LABELS, rowWarning, SCORE_GROUPS, STOCK_CHECK_TEXT, type StockRow, type View,
 } from "@/lib/desk/stock-check-text";
 
 export function stockHref(params: { view: View; q: string; symbol?: string }): string {
@@ -41,6 +41,7 @@ export function StockTable({ rows, view, q, selected }: StockTableProps) {
                 <Link className="desk-link" href={stockHref({ view, q, symbol: r.symbol })}
                   aria-current={r.symbol === selected ? "true" : undefined}>{r.name}</Link>
                 <span className="rd-li__sub"> {r.symbol}{r.tags.length ? ` · ${r.tags.join(" · ")}` : ""}</span>
+                {rowWarning(r) ? <span className="rd-li__sub" style={{ display: "block", color: "var(--rd-warn)" }}>{rowWarning(r)}</span> : null}
               </td>
               {SCORE_GROUPS.map((g) => (
                 <td key={g} className="rd-td rd-td--num">
