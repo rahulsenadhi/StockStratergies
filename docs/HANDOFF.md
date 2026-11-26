@@ -1,5 +1,22 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-11-26 13:30 IST (Claude Code) - basis fix; full download restarted
+
+- First full run (PID 33160) stopped at 13:07 IST via --stop after failures rose to 164 of 472: ~140
+  "Missing accounting basis in quarters" (single-basis companies: Screener prints no basis word) and 30
+  absent pages (BSE codes with no company page; some redirect to index funds, e.g. 543388 -> EQUAL50ADD).
+- Inspected live CUB consolidated/standalone pages (3 manual requests, 4 s apart, worker stopped).
+  ea06126: caption without basis word takes the page view's basis (`is_consolidated=1` only on the
+  consolidated view); the "(S): Standalone figures ..." note is not a caption; "(S)" rows from the
+  consolidated page are skipped when a standalone page is saved with it; absent pages and redirects to
+  another company/fund retry after 30 days. Parser v5; offline reparse (328 reparsed, 0 failed); pilot
+  re-validated (13,816 cells, 0 errors).
+- State edit: cleared retry delay for the 139 basis failures; 30-day delay for the 30 absent pages.
+- Restarted: `download_fundamentals.py --full --resume`, PID 44188, logs data/fundamentals/full-run2.log.
+  ~2,550 left; expect several hours. New small failure group: "Missing financial reports or contradictory
+  accounting basis" (TECH.NS, some BSE codes) - inspect after the run.
+- Checks: fundamentals + update-path tests 81 passed. User has not re-baselined protected checksums yet.
+
 ## Update 2026-11-26 afternoon (Claude Code) - final review fixed; full download still running
 
 - User: "continue". Fresh whole-change review (python-reviewer subagent): 0 Critical, 4 Important, 6 Minor.
