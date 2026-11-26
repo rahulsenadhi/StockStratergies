@@ -20,6 +20,7 @@ Returns dict shape:
 """
 from __future__ import annotations
 
+import os
 import pickle
 import time
 from datetime import date, timedelta
@@ -80,12 +81,16 @@ def get_snapshot(
         except Exception:
             pass  # fall through to refetch on corrupt cache
     snap = _fetch_live(ticker)
+    if snap.get("earnings_dates") is None and snap.get("income_stmt") is None:
+        return snap  # yfinance failed (errors come back as None): do not cache, retry next call
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".pkl.tmp")
     try:
-        with open(path, "wb") as f:
+        with open(tmp, "wb") as f:
             pickle.dump(snap, f)
+        os.replace(tmp, path)  # readers never see a half-written file
     except Exception:
-        pass
+        tmp.unlink(missing_ok=True)
     return snap
 
 

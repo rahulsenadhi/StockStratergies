@@ -95,3 +95,13 @@ def test_clear_all(_tmp_cache_dir):
         yf_cache.get_snapshot("GGG.NS")
         yf_cache.get_snapshot("HHH.NS")
     assert yf_cache.clear() == 2
+
+
+def test_failed_fetch_is_not_cached(_tmp_cache_dir):
+    """yfinance errors come back as None attributes; caching that would hide results for days."""
+    empty = {"earnings_dates": None, "income_stmt": None, "balance_sheet": None, "cashflow": None, "info": {}}
+    with patch.object(yf_cache, "_fetch_live", side_effect=[empty, _fake_snap("LATER")]) as mock_fetch:
+        assert yf_cache.get_snapshot("AAA.NS")["earnings_dates"] is None
+        assert yf_cache.get_snapshot("AAA.NS")["info"]["label"] == "LATER"
+        assert mock_fetch.call_count == 2
+    assert not list(_tmp_cache_dir.glob("*.tmp"))
