@@ -140,6 +140,15 @@ if errorlevel 1 (
     echo  ok ui_plan.json done >> "%LOG%"
 )
 
+echo Building the Stock check page data (several minutes) ... >> "%LOG%"
+REM Uses the project Python: the company checks need lxml, which %PY% lacks.
+"%PROJ%\.venv\Scripts\python.exe" precompute_stock_check.py >> "%LOG%" 2>&1
+if errorlevel 1 (
+    echo  !! precompute_stock_check.py FAILED with exit code %ERRORLEVEL% >> "%LOG%"
+) else (
+    echo  ok ui_stock_check.json done >> "%LOG%"
+)
+
 echo Refresh finished: %DATE% %TIME% >> "%LOG%"
 echo ====================================================== >> "%LOG%"
 

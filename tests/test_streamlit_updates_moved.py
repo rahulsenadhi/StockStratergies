@@ -112,3 +112,14 @@ def test_company_history_launcher_runs_once_just_before_the_holdings_check():
     launches = [i for i, line in enumerate(lines) if line == '["precompute_fundamentals.py"],']
     assert len(launches) == 4
     assert all(lines[i + 1] == '["portfolio_monitor.py"],' for i in launches)
+
+
+def test_stock_check_runs_last_in_the_scheduled_refresh_with_the_project_python():
+    from pathlib import Path
+    root = Path(md.__file__).resolve().parent
+    bat = (root / 'refresh_data.bat').read_text(encoding='utf-8')
+    line = next(l for l in bat.splitlines() if 'precompute_stock_check.py' in l and not l.startswith(('echo', 'REM')))
+    assert '.venv\Scripts\python.exe' in line          # needs lxml, which the system Python lacks
+    assert bat.index('precompute_stock_check.py') > bat.rindex('precompute_ui_plan.py')
+    for steps in md._PRECOMPUTE_FOR.values():           # too slow (minutes) for the interactive update buttons
+        assert 'precompute_stock_check.py' not in steps
