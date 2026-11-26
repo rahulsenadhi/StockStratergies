@@ -87,6 +87,21 @@ def archive(root: Path, page: ParsedCompanyPage):
             os.unlink(tmp)
 
 
+# Depend only on whether a column has a left neighbour on today's page, which changes when the
+# oldest year rolls off; such a change is not a source revision.
+POSITIONAL = ('duration_evidence', 'available_from')
+
+
+def _same_values(old_payload: str, new_payload: str) -> bool:
+    if old_payload == new_payload:
+        return True
+    old, new = json.loads(old_payload), json.loads(new_payload)
+    for key in POSITIONAL:
+        old.pop(key, None)
+        new.pop(key, None)
+    return old == new
+
+
 @dataclass
 class SaveResult:
     inserted: int = 0
@@ -122,7 +137,7 @@ def save_company(root: Path, symbol: str, pages: list[ParsedCompanyPage], fetche
                 payload = canonical(row)
                 old = con.execute('SELECT * FROM observations WHERE issuer=? AND generation=? AND identity=? ORDER BY id DESC LIMIT 1',
                                   (issuer, generation, identity)).fetchone()
-                if old and old['payload'] == payload:
+                if old and _same_values(old['payload'], payload):
                     result.unchanged += 1
                     continue
                 known = max(fetched_at, page.fetched_at).astimezone(IST).date() + timedelta(days=1)

@@ -108,3 +108,11 @@ def test_main_always_exits_zero(monkeypatch, capsys):
     monkeypatch.setattr(pf, 'launch_refresh', lambda *a, **k: pf.LaunchResult('failed', 'boom'))
     assert pf.main() == 0
     assert 'boom' in capsys.readouterr().out
+
+
+def test_main_exits_zero_even_when_imports_fail(monkeypatch, capsys):
+    def broken(*a, **k):
+        raise ImportError('No module named pandas')
+    monkeypatch.setattr(pf, 'launch_refresh', broken)
+    assert pf.main() == 0
+    assert 'pandas' in capsys.readouterr().out

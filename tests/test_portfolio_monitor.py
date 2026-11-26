@@ -350,9 +350,17 @@ def test_refresh_prices_refreshes_nifty_before_reading_its_date(env, monkeypatch
     add(d, buy("APLAPOLLO.NS", d="2026-10-01"))
     order = []
     monkeypatch.setattr(pm, "refresh_nifty", lambda now: order.append("refresh") or [])
-    pm.main(["--dir", str(d), "--out", str(out), "--refresh-prices"], now=NOW,
-            bars_loader=lambda s: None, nifty_last_date=lambda now: order.append("read") or NIFTY)
+    pm.run(d, d / "ledger.json", out, NOW, lambda s: None, lambda now: order.append("read") or NIFTY,
+           refresher=lambda *a: [], refresh_prices=True)
     assert order == ["refresh", "read"]
+
+
+def test_injected_loader_never_refreshes_nifty(env, monkeypatch):
+    d, out = env
+    add(d, buy("APLAPOLLO.NS", d="2026-10-01"))
+    monkeypatch.setattr(pm, "refresh_nifty", lambda now: pytest.fail("network used"))
+    pm.main(["--dir", str(d), "--out", str(out), "--refresh-prices"], now=NOW,
+            bars_loader=lambda s: None, nifty_last_date=NIFTY)
 
 
 def test_refresh_prices_skips_network_without_holdings(env, monkeypatch):

@@ -102,3 +102,11 @@ def test_unsafe_symbol_is_never_a_file_path(tmp_path):
     with pytest.raises(ValueError):
         save_company(tmp_path, '../evil', [parsed()], when(22))
     assert not (tmp_path.parent / 'evil').exists()
+
+
+def test_column_position_alone_is_not_a_revision(tmp_path):
+    page = parsed()
+    save_company(tmp_path, 'TEST.NS', [page], when(22))
+    shifted = replace(page, rows=[{**r, 'duration_evidence': 'inferred_cadence'} for r in page.rows])
+    result = save_company(tmp_path, 'TEST.NS', [shifted], when(23))
+    assert (result.inserted, result.revised) == (0, 0)

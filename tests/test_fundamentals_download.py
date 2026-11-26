@@ -142,3 +142,23 @@ def test_forced_named_symbols_skip_the_failure_retry_delay(tmp_path):
     r = run_download(DownloadConfig(tmp_path, [target()], pilot=True, force=True),
                      session=session, clock=clock, sleep=clock.sleep)
     assert r.fetched == 1 and r.failed == {}
+
+
+def test_many_failures_in_a_row_pause_the_run(tmp_path):
+    # A login/challenge page on every company is a block in disguise: stop, do not walk the universe.
+    clock = Clock()
+    targets = [CompanyTarget(f'T{i}.NS', f'T{i}', 'NSE', None, ['test'], [f'T{i}.NS']) for i in range(15)]
+    session = Session([Response(200, 'User-agent: *\n')] + [Response(200, '<h1>Login</h1>')] * 15, clock)
+    r = run_download(DownloadConfig(tmp_path, targets, limit=None, max_seconds=None, pilot=True),
+                     session=session, clock=clock, sleep=clock.sleep)
+    assert len(session.calls) == 1 + 10
+    assert 'in a row' in r.stopped_reason
+    assert read_state('blocked_until', root=tmp_path) > clock.now().isoformat()
+
+
+def test_retry_after_is_clamped_to_a_finite_week():
+    from core.fundamentals_http import ProviderBlocked
+    assert ProviderBlocked(429, float('inf')).retry_after == 7 * 86400
+    assert ProviderBlocked(429, float('nan')).retry_after == 86400
+    assert ProviderBlocked(429, 10).retry_after == 86400
+    assert ProviderBlocked(429, 3 * 86400).retry_after == 3 * 86400

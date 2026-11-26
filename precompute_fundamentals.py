@@ -6,7 +6,8 @@ The worker itself (download_fundamentals.py --automatic) is authoritative: it ta
 worker lock, admits one automatic batch per India date and re-checks the pilot marker's
 parser version.  This launcher only skips obvious no-ops so no process is started for them.
 
-Deliberately imports nothing that needs lxml: update paths may run a Python without it.
+Project modules are imported lazily and every failure is caught, so even a Python without
+lxml, pandas or requests cannot turn this optional step into a failed update.
 """
 from __future__ import annotations
 
@@ -16,9 +17,6 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from importlib.util import find_spec
 from pathlib import Path
-
-from core.fundamentals_http import WorkerLock
-from core.fundamentals_store import DEFAULT_ROOT, read_state
 
 ROOT = Path(__file__).resolve().parent
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -41,6 +39,7 @@ def worker_python(repo_root: Path) -> str | None:
 
 
 def _deferral(data_root: Path, now: datetime) -> str | None:
+    from core.fundamentals_store import read_state
     marker = read_state('pilot_validated', None, root=data_root) or {}
     if marker.get('passed') is not True:
         return 'Company history waits for a validated pilot; nothing started.'
@@ -55,6 +54,7 @@ def _deferral(data_root: Path, now: datetime) -> str | None:
 
 
 def _is_running(data_root: Path) -> bool:
+    from core.fundamentals_http import WorkerLock
     try:
         with WorkerLock(data_root):
             return False
@@ -72,9 +72,12 @@ def _spawn_options() -> dict:
 def launch_refresh(repo_root: Path, *, spawn=subprocess.Popen, python_bin: str | None = None,
                    now: datetime | None = None, data_root: Path | None = None) -> LaunchResult:
     repo_root = Path(repo_root)
-    data_root = Path(data_root) if data_root else DEFAULT_ROOT
     now = now or datetime.now(timezone.utc)
     try:
+        if data_root is None:
+            from core.fundamentals_store import DEFAULT_ROOT
+            data_root = DEFAULT_ROOT
+        data_root = Path(data_root)
         reason = _deferral(data_root, now)
         if reason:
             return LaunchResult('deferred', reason)
@@ -93,7 +96,10 @@ def launch_refresh(repo_root: Path, *, spawn=subprocess.Popen, python_bin: str |
 
 
 def main() -> int:
-    result = launch_refresh(ROOT, python_bin=worker_python(ROOT))
+    try:
+        result = launch_refresh(ROOT, python_bin=worker_python(ROOT))
+    except Exception as exc:  # e.g. a missing library at import time
+        result = LaunchResult('failed', f'Company history not started: {type(exc).__name__}: {exc}')
     print(f'precompute_fundamentals: {result.status}: {result.message}')
     return 0
 

@@ -10,7 +10,7 @@ from urllib.parse import unquote
 
 from lxml import html as lhtml
 
-PARSER_VERSION = '3'
+PARSER_VERSION = '4'
 POLICY_VERSION = '1'
 TABLES = {'quarters': 'quarters', 'profit-loss': 'profit_loss', 'balance-sheet': 'balance_sheet',
           'cash-flow': 'cash_flow', 'ratios': 'ratios', 'shareholding': 'shareholding'}
@@ -45,7 +45,7 @@ class ParsedCompanyPage:
 
 def estimated_available_from(table: str, period_end: date, *, filing_class: str, evidence: str) -> date:
     lag = 123
-    if evidence == 'explicit_source':
+    if evidence in ('explicit_source', 'consecutive_columns'):  # period length is established
         if filing_class == 'shareholding':
             lag = 30
         elif filing_class == 'quarterly' and period_end.month != 3:
@@ -222,7 +222,7 @@ def parse_company_page(html: str, symbol: str, source_url: str, fetched_at: date
                     if kind == 'instant':
                         filing = 'unknown' if name != 'shareholding' else filing
                     available = estimated_available_from(table_name, date.fromisoformat(end),
-                                                         filing_class=filing, evidence='explicit_source')
+                                                         filing_class=filing, evidence=evidence)
                     row_basis = ('standalone' if '(S)' in source_label else 'consolidated' if '(C)' in source_label
                                  else next(iter(bases)) if bases else 'standalone')
                     rows.append(dict(table=table_name, item=item, label=label, value=number(values[i]), basis=row_basis,

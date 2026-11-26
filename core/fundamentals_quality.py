@@ -156,6 +156,15 @@ def _archive_cells(raw: str) -> dict:
     return cells
 
 
+def period_matches_label(period_end: str, label: str) -> bool:
+    """True when the saved period end falls in the month and year the source column shows."""
+    match = re.match(r'([A-Za-z]{3}) (\d{4})', label or '')
+    if not match:
+        return False
+    end = date.fromisoformat(period_end)
+    return (end.strftime('%b').lower(), end.year) == (match[1].lower(), int(match[2]))
+
+
 def validate_pilot(symbols: list[str], *, snapshot_id: str, mode: str, root: Path) -> dict:
     errors, cells_checked, issuer_ids, digests = [], 0, set(), set()
     if len(set(symbols)) < 20:
@@ -178,6 +187,10 @@ def validate_pilot(symbols: list[str], *, snapshot_id: str, mode: str, root: Pat
         issuer_ids.add(issuer)
         if not any(r['table'] == 'profit_loss' for r in rows):
             errors.append(symbol + ': missing profit/loss table')
+        if not any(r['table'] == 'profit_loss' and r['item'] == 'net_profit' and r['quality'] == 'ok' for r in rows):
+            errors.append(symbol + ': no usable net profit')
+        if any(not period_matches_label(r['period_end'], r['period_label']) for r in rows):
+            errors.append(symbol + ': period end outside its labelled month')
         for row in rows:
             digest = row['digest']
             digests.add(digest)
@@ -202,6 +215,6 @@ def validate_pilot(symbols: list[str], *, snapshot_id: str, mode: str, root: Pat
               'snapshot_id': snapshot_id, 'symbols': symbols, 'digests': sorted(digests),
               'cells_checked': cells_checked, 'errors': sorted(set(errors))}
     write_state('pilot_report', report, root=root)
-    if report['passed']:
-        write_state('pilot_validated', report, root=root)
+    # A failed re-run withdraws an earlier pass, so unattended downloads stop until it passes again.
+    write_state('pilot_validated', report if report['passed'] else None, root=root)
     return report

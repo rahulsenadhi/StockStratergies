@@ -118,6 +118,17 @@ def pilot_valid(root):
     return marker.get('parser') == PARSER_VERSION and marker.get('policy') == POLICY_VERSION and marker.get('passed') is True
 
 
+FAILURES_BEFORE_PAUSE = 10
+
+
+class RepeatedFailures(ProviderBlocked):
+    """Many companies failing in a row usually means a block in disguise (login pages, 5xx)."""
+
+    def __init__(self, count: int):
+        super().__init__('repeated failures')
+        self.args = (f'{count} companies failed in a row; paused for 24 hours in case the site is blocking us',)
+
+
 def run_download(config: DownloadConfig, *, session, clock, sleep) -> RunSummary:
     summary = RunSummary(started_at=clock.now().isoformat(), remaining=len(config.targets))
     try:
@@ -174,6 +185,7 @@ def _run_locked(config, session, clock, sleep, summary):
                               last_request=read_state('last_request_at', None, root=root),
                               on_request=lambda at: write_state('last_request_at', at, root=root))
         client.check_robots()
+        in_a_row = 0
         for t in eligible[:config.limit] if config.limit else eligible:
             client._budget()
             previous = states.get(t.symbol, {})
@@ -206,15 +218,19 @@ def _run_locked(config, session, clock, sleep, summary):
                                     'bases': sorted({p.basis for p in pages}), 'isin': t.isin,
                                     'isin_source': 'saved universe; not independently verified on page',
                                     'source_digests': [p.digest for p in pages], 'error': None}
+                in_a_row = 0
             except (ProviderBlocked, BudgetExpired):
                 raise
             except Exception as exc:
+                in_a_row += not isinstance(exc, MissingPage)  # an absent page says nothing about blocking
                 summary.failed[t.symbol] = str(exc)[:400]
                 states[t.symbol] = {**previous, 'last_attempt': clock.now().isoformat(), 'error': str(exc)[:400],
                                     'retry_after': (clock.now() + timedelta(days=1)).isoformat()}
             write_state('companies', states, root=root)
             write_state('run_summary', asdict(summary), root=root)
             print(f"Company reports: {summary.fetched} saved, {summary.unchanged} unchanged, {len(summary.failed)} failed, {summary.remaining} left", flush=True)
+            if in_a_row >= FAILURES_BEFORE_PAUSE:
+                raise RepeatedFailures(in_a_row)
     except ProviderBlocked as exc:
         write_state('blocked_until', (clock.now() + timedelta(seconds=exc.retry_after)).isoformat(), root=root)
         summary.stopped_reason = str(exc)

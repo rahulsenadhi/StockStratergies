@@ -129,3 +129,13 @@ def test_gap_to_previous_column_establishes_duration():
     p = parsed(headers=['Mar 2022', 'Mar 2023', 'Mar 2024'])
     assert [r['duration_evidence'] for r in p.rows] == ['inferred_cadence', 'consecutive_columns', 'consecutive_columns']
     assert {r['duration_months'] for r in p.rows} == {12}
+
+
+def test_unconfirmed_quarter_uses_the_cautious_date():
+    quarters = ('<section id="quarters"><p class="sub">Consolidated Figures in Rs. Crores</p>'
+                '<table class="data-table"><thead><tr><th></th><th>Jun 2024</th><th>Sep 2024</th></tr></thead>'
+                '<tbody><tr><td>Sales +</td><td>1</td><td>2</td></tr></tbody></table></section>')
+    rows = [r for r in parsed(extra=quarters).rows if r['table'] == 'quarters']
+    assert [(r['duration_evidence'], r['available_from']) for r in rows] == [
+        ('inferred_cadence', '2024-10-31'),     # first column: length unconfirmed, + 123 days
+        ('consecutive_columns', '2024-11-29')]  # confirmed quarter, + 60 days

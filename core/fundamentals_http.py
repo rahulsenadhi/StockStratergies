@@ -1,6 +1,7 @@
 """One worker, bounded requests and polite public-company access."""
 from __future__ import annotations
 
+import math
 import os
 import time
 from datetime import datetime, timezone
@@ -20,9 +21,14 @@ class Clock:
 
 
 class ProviderBlocked(RuntimeError):
+    MIN_SECONDS, MAX_SECONDS = 86400, 7 * 86400
+
     def __init__(self, status, retry_after=86400):
         super().__init__(f'Provider blocked requests (HTTP {status})')
-        self.retry_after = max(86400, retry_after)
+        if math.isnan(retry_after):
+            retry_after = self.MIN_SECONDS
+        # At least a day; at most a week, so a huge or infinite Retry-After still saves a cooldown.
+        self.retry_after = min(self.MAX_SECONDS, max(self.MIN_SECONDS, retry_after))
 
 
 class MissingPage(RuntimeError):

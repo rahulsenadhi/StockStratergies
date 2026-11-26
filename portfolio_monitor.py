@@ -229,7 +229,7 @@ def run(pdir: Path, ledger_path: Path, out: Path, now: datetime, loader, nifty,
     allpos = positions(ledger)
     open_pos = {s: p for s, p in allpos.items() if p.open_qty > 0}
     universe = universe_index()
-    if refresh_prices and open_pos:  # before reading Nifty's date, so holdings behind it refresh too
+    if refresh_prices and open_pos and refresher is not None:  # before reading Nifty's date, so holdings behind it refresh too
         for problem in refresh_nifty(now):
             print(f"portfolio_monitor: {problem}", file=sys.stderr)
     nifty = nifty(now) if callable(nifty) else nifty

@@ -67,3 +67,20 @@ def test_consecutive_column_duration_counts_as_established():
     for r in rows:
         r['duration_evidence'] = 'consecutive_columns'
     assert result(rows).status == 'ready'
+
+
+def test_failed_pilot_clears_an_earlier_pass(tmp_path):
+    from core.fundamentals_writer import create_snapshot, write_state
+    from core.fundamentals_store import read_state
+    write_state('pilot_validated', {'passed': True}, root=tmp_path)
+    sid = create_snapshot(tmp_path, mode='estimated', generation_id=GENERATION)
+    assert not validate_pilot(['TEST.NS'], snapshot_id=sid, mode='estimated', root=tmp_path)['passed']
+    assert read_state('pilot_validated', None, root=tmp_path) is None
+
+
+def test_period_end_must_sit_in_the_labelled_month():
+    from core.fundamentals_quality import period_matches_label
+    assert period_matches_label('2024-03-31', 'Mar 2024')
+    assert period_matches_label('2026-11-05', 'Nov 2026')
+    assert period_matches_label('2025-03-31', 'Mar 2025 10m (S)')
+    assert not period_matches_label('2024-06-30', 'Mar 2024')
