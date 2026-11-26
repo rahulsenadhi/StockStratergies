@@ -1,7 +1,7 @@
 """Fill late NSE price files from NSE's official daily price files (bhavcopy).
 
   .venv/Scripts/python.exe nse_bhavcopy_fill.py             # fill files behind the last trading day
-  .venv/Scripts/python.exe nse_bhavcopy_fill.py --repair    # fix old unadjusted splits and bonuses
+  .venv/Scripts/python.exe nse_bhavcopy_fill.py --repair    # list old split/bonus errors (add --apply to fix)
 
 Runs after the Yahoo download. Only appends missing days (and adjusts history when NSE confirms
 a split or bonus); never changes a day already saved. Always exits 0: a failure is reported and
@@ -114,7 +114,8 @@ def _confirmed_ratio(df: pd.DataFrame, i: int, frame: pd.DataFrame | None, symbo
     return ratio if adjusted_move < raw_move / 2 else None
 
 
-def repair(folder: Path, files, jump: float = REPAIR_JUMP) -> dict:
+def repair(folder: Path, files, jump: float = REPAIR_JUMP, apply: bool = False) -> dict:
+    """Find split/bonus errors NSE confirms; rewrite files only with apply=True (review the list first)."""
     out = {'fixed': {}, 'unconfirmed': []}
     for name, path in _nse_files(folder, None):
         df = pd.read_csv(path)
@@ -136,7 +137,7 @@ def repair(folder: Path, files, jump: float = REPAIR_JUMP) -> dict:
             df = rescale_before(df, day, ratio)
             out['fixed'].setdefault(name, []).append([day.isoformat(), round(ratio, 6)])
             changed = True
-        if changed:
+        if changed and apply:
             buf = io.StringIO()
             df.to_csv(buf, index=False)
             _atomic_write_bytes(path, buf.getvalue().encode('utf-8'))
@@ -145,14 +146,15 @@ def repair(folder: Path, files, jump: float = REPAIR_JUMP) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('--repair', action='store_true', help='fix old unadjusted splits and bonuses')
+    ap.add_argument('--repair', action='store_true', help='list old split/bonus errors NSE confirms')
+    ap.add_argument('--apply', action='store_true', help='with --repair: rewrite the listed files')
     ap.add_argument('--symbols', nargs='+', help='only these files, e.g. MAHLOG.NS')
     args = ap.parse_args(argv)
     files = DayFiles(CACHE, http_fetch)
     try:
         if args.repair:
-            r = repair(PRICES, files)
-            print(f"nse_bhavcopy_fill: repaired {len(r['fixed'])} stocks; {len(r['unconfirmed'])} big moves left "
+            r = repair(PRICES, files, apply=args.apply)
+            print(f"nse_bhavcopy_fill: {'repaired' if args.apply else 'would repair (use --apply)'} {len(r['fixed'])} stocks; {len(r['unconfirmed'])} big moves left "
                   f"as they are (NSE shows no split): {r['fixed']}")
         else:
             r = fill_behind(PRICES, incremental.last_complete_day(), files, symbols=args.symbols)

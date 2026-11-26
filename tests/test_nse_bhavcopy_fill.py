@@ -61,8 +61,17 @@ def test_repair_confirms_split_and_leaves_crash(tmp_path):
     write_prices(tmp_path / 'FFF.NS.csv', [('2026-11-19', 100, 100, 100, 100, 10), ('2026-11-20', 50, 50, 50, 50, 20)])
     crash_before = (tmp_path / 'FFF.NS.csv').read_bytes()
     files = FakeFiles({date(2026, 11, 20): frame('2026-11-20', [('EEE', 'EQ', 50, 50), ('FFF', 'EQ', 50, 100)])})
-    out = nbf.repair(tmp_path, files)
+    out = nbf.repair(tmp_path, files, apply=True)
     assert out['fixed'] == {'EEE.NS': [['2026-11-20', 0.5]]}
     assert out['unconfirmed'] == [['FFF.NS', '2026-11-20']]
     assert list(saved(tmp_path / 'EEE.NS.csv')['Close']) == [50, 50]
     assert (tmp_path / 'FFF.NS.csv').read_bytes() == crash_before
+
+
+def test_repair_reports_without_writing_unless_applied(tmp_path):
+    write_prices(tmp_path / 'EEE.NS.csv', [('2026-11-19', 100, 100, 100, 100, 10), ('2026-11-20', 50, 50, 50, 50, 20)])
+    before = (tmp_path / 'EEE.NS.csv').read_bytes()
+    files = FakeFiles({date(2026, 11, 20): frame('2026-11-20', [('EEE', 'EQ', 50, 50)])})
+    out = nbf.repair(tmp_path, files, apply=False)
+    assert out['fixed'] == {'EEE.NS': [['2026-11-20', 0.5]]}
+    assert (tmp_path / 'EEE.NS.csv').read_bytes() == before
