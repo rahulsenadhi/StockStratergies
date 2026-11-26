@@ -117,7 +117,8 @@ def save_company(root: Path, symbol: str, pages: list[ParsedCompanyPage], fetche
         for page in pages:
             archive(root, page)
             for row in page.rows:
-                identity = canonical([row['table'], row['item'], row['period_end'], page.basis, row['period_kind']])
+                row_basis = row.get('basis', page.basis)
+                identity = canonical([row['table'], row['item'], row['period_end'], row_basis, row['period_kind']])
                 payload = canonical(row)
                 old = con.execute('SELECT * FROM observations WHERE issuer=? AND generation=? AND identity=? ORDER BY id DESC LIMIT 1',
                                   (issuer, generation, identity)).fetchone()
@@ -130,7 +131,7 @@ def save_company(root: Path, symbol: str, pages: list[ParsedCompanyPage], fetche
                 first = old['first_seen'] if old else page.fetched_at.isoformat()
                 con.execute('INSERT INTO observations (issuer,symbol,generation,identity,basis,payload,collected_at,extracted_at,first_seen,observed_from,estimated_from,digest,source_url) '
                             'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
-                            (issuer, symbol, generation, identity, page.basis, payload, page.fetched_at.isoformat(),
+                            (issuer, symbol, generation, identity, row_basis, payload, page.fetched_at.isoformat(),
                              fetched_at.isoformat(), first, observed, estimated, page.digest, page.source_url))
                 if old:
                     result.revised += 1

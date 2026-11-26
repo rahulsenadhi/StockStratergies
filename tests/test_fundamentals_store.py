@@ -6,13 +6,14 @@ import pytest
 from core.fundamentals_writer import save_company, create_snapshot
 from core.fundamentals_store import as_of, load, coverage
 from tests.test_screener_history import parsed
+from core.screener_history import PARSER_VERSION, POLICY_VERSION
 
 
 def when(day):
     return datetime(2026, 11, day, tzinfo=timezone.utc)
 
 
-def snap(root, mode='estimated', generation='1:1'):
+def snap(root, mode='estimated', generation=PARSER_VERSION + ':' + POLICY_VERSION):
     return create_snapshot(root, mode=mode, generation_id=generation)
 
 
@@ -61,9 +62,9 @@ def test_reparse_generation_preserves_collection_and_extraction(tmp_path):
     page = parsed()
     save_company(tmp_path, 'TEST.NS', [page], when(22))
     old = snap(tmp_path)
-    corrected = replace(parsed('80'), fetched_at=page.fetched_at, parser_version='2')
+    corrected = replace(parsed('80'), fetched_at=page.fetched_at, parser_version='next')
     save_company(tmp_path, 'TEST.NS', [corrected], when(25))
-    new_observed = snap(tmp_path, 'observed', '2:1')
+    new_observed = snap(tmp_path, 'observed', 'next:1')
     assert values(tmp_path, new_observed, '2026-11-25', 'observed').empty
     assert set(values(tmp_path, new_observed, '2026-11-26', 'observed')['value']) == {80}
     assert set(values(tmp_path, old, '2026-11-26')['value']) == {100}

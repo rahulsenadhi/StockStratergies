@@ -10,7 +10,7 @@ from urllib.parse import unquote
 
 from lxml import html as lhtml
 
-PARSER_VERSION = '1'
+PARSER_VERSION = '2'
 POLICY_VERSION = '1'
 TABLES = {'quarters': 'quarters', 'profit-loss': 'profit_loss', 'balance-sheet': 'balance_sheet',
           'cash-flow': 'cash_flow', 'ratios': 'ratios', 'shareholding': 'shareholding'}
@@ -100,7 +100,7 @@ def _period(header) -> tuple[str, str] | None:
     label = text(header)
     if label == 'TTM':
         return None
-    match = re.fullmatch(r'([A-Za-z]{3}) (\d{4})', label)
+    match = re.fullmatch(r'([A-Za-z]{3}) (\d{4})(?: \([SC]\))?(?: \d{1,2}m)?', label)
     if not match:
         raise ParseError(f'Unknown period header: {label}')
     try:
@@ -203,7 +203,8 @@ def parse_company_page(html: str, symbol: str, source_url: str, fetched_at: date
                         months = (cur.year - prev.year) * 12 + cur.month - prev.month
                         if months != duration:
                             kind, duration, evidence = 'unknown', None, 'unknown'
-                    explicit = headers[i + 1].get('data-duration-months')
+                    duration_label = re.search(r'\b(\d{1,2})m\b', source_label)
+                    explicit = headers[i + 1].get('data-duration-months') or (duration_label[1] if duration_label else None)
                     if explicit:
                         duration, evidence = int(explicit), 'explicit_source'
                         kind = {3: 'quarterly', 6: 'half_year', 12: 'annual'}.get(duration, 'unknown')
@@ -212,7 +213,9 @@ def parse_company_page(html: str, symbol: str, source_url: str, fetched_at: date
                         filing = 'unknown' if name != 'shareholding' else filing
                     available = estimated_available_from(table_name, date.fromisoformat(end),
                                                          filing_class=filing, evidence='explicit_source')
-                    rows.append(dict(table=table_name, item=item, label=label, value=number(values[i]),
+                    row_basis = ('standalone' if '(S)' in source_label else 'consolidated' if '(C)' in source_label
+                                 else next(iter(bases)) if bases else 'standalone')
+                    rows.append(dict(table=table_name, item=item, label=label, value=number(values[i]), basis=row_basis,
                                      unit=unit, period_end=end, period_label=source_label, period_kind=kind,
                                      duration_months=duration, duration_evidence=evidence,
                                      available_from=available.isoformat(), quality='ok' if unit != 'unknown' else 'unsupported_unit'))
@@ -233,5 +236,5 @@ def parse_company_page(html: str, symbol: str, source_url: str, fetched_at: date
              'company_name': text(doc.xpath('//h1')[0]) if doc.xpath('//h1') else '',
              'facts_are_current': True}
     return ParsedCompanyPage(symbol, next(iter(bases)), ids, rows, coverage, facts,
-                             len({r['period_end'] for r in rows if r['table'] == 'profit_loss' and r['period_kind'] == 'annual'}),
+                             len({r['period_end'] for r in rows if r['table'] == 'profit_loss' and r['period_kind'] == 'annual' and r['basis'] == next(iter(bases))}),
                              source_url, fetched_at, html, hashlib.sha256(html.encode()).hexdigest())

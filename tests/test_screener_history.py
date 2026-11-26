@@ -103,3 +103,14 @@ def test_real_fixture():
     assert sales['value'] == 374372
     assert p.coverage['shareholding_yearly'] == 'present'
     assert p.coverage['shareholding_quarterly'] == 'present'
+
+
+def test_standalone_column_and_short_reporting_duration():
+    p = parsed(headers=['Mar 2023 (S)', 'Mar 2024 10m'])
+    assert p.rows[0]['basis'] == 'standalone'
+    assert p.rows[1]['basis'] == 'consolidated'
+    assert p.rows[1]['duration_months'] == 10
+    assert p.rows[1]['duration_evidence'] == 'explicit_source'
+    assert p.rows[1]['period_kind'] == 'unknown'
+    assert p.annual_period_count == 0
+
