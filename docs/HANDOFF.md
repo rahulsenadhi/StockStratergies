@@ -1,5 +1,22 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-11-26 afternoon (Claude Code) - final review fixed; full download still running
+
+- User: "continue". Fresh whole-change review (python-reviewer subagent): 0 Critical, 4 Important, 6 Minor.
+  b3a8f62 fixes all Important + 3 Minor: 10-in-a-row failure pause with 24 h cooldown; Retry-After clamped
+  1-7 days; estimated dates use each row's real duration evidence (parser v4); pilot gate checks period
+  labels + net profit and a failed re-run clears the marker; no false revisions when the oldest column rolls
+  off; launcher cannot exit non-zero; no Nifty refresh with an injected loader. Not fixed (noted): launcher
+  lock-probe race, 503 Retry-After, trusted local pickle.
+- docs/fundamentals-history.md written (commands, politeness, storage, versions, limits).
+- Checks: .venv pytest 657 passed; full vitest 434 + known glossary failure; verify_protected shows only the
+  known drift (core/store.py, step1/step3, precompute_exit_recommendations.py, KPIs) - user must re-baseline.
+- Full download (PID 33160) actually started about 12:25 IST (not 11:55). It runs parser v3 code; ~13.6
+  companies/min, ends ~16:05 IST. 26 of 218 failed, all "Missing accounting basis in quarters" (banks,
+  insurers, BSE-only names): parser rule to check against one such page after the run.
+- Pilot marker now mismatches parser v4, so automatic batches defer until: `--reparse` (offline) then
+  `scripts/check_fundamentals_history.py --mode estimated --pilot`. Then the full-data snapshot report.
+
 ## Update 2026-11-26 later (Claude Code) - fundamentals Task 4 done; full download running
 
 - User: "ok" to the pilot findings. Applied the recommendation: fc27cad parser v3 marks a column whose gap

@@ -54,7 +54,7 @@ Run with the project Python (`.venv/Scripts/python.exe`); the system Python has 
 
 ## Versions, reparse and snapshots
 
-- Each saved value belongs to an extraction generation `parser:policy` (now `3:1`).
+- Each saved value belongs to an extraction generation `parser:policy` (now `4:1`).
 - A parser fix bumps `PARSER_VERSION` in `core/screener_history.py`. Then run `--reparse`:
   saved pages are re-read into the new generation, collection times are kept, older
   generations and snapshots are untouched. Re-validate the pilot afterwards: automatic
