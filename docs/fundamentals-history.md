@@ -87,3 +87,17 @@ Run with the project Python (`.venv/Scripts/python.exe`); the system Python has 
 About 10% of pages in the first full run (several banks among them) fail with
 `Missing accounting basis in quarters`. They are retried after a day; the parser rule needs
 checking against one of those pages once the full download has finished.
+
+## Factor research (did a check help?)
+
+`research_factors.py` replays every signal Momentum Edge, Monthly rotation and IPO Edge
+produced in the past (not only the trades there was cash for), tags each with the checks in
+`core/factor_checks.py` using only reports known on that date, and judges each check with
+fixed rules: a year votes when it has at least 10 passing and 10 failing finished signals;
+**Helped** = helped in 70%+ of at least 4 voting years and in both halves of the history.
+
+Run it by hand after a new company-history snapshot (it reads the newest one, or pass
+`--snapshot-id`): `.venv/Scripts/python.exe research_factors.py`. It writes
+`factor_research.json` (git-ignored) and prints one line per strategy and check. It is not
+part of price updates. Parity tests that compare the replays with the real trades run with
+`RUN_SLOW=1 .venv/Scripts/python.exe -m pytest -m slow`.
