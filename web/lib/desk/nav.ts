@@ -36,7 +36,7 @@ export const NAV: NavGroup[] = [
       { label: "Monthly stock rotation", icon: "RefreshCw", href: "/monthly" },
       { label: "Newly listed stocks (IPO)", icon: "Rocket", href: null },
       { label: "Price strength (Momentum)", icon: "TrendingUp", href: "/momentum" },
-      { label: "After earnings (PEAD)", icon: "CalendarDays", href: null },
+      { label: "After earnings (PEAD)", icon: "CalendarDays", href: "/screener" },
       { label: "Stocks to review", icon: "ListChecks", href: null },
     ],
   },

@@ -20,10 +20,18 @@ describe("desk nav", () => {
   });
 
   test("candidate and strategy rows map to their strategy page, falling back to Streamlit", () => {
-    for (const key of ["IPO", "PEAD", "ipo_edge", "pead"]) {
+    for (const key of ["IPO", "ipo_edge"]) {
       expect(strategyPageHref(key, "BAJFINANCE")).toEqual({ href: STREAMLIT_URL, external: true });
     }
     expect(strategyPageHref("unknown_custom_id")).toEqual({ href: STREAMLIT_URL, external: true });
+  });
+
+  test("PEAD opens the built PEAD screener, not the Streamlit app", () => {
+    const pead = NAV[2].items.find((i) => i.label === "After earnings (PEAD)")!;
+    expect(navHref(pead)).toEqual({ href: "/screener", external: false });
+    for (const key of ["PEAD", "pead"]) {
+      expect(strategyPageHref(key, "BAJFINANCE")).toEqual({ href: "/screener?ticker=BAJFINANCE", external: false });
+    }
   });
 
   test("Monthly is built: candidate rows open /monthly with the ticker selected", () => {
