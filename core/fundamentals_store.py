@@ -64,12 +64,15 @@ class HistorySnapshot:
     snapshot_id: str
 
 
-def as_of(symbol: str, on_date: date, *, mode: str, snapshot_id: str,
-          basis: str | None = None, root: Path = DEFAULT_ROOT) -> HistorySnapshot:
+def _check_args(mode: str, basis: str | None) -> None:
     if mode not in ('observed', 'estimated'):
         raise ValueError('Explicit observed or estimated mode is required')
     if basis not in (None, 'consolidated', 'standalone'):
         raise ValueError('Unknown accounting basis')
+
+
+def _load(symbol: str, mode: str, snapshot_id: str, root: Path) -> tuple[list[dict], str | None]:
+    """All of the issuer's observations frozen in the snapshot, decoded, in saved order."""
     with reader(root) as con:
         meta = con.execute('SELECT manifest FROM snapshots WHERE id=?', (snapshot_id,)).fetchone() if con else None
         if meta is None:
@@ -80,9 +83,13 @@ def as_of(symbol: str, on_date: date, *, mode: str, snapshot_id: str,
         issuer = manifest['aliases'].get(symbol)
         records = con.execute('SELECT o.* FROM observations o JOIN snapshot_rows s ON s.observation=o.id '
                               'WHERE s.snapshot=? AND o.issuer=? ORDER BY o.id', (snapshot_id, issuer)).fetchall()
+    return [decode(r) for r in records], issuer
+
+
+def _select(records: list[dict], on_date: date, mode: str, basis: str | None) -> list[dict]:
+    """Latest usable observation per identity on that date; consolidated preferred per table/period."""
     latest = {}
-    for record in records:
-        row = decode(record)
+    for row in records:
         if row[mode + '_from'] <= on_date.isoformat() and (basis is None or row['basis'] == basis):
             latest[row['identity']] = row
     chosen = list(latest.values())
@@ -93,10 +100,30 @@ def as_of(symbol: str, on_date: date, *, mode: str, snapshot_id: str,
             preferred[key] = row['basis']
     chosen = [r for r in chosen if r['basis'] == preferred[(r['table'], r['period_end'])]]
     chosen.sort(key=lambda r: (r['table'], r['period_end'], r['item']))
+    return chosen
+
+
+def _snapshot(chosen: list[dict], issuer: str | None, mode: str, snapshot_id: str) -> HistorySnapshot:
+    preferred = {(r['table'], r['period_end']): r['basis'] for r in chosen}
     periods = [{k: r[k] for k in ('table', 'period_end', 'basis', 'period_kind', 'duration_months', 'duration_evidence')}
                for r in chosen]
     return HistorySnapshot(pd.DataFrame(chosen), {f'{t}:{p}': b for (t, p), b in preferred.items()}, periods,
                            list(LIMITATIONS), {'observations': len(chosen), 'missing_symbol': issuer is None}, mode, snapshot_id)
+
+
+def as_of(symbol: str, on_date: date, *, mode: str, snapshot_id: str,
+          basis: str | None = None, root: Path = DEFAULT_ROOT) -> HistorySnapshot:
+    _check_args(mode, basis)
+    records, issuer = _load(symbol, mode, snapshot_id, root)
+    return _snapshot(_select(records, on_date, mode, basis), issuer, mode, snapshot_id)
+
+
+def as_of_many(symbol: str, dates: list[date], *, mode: str, snapshot_id: str,
+               root: Path = DEFAULT_ROOT) -> dict[date, HistorySnapshot]:
+    """as_of for many dates of one company, reading its observations once."""
+    _check_args(mode, None)
+    records, issuer = _load(symbol, mode, snapshot_id, root)
+    return {d: _snapshot(_select(records, d, mode, None), issuer, mode, snapshot_id) for d in dates}
 
 
 def coverage(*, root: Path = DEFAULT_ROOT) -> pd.DataFrame:

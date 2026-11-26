@@ -1,5 +1,5 @@
 from dataclasses import replace
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
@@ -119,3 +119,26 @@ def test_standalone_page_owns_standalone_rows(tmp_path):
     stand = parse_company_page(page_html(basis=''), 'TEST.NS', 'https://www.screener.in/company/TEST/', NOW)
     result = save_company(tmp_path, 'TEST.NS', [cons, stand], when(22))
     assert (result.inserted, result.revised) == (2, 0)
+
+
+def test_as_of_many_matches_as_of(tmp_path):
+    from core.fundamentals_store import as_of_many
+    save_company(tmp_path, 'TEST.NS', [parsed()], when(22))
+    save_company(tmp_path, 'TEST.NS', [parsed('120')], when(23))
+    sid = snap(tmp_path)
+    days = [date(2024, 8, 1), date(2026, 11, 23), date(2026, 11, 25)]
+    many = as_of_many('TEST.NS', days, mode='estimated', snapshot_id=sid, root=tmp_path)
+    for day in days:
+        assert many[day].rows.equals(as_of('TEST.NS', day, mode='estimated', snapshot_id=sid, root=tmp_path).rows)
+
+
+def test_report_counts_on_its_availability_day(tmp_path):
+    from core.fundamentals_store import as_of_many
+    save_company(tmp_path, 'TEST.NS', [parsed()], when(22))
+    sid = snap(tmp_path)
+    first = min(as_of('TEST.NS', date(2030, 1, 1), mode='estimated', snapshot_id=sid, root=tmp_path).rows['estimated_from'])
+    day = date.fromisoformat(first)
+    before = day - timedelta(days=1)
+    many = as_of_many('TEST.NS', [day, before], mode='estimated', snapshot_id=sid, root=tmp_path)
+    assert first in set(many[day].rows['estimated_from'])
+    assert many[before].rows.empty
