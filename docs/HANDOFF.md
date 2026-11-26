@@ -1,5 +1,26 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-11-26 latest+2 (Claude Code) - PEAD visible and refreshing again; filler rows removed
+
+- User: "ok continue also not able to see pead".
+- 1737216: sidebar "After earnings (PEAD)" linked to Streamlit (:8500, not running). Now opens /screener.
+- c366a7a: daily PEAD refresh wrote nothing since May 2026 (NSE results feed stale since Integrated Filing;
+  yfinance quarterly_earnings returns None; e2e test stubbed both). pead_downloader.py now reads result dates +
+  Reported EPS from cached yfinance earnings_dates (daily refresh), catches up from 14 days before newest saved
+  result, skips saved events, ranks SUE deciles and P/B sector medians with saved events using only events
+  reported on/before each result day (365-day median window). live_signals.csv = qualifying events, last 90 days.
+  yf_cache no longer caches failed fetches; atomic writes. Review (cavecrew) findings fixed with tests.
+  Real run: 109 new events (Jun-13 Nov), events.parquet 630, pead_screener.json regenerated (latest 13 Nov).
+  Only 1 qualified (ONGC 4 Aug, outside 90 days) so live_signals.csv is empty. Backup of old events.parquet in
+  session scratchpad only.
+- Known, not changed: live deciles use a backward-only 7-day cohort; with few results in that week the top
+  event gets decile k<10 (assign_deciles labels 1..k), e.g. GRASIM 13 Nov top of its week but decile 5.
+- 9b7e5da: leading zero-volume filler blocks (>=20 identical rows at file start, repeated) removed: 17 stocks
+  (AHLUCONT, POCL, KRITI, KOVAI, GOODYEAR, ...; EXPLEOSOL had two blocks). Cleanup now one pass per file, NSE
+  days parsed once, routine updates check last 45 days only (--history for all). Fill step ~2 min total.
+- Checks: pytest 753 passed, 3 skipped; vitest 441 + known glossary failure; tsc/eslint clean on nav change.
+- Push still the user's: `! git push origin redesign/nextjs-desk`.
+
 ## Update 2026-11-26 latest+1 (Claude Code) - SILVERTUC fixed; spike rule checks NSE
 
 - User: "continue". da8e15f: nse_bhavcopy_fill.py now (after every NSE fill) drops one-day 40%+ rows that spring
