@@ -319,3 +319,54 @@ def test_plan_settings_writer_validates_and_keeps_other_keys(env, capsys, monkey
     assert saved["bands"] == {"hard_stop_pct": 12.0}
     assert saved["plan"]["total_money"] == 1000000 and saved["plan"]["shares"]["momentum_edge"] == 30
     assert saved["plan"]["risk_per_trade_pct"] == 1.0
+
+
+def test_refresh_nifty_fetches_completed_bars_into_nse_bse(tmp_path, monkeypatch):
+    from core import incremental
+    monkeypatch.setattr(pm, "ROOT", tmp_path)
+    calls = []
+    monkeypatch.setattr(incremental, "refresh_tickers",
+                        lambda syms, folder, today, fn, **k: calls.append((syms, folder, today)) or
+                        {s: "gap_appended(1)" for s in syms})
+    assert pm.refresh_nifty(NOW) == []
+    assert calls == [(["^NSEI"], tmp_path / "data" / "nse_bse", date(2026, 11, 9))]
+
+
+def test_refresh_nifty_never_raises_and_reports_failures(tmp_path, monkeypatch):
+    from core import incremental
+    monkeypatch.setattr(pm, "ROOT", tmp_path)
+    monkeypatch.setattr(incremental, "refresh_tickers",
+                        lambda syms, *a, **k: {s: "failed(empty)" for s in syms})
+    assert pm.refresh_nifty(NOW) == ["^NSEI: price refresh failed(empty)"]
+
+    def boom(*a, **k):
+        raise ConnectionError("offline")
+    monkeypatch.setattr(incremental, "refresh_tickers", boom)
+    assert pm.refresh_nifty(NOW) == ["Nifty price refresh failed: ConnectionError: offline"]
+
+
+def test_refresh_prices_refreshes_nifty_before_reading_its_date(env, monkeypatch):
+    d, out = env
+    add(d, buy("APLAPOLLO.NS", d="2026-10-01"))
+    order = []
+    monkeypatch.setattr(pm, "refresh_nifty", lambda now: order.append("refresh") or [])
+    pm.main(["--dir", str(d), "--out", str(out), "--refresh-prices"], now=NOW,
+            bars_loader=lambda s: None, nifty_last_date=lambda now: order.append("read") or NIFTY)
+    assert order == ["refresh", "read"]
+
+
+def test_refresh_prices_skips_network_without_holdings(env, monkeypatch):
+    d, out = env
+    monkeypatch.setattr(pm, "refresh_nifty", lambda now: pytest.fail("network used"))
+    rc = pm.main(["--dir", str(d), "--out", str(out), "--refresh-prices"], now=NOW,
+                 bars_loader=lambda s: None, nifty_last_date=NIFTY)
+    assert rc == 0
+
+
+def test_plain_check_does_not_refresh_nifty(env, monkeypatch):
+    d, out = env
+    add(d, buy("APLAPOLLO.NS", d="2026-10-01"))
+    monkeypatch.setattr(pm, "refresh_nifty", lambda now: pytest.fail("network used"))
+    rc = pm.main(["--dir", str(d), "--out", str(out)], now=NOW,
+                 bars_loader=lambda s: None, nifty_last_date=NIFTY)
+    assert rc == 0

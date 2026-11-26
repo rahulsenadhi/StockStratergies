@@ -2,7 +2,9 @@
 import { formatNumber, formatRupees, formatSigned, orDash, type Tone } from "@/lib/desk/format";
 
 type Num = number | null;
-export const SCHEDULER_NOTICE = "Checks run when data is updated or when you press Check now. Nothing runs while the app is closed.";
+export const UPDATE_PRICES_LABEL = "Update prices";
+export const SCHEDULER_NOTICE = `Checks run when data is updated or when you press ${UPDATE_PRICES_LABEL}. Nothing runs while the app is closed.`;
+export const UPDATE_PRICES_NOTE = "Update prices fetches the latest closing prices for your holdings (a day's close is ready after 3:45 pm IST), then re-checks the exit rules.";
 export const RECONSTRUCTED_LABEL = "Approximate reconstruction from saved prices — no alert existed at the time";
 export const UNKNOWN_DATE = "Buy date unknown";
 export interface Evaluation {
@@ -46,7 +48,7 @@ const nullable = (v: unknown) => str(v) || null;
 export function mapEvaluation(value: unknown): Evaluation {
   const v = record(value), l = record(v.levels), r = record(v.reconstructed_first_exit), rr = record(l.rule_result);
   return { symbol: str(v.symbol), action: str(v.action) || "DATA UNAVAILABLE", rule: nullable(v.rule),
-    explanation: str(v.explanation) || "No saved evaluation. Check holdings now.", last_close: num(v.last_close),
+    explanation: str(v.explanation) || "No saved evaluation. Press Update prices.", last_close: num(v.last_close),
     last_bar_date: nullable(v.last_bar_date), data_status: str(v.data_status) || "DATA UNAVAILABLE", evaluated_at: nullable(v.evaluated_at),
     levels: { hard_stop: num(l.hard_stop), ema220: num(l.ema220), ema_distance_pct: num(l.ema_distance_pct),
       highest_close_since_entry: num(l.highest_close_since_entry), ema_immature: l.ema_immature === true, bars: num(l.bars) },

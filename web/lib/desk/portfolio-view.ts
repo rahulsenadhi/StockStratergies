@@ -34,7 +34,7 @@ export async function loadPortfolioView(p: PortfolioPaths = portfolioPaths()): P
   ]);
   const value = snapshot.ok ? snapshot.value : {}, monitor = record(value.monitor);
   const errors: string[] = [];
-  if (!snapshot.ok) errors.push(snapshot.reason === "missing" ? "No saved holding check yet. Check holdings now to build it." : "Saved portfolio results could not be read. Check holdings now to rebuild them.");
+  if (!snapshot.ok) errors.push(snapshot.reason === "missing" ? "No saved holding check yet. Press Update prices to build it." : "Saved portfolio results could not be read. Press Update prices to rebuild them.");
   if (!ledger.ok) errors.push(ledger.error);
   if (history.error) errors.push(history.error);
   if (alertRead.error) errors.push(alertRead.error);

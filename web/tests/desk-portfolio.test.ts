@@ -168,7 +168,7 @@ describe("loadPortfolioView", () => {
     expect(v.ledgerReadable).toBe(true);
     expect(v.transactions).toEqual([]);
     expect(v.snapshotReady).toBe(false);
-    expect(v.errors).toContain("No saved holding check yet. Check holdings now to build it.");
+    expect(v.errors).toContain("No saved holding check yet. Press Update prices to build it.");
   });
 
   it("uses saved acknowledgements from alerts.json over the snapshot", async () => {

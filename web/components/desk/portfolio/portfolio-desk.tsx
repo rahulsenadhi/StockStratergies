@@ -33,7 +33,7 @@ export function PortfolioDesk({ data, add = "", signal = "" }: { data: Portfolio
         setError(errors.join(" ")); router.refresh(); return { ok: false, errors };
       }
       const monitor = record(payload.monitor);
-      setNotice(monitor.ok === false ? `Transaction saved. ${str(monitor.note) || "The holdings check did not complete."} Use Check holdings now before relying on displayed balances.` : url.endsWith("/check") ? "Holdings check completed using saved prices." : url.endsWith("/ack") ? "Alert acknowledged. No sale was recorded." : "Transaction saved and holdings checked.");
+      setNotice(monitor.ok === false ? `Transaction saved. ${str(monitor.note) || "The holdings check did not complete."} Press Update prices before relying on displayed balances.` : url.endsWith("/check") ? "Prices updated where a new close was available, and holdings checked." : url.endsWith("/ack") ? "Alert acknowledged. No sale was recorded." : "Transaction saved and holdings checked.");
       router.refresh(); return { ok: true, errors: [] };
     } catch {
       const message = "The response could not be confirmed. Refresh the page and check transaction history before retrying.";

@@ -43,7 +43,7 @@ export async function POST(request: Request) {
 
 /** Re-run the monitor unless a heavy job holds the shared lock; never fails the recorded write. */
 async function refreshMonitor(): Promise<{ ran: boolean; ok: boolean; note?: string }> {
-  if (!tryAcquire()) return { ran: false, ok: false, note: "another job is running; use Check now later" };
+  if (!tryAcquire()) return { ran: false, ok: false, note: "another job is running; press Update prices later" };
   try {
     const r = await runMonitor([]);
     if (r.code === 0) return { ran: true, ok: true };

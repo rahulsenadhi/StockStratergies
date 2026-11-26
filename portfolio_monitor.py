@@ -9,7 +9,8 @@ are evaluated even when they no longer pass the entry scanner.  Outputs:
 Exit code: 0 normally (per-holding problems are listed in monitor.errors), 1 when the
 ledger/settings/alerts file is corrupt, 2 for --validate-only/--append/--ack when the request is rejected.
   python portfolio_monitor.py [--dir D] [--ledger F] [--out F] [--validate-only CANDIDATE]
-                              [--append TX.json] [--ack ALERT_ID]
+                              [--append TX.json] [--ack ALERT_ID] [--refresh-prices]
+--refresh-prices first fetches Nifty's latest completed bar, so holdings behind it are refreshed too.
 --append and --ack are the only writers of ledger.json / acknowledgements (the web app calls them).
 """
 from __future__ import annotations
@@ -95,6 +96,21 @@ def refresh_behind(symbols, nifty, now: datetime) -> list[str]:
             return problems + [f"price refresh failed: {type(exc).__name__}: {exc}"]
         problems += [f"{s}: price refresh {st}" for s, st in status.items() if st.startswith("failed")]
     return problems
+
+
+def refresh_nifty(now: datetime) -> list[str]:
+    """Fetch Nifty's completed bars into data/nse_bse so refresh_behind sees today's session.
+
+    Without this, a check only catches holdings up with the saved Nifty file, which moves
+    only when a full Momentum update runs.  Returns problems (never raises).
+    """
+    from core import incremental
+    try:
+        status = incremental.refresh_tickers([NIFTY_FILE[:-4]], ROOT / "data" / "nse_bse",
+                                             completed_cutoff(now), incremental.yf_fetch, max_workers=1)
+    except Exception as exc:  # network trouble must not stop the check
+        return [f"Nifty price refresh failed: {type(exc).__name__}: {exc}"]
+    return [f"{s}: price refresh {st}" for s, st in status.items() if st.startswith("failed")]
 
 
 def nifty_session_date(now: datetime):
@@ -198,7 +214,7 @@ def _doc(now: datetime, ok: bool, errors: list[str], rows=(), closed=(), alerts=
 
 
 def run(pdir: Path, ledger_path: Path, out: Path, now: datetime, loader, nifty,
-        refresher=None) -> int:
+        refresher=None, refresh_prices: bool = False) -> int:
     loaded = {}
     for kind, loader_fn, path in (("settings", ensure_settings, pdir / "settings.json"),
                                   ("ledger", load_ledger, ledger_path),
@@ -213,6 +229,9 @@ def run(pdir: Path, ledger_path: Path, out: Path, now: datetime, loader, nifty,
     allpos = positions(ledger)
     open_pos = {s: p for s, p in allpos.items() if p.open_qty > 0}
     universe = universe_index()
+    if refresh_prices and open_pos:  # before reading Nifty's date, so holdings behind it refresh too
+        for problem in refresh_nifty(now):
+            print(f"portfolio_monitor: {problem}", file=sys.stderr)
     nifty = nifty(now) if callable(nifty) else nifty
     if nifty is None and open_pos:
         errors_pre = ["Market calendar unavailable: data/nse_bse/^NSEI.csv missing or unreadable"]
@@ -348,6 +367,8 @@ def main(argv: list[str] | None = None, *, now: datetime | None = None,
     ap.add_argument("--append", type=Path, metavar="TX_JSON", help="validate and append one transaction")
     ap.add_argument("--ack", metavar="ALERT_ID", help="acknowledge an alert (not a sale)")
     ap.add_argument("--plan-settings", type=Path, metavar="PLAN_JSON", help="validate and save Today's plan settings")
+    ap.add_argument("--refresh-prices", action="store_true",
+                    help="fetch Nifty's latest completed bar first, so holdings behind it are refreshed")
     args = ap.parse_args(argv)
     if args.plan_settings:
         return plan_settings_only(args.dir / "settings.json", args.plan_settings)
@@ -360,7 +381,8 @@ def main(argv: list[str] | None = None, *, now: datetime | None = None,
     return run(args.dir, args.ledger or args.dir / "ledger.json", args.out,
                now or datetime.now(IST), bars_loader or load_bars,
                nifty_last_date if nifty_last_date is not None else nifty_session_date,
-               refresher=refresh_behind if bars_loader is None else None)
+               refresher=refresh_behind if bars_loader is None else None,
+               refresh_prices=args.refresh_prices)
 
 
 if __name__ == "__main__":
