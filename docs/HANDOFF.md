@@ -1,5 +1,20 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-11-26 night (Claude Code) - NSE daily price files fill Yahoo gaps
+
+- User: broker is Zerodha; will set up Kite Connect for holdings sync themselves. Asked me to do NSE files.
+- Spec/plan 2026-11-26-nse-bhavcopy*. Commits 50ff458..7b1c666: core/bhavcopy.py (both NSE file formats, cache in
+  git-ignored data/nse_bhavcopy/), nse_bhavcopy_fill.py (fills data/nse_bse/*.NS.csv behind the last trading day,
+  <=30 days), wired after nse_bse_downloader in the Momentum update (web + Streamlit) and refresh_data.bat, and into
+  portfolio_monitor's holdings refresh (also when Yahoo fails).
+- Real run: 2,154 stocks filled (3,725 days); every holding now current to 26 Nov. Holdings check: EXIT for
+  ANDHRSUGAR, APLAPOLLO, BHARATGEAR, MAHLOG, PFOCUS; HOLD JAYBARMARU, TMCV, UNIONBANK.
+- Rules learned from real data: rescale history only for split/bonus-sized ratios (<0.8 or >1.25); 3 files rescaled
+  by 0.95-1.12 were restored. --repair found 37 "confirmed" old split errors but most ratios >1 (GOODYEAR x39) or on
+  Diwali sessions, so repair is now report-only (--apply to write); files restored from parquet; list saved in
+  data/nse_bhavcopy/repair-candidates-2026-11-26.txt for per-stock review (SILVERTUC x10 is the known one).
+- Checks: pytest 733 passed; desk-update parity 10/10; parquet synced (2,155 converted). Nothing pushed.
+
 ## Update 2026-11-26 evening (Claude Code) - projects 2 and 3 built
 
 - Factor research (project 2), plan docs/superpowers/plans/2026-11-26-factor-research.md, ledger
