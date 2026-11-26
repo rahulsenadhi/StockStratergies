@@ -95,13 +95,98 @@ def test_repair_needs_an_earlier_day_to_agree(tmp_path):
     assert ['HHH.NS', '2026-11-20'] in out['unconfirmed']
 
 
-def test_weekend_one_day_spikes_are_dropped(tmp_path):
+def test_one_day_spikes_dropped_only_when_nse_disagrees(tmp_path):
     spike = [('2019-10-25', 100, 100, 100, 100, 10), ('2019-10-27', 40, 40, 40, 40, 1), ('2019-10-29', 101, 101, 101, 101, 10)]
     stays = [('2019-10-25', 100, 100, 100, 100, 10), ('2019-10-27', 40, 40, 40, 40, 1), ('2019-10-29', 42, 42, 42, 42, 10)]
     weekday = [('2019-10-24', 100, 100, 100, 100, 10), ('2019-10-25', 40, 40, 40, 40, 1), ('2019-10-28', 101, 101, 101, 101, 10)]
-    for name, rows in (('AAA', spike), ('BBB', stays), ('CCC', weekday)):
+    # NBIFIN 2017-12: unadjusted row between adjusted ones; next day is 15% above the day before
+    nbifin = [('2017-12-04', 1263, 1263, 1263, 1263, 10), ('2017-12-05', 1275, 1275, 1275, 1275, 10),
+              ('2017-12-06', 2600, 2600, 2600, 2600, 10), ('2017-12-07', 1470, 1470, 1470, 1470, 10)]
+    real = [('2019-10-24', 100, 100, 100, 100, 10), ('2019-10-25', 40, 40, 40, 40, 1), ('2019-10-28', 101, 101, 101, 101, 10)]
+    unknown = real
+    # Penny stock: one 5-paise tick is 50% at 10 paise (BLUECHIP 2020)
+    penny = [('2020-03-31', 0.1, 0.1, 0.1, 0.1, 10), ('2020-04-01', 0.05, 0.05, 0.05, 0.05, 10), ('2020-04-02', 0.1, 0.1, 0.1, 0.1, 10)]
+    for name, rows in (('AAA', spike), ('BBB', stays), ('CCC', weekday), ('DDD', nbifin), ('EEE', penny),
+                       ('RRR', real), ('UUU', unknown)):
         write_prices(tmp_path / f'{name}.NS.csv', rows)
-    out = nbf.drop_weekend_spikes(tmp_path)
-    assert out == {'AAA.NS': ['2019-10-27']}
+    files = FakeFiles({   # no NSE file for Sunday 27 Oct 2019; UUU missing from the 25 Oct file
+        date(2019, 10, 25): frame('2019-10-25', [('CCC', 'EQ', 2500, 2490), ('RRR', 'EQ', 40, 100)]),
+        date(2017, 12, 6): frame('2017-12-06', [('DDD', 'EQ', 2602.65, 2553)]),
+        date(2020, 4, 1): frame('2020-04-01', [('EEE', 'EQ', 0.05, 0.1)])})
+    out = nbf.drop_spikes(tmp_path, files)
+    assert out == {'AAA.NS': ['2019-10-27'], 'CCC.NS': ['2019-10-25'], 'DDD.NS': ['2017-12-06']}
     assert list(saved(tmp_path / 'AAA.NS.csv')['Date']) == ['2019-10-25', '2019-10-29']
-    assert len(saved(tmp_path / 'BBB.NS.csv')) == 3 and len(saved(tmp_path / 'CCC.NS.csv')) == 3
+    for name in ('BBB', 'EEE', 'RRR', 'UUU'):
+        assert len(saved(tmp_path / f'{name}.NS.csv')) == 3
+
+
+def _flat(days, price):
+    return [(d, price, price, price, price, 10) for d in days]
+
+
+def _nse(day, close, prev):
+    return frame(day, [('SSS', 'EQ', close, prev)])
+
+
+def test_unit_errors_rescaled_newest_first(tmp_path):
+    # Like SILVERTUC: a year stored at 1/10, then a split shown from the wrong day (NSE: no move that day)
+    rows = (_flat(['2022-12-29', '2022-12-30'], 330) + _flat(['2023-01-02', '2023-01-03'], 35)
+            + _flat(['2024-01-01', '2024-01-02'], 350) + _flat(['2026-01-01', '2026-01-02'], 35))
+    write_prices(tmp_path / 'SSS.NS.csv', rows)
+    nse = {date(2022, 12, 29): _nse('2022-12-29', 330, 330), date(2022, 12, 30): _nse('2022-12-30', 330, 330),
+           date(2023, 1, 2): _nse('2023-01-02', 350, 330), date(2023, 1, 3): _nse('2023-01-03', 350, 350),
+           date(2024, 1, 1): _nse('2024-01-01', 350, 350), date(2024, 1, 2): _nse('2024-01-02', 350, 350),
+           date(2026, 1, 1): _nse('2026-01-01', 350, 350)}
+    out = nbf.fix_unit_errors(tmp_path, FakeFiles(nse), apply=True)
+    assert out['fixed'] == {'SSS.NS': [['2026-01-01', 0.1], ['2024-01-01', 10.0], ['2023-01-02', 0.1]]}
+    assert [round(c, 6) for c in saved(tmp_path / 'SSS.NS.csv')['Close']] == [33.0] * 2 + [35.0] * 6
+
+
+def test_unit_errors_skip_real_moves_and_other_ratios(tmp_path):
+    write_prices(tmp_path / 'SSS.NS.csv', _flat(['2024-01-01', '2024-01-02'], 100) + _flat(['2024-01-03'], 10))
+    write_prices(tmp_path / 'TTT.NS.csv', _flat(['2024-01-01', '2024-01-02'], 100) + _flat(['2024-01-03'], 39))
+    before = {n: (tmp_path / f'{n}.NS.csv').read_bytes() for n in ('SSS', 'TTT')}
+    files = FakeFiles({date(2024, 1, 3): frame('2024-01-03', [('SSS', 'EQ', 10, 100), ('TTT', 'EQ', 100, 100)]),
+                       date(2024, 1, 2): frame('2024-01-02', [('SSS', 'EQ', 100, 100), ('TTT', 'EQ', 100, 100)])})
+    out = nbf.fix_unit_errors(tmp_path, files, apply=True)
+    assert out['fixed'] == {}          # SSS: NSE itself fell 90% that day; TTT: x0.39 is not a unit factor
+    assert {n: (tmp_path / f'{n}.NS.csv').read_bytes() for n in ('SSS', 'TTT')} == before
+
+
+def test_unit_errors_report_only_without_apply(tmp_path):
+    write_prices(tmp_path / 'SSS.NS.csv', _flat(['2024-01-01', '2024-01-02'], 100) + _flat(['2024-01-03'], 10))
+    before = (tmp_path / 'SSS.NS.csv').read_bytes()
+    files = FakeFiles({date(2024, 1, 3): _nse('2024-01-03', 100, 100), date(2024, 1, 2): _nse('2024-01-02', 100, 100),
+                       date(2024, 1, 1): _nse('2024-01-01', 100, 100)})
+    out = nbf.fix_unit_errors(tmp_path, files, apply=False)
+    assert out['fixed'] == {'SSS.NS': [['2024-01-03', 0.1]]}
+    assert (tmp_path / 'SSS.NS.csv').read_bytes() == before
+
+
+def test_unit_errors_not_written_when_an_older_jump_cannot_be_checked(tmp_path):
+    rows = _flat(['2024-01-01', '2024-01-02'], 100) + _flat(['2024-01-03', '2024-01-04'], 10) + _flat(['2024-01-05'], 100)
+    write_prices(tmp_path / 'SSS.NS.csv', rows)
+    before = (tmp_path / 'SSS.NS.csv').read_bytes()
+    nse = {date(2024, 1, d): _nse(f'2024-01-0{d}', 100, 100) for d in (2, 3, 4, 5)}   # no NSE file for 1 Jan: older jump unchecked
+    out = nbf.fix_unit_errors(tmp_path, FakeFiles(nse), apply=True)
+    assert out['fixed'] == {} and out['unresolved'] == ['SSS.NS']
+    assert (tmp_path / 'SSS.NS.csv').read_bytes() == before
+
+
+def test_unit_errors_leave_a_real_split_yahoo_missed(tmp_path):
+    write_prices(tmp_path / 'SSS.NS.csv', _flat(['2024-01-01', '2024-01-02'], 330) + _flat(['2024-01-03'], 33))
+    before = (tmp_path / 'SSS.NS.csv').read_bytes()
+    nse = {date(2024, 1, 1): _nse('2024-01-01', 330, 330), date(2024, 1, 2): _nse('2024-01-02', 330, 330),
+           date(2024, 1, 3): _nse('2024-01-03', 33, 33)}   # NSE's previous close is already split-adjusted
+    out = nbf.fix_unit_errors(tmp_path, FakeFiles(nse), apply=True)
+    assert out['fixed'] == {}
+    assert (tmp_path / 'SSS.NS.csv').read_bytes() == before
+
+
+def test_unit_errors_unreadable_file_reported_and_others_fixed(tmp_path):
+    (tmp_path / 'BAD.NS.csv').write_text('not,a\nprice,file\n')
+    write_prices(tmp_path / 'SSS.NS.csv', _flat(['2024-01-01', '2024-01-02'], 100) + _flat(['2024-01-03'], 10))
+    files = FakeFiles({date(2024, 1, 3): _nse('2024-01-03', 100, 100), date(2024, 1, 2): _nse('2024-01-02', 100, 100),
+                       date(2024, 1, 1): _nse('2024-01-01', 100, 100)})
+    out = nbf.fix_unit_errors(tmp_path, files, apply=True)
+    assert out['fixed'] == {'SSS.NS': [['2024-01-03', 0.1]]} and list(out['errors']) == ['BAD.NS']

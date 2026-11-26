@@ -3,8 +3,11 @@
   .venv/Scripts/python.exe nse_bhavcopy_fill.py             # fill files behind the last trading day
   .venv/Scripts/python.exe nse_bhavcopy_fill.py --repair    # list old split/bonus errors (report only)
 
-Runs after the Yahoo download. Only appends missing days (and adjusts history when NSE confirms
-a split or bonus); never changes a day already saved. Always exits 0: a failure is reported and
+After each fill it also removes Yahoo's bogus one-day spike rows and puts stretches Yahoo stored in
+the wrong unit (x10, x100; NSE shows no move that day) back on today's scale.
+
+Runs after the Yahoo download. Appends missing days and adjusts history when NSE confirms a split or
+bonus. Saved days change only for the two NSE-checked Yahoo errors above. Always exits 0: a failure is reported and
 the Yahoo prices stay as they were. See docs/superpowers/specs/2026-11-26-nse-bhavcopy-design.md.
 """
 from __future__ import annotations
@@ -106,33 +109,138 @@ def fill_behind(folder: Path, last_day: date, files, max_gap_days: int = 30,
     return out
 
 
-SPIKE_MOVE = 0.4        # a weekend row this far from the day before ...
-SPIKE_RETURN = 0.15     # ... that is back within this much the next trading day is a bad Yahoo row
+SPIKE_MOVE = 0.4        # a row this far from the day before ...
+SPIKE_RETURN = 0.2      # ... that is back within NSE's widest daily price band (20%) the next row is a bad Yahoo row
+SPIKE_MIN_PRICE = 1.0   # below Rs 1 one 5-paise tick is a 5%+ move, so real one-day 40% swings happen
 
 
-def drop_weekend_spikes(folder: Path, symbols: list[str] | None = None) -> dict:
-    """Remove Yahoo's bogus weekend rows (Diwali special sessions): one-day spikes that revert.
+def _write(path: Path, df: pd.DataFrame) -> None:
+    buf = io.StringIO()
+    df.to_csv(buf, index=False)
+    _atomic_write_bytes(path, buf.getvalue().encode('utf-8'))
 
-    Real weekend sessions that do not spring back, and every weekday row, are kept.
-    Returns {symbol: [dropped dates]}.
+
+def _nse_says_no_move(files, day_text: str, symbol: str) -> bool | None:
+    """True when NSE's own close moved less than its price band that day; None when NSE has no row."""
+    close, prev = _nse_close(files, day_text, symbol), _nse_close(files, day_text, symbol, 'PrevClose')
+    if close is None or prev is None:
+        return None
+    return abs(close / prev - 1) < SPIKE_RETURN
+
+
+def drop_spikes(folder: Path, files, symbols: list[str] | None = None) -> dict:
+    """Remove Yahoo's bogus one-day rows: a 40%+ move that springs back the next row.
+
+    Dropped only when NSE's own file shows no such move that day (NBIFIN 2017-12-06: one unadjusted row),
+    or, with no NSE row, when the day is a weekend (Yahoo's Diwali special-session Sundays). Real moves,
+    and weekdays NSE cannot check, are kept. Returns {symbol: [dropped dates]}.
     """
     out = {}
     for name, path in _nse_files(folder, symbols):
         df = pd.read_csv(path)
-        if len(df) < 3:
+        if len(df) < 3 or 'Close' not in df:
             continue
         close = df['Close'].astype(float).to_numpy()
-        weekend = pd.to_datetime(df['Date']).dt.weekday.to_numpy() >= 5
-        drop = [i for i in range(1, len(df) - 1)
-                if weekend[i] and close[i - 1] > 0
-                and abs(close[i] / close[i - 1] - 1) >= SPIKE_MOVE
-                and abs(close[i + 1] / close[i - 1] - 1) < SPIKE_RETURN]
+        shaped = [i for i in range(1, len(df) - 1)
+                  if close[i - 1] >= SPIKE_MIN_PRICE
+                  and abs(close[i] / close[i - 1] - 1) >= SPIKE_MOVE
+                  and abs(close[i + 1] / close[i - 1] - 1) < SPIKE_RETURN]
+        drop = []
+        for i in shaped:
+            no_move = _nse_says_no_move(files, df['Date'].iloc[i], name[:-3])
+            weekend = pd.Timestamp(str(df['Date'].iloc[i])[:10]).weekday() >= 5
+            if no_move or (no_move is None and weekend):
+                drop.append(i)
         if not drop:
             continue
         out[name] = [str(df['Date'].iloc[i])[:10] for i in drop]
-        buf = io.StringIO()
-        df.drop(index=df.index[drop]).to_csv(buf, index=False)
-        _atomic_write_bytes(path, buf.getvalue().encode('utf-8'))
+        _write(path, df.drop(index=df.index[drop]))
+    return out
+
+
+UNIT_FACTORS = (0.01, 0.1, 10.0, 100.0)   # Yahoo stores some stretches in the wrong unit (SILVERTUC 2023: 1/10)
+UNIT_TOLERANCE = 0.05
+UNIT_CHECK_ROWS = 5                      # second NSE day: this many rows back, inside the same stretch
+
+
+def _nse_close(files, day_text: str, symbol: str, col: str = 'Close') -> float | None:
+    try:
+        frame = files.get(date.fromisoformat(str(day_text)[:10]))
+    except Exception:  # cannot check this day
+        return None
+    if frame is None or symbol not in frame.index:
+        return None
+    try:
+        value = float(frame.loc[symbol, col])
+    except (KeyError, TypeError, ValueError):
+        return None
+    return value if value > 0 else None
+
+
+def _unit_factor(df: pd.DataFrame, i: int, files, symbol: str) -> float | None:
+    """The unit error Yahoo made at row i (prices before it times this factor), or None."""
+    prev, close = float(df['Close'].iloc[i - 1]), float(df['Close'].iloc[i])
+    nse_close, nse_prev = _nse_close(files, df['Date'].iloc[i], symbol), _nse_close(files, df['Date'].iloc[i], symbol, 'PrevClose')
+    if prev <= 0 or nse_close is None or nse_prev is None or abs(nse_close / nse_prev - 1) >= SPIKE_RETURN:
+        return None                      # NSE cannot confirm, or the stock really moved that much
+    seen = (close / prev) / (nse_close / nse_prev)
+    return next((f for f in UNIT_FACTORS if abs(seen / f - 1) <= UNIT_TOLERANCE), None)
+
+
+def _same_scale(df: pd.DataFrame, i: int, factor: float, rows: list[int], files, symbol: str) -> bool:
+    """After rescaling, Yahoo/NSE must be the same on row i and on each earlier check row."""
+    target = float(df['Close'].iloc[i]) / (_nse_close(files, df['Date'].iloc[i], symbol) or float('nan'))
+    for j in rows:
+        nse = _nse_close(files, df['Date'].iloc[j], symbol)
+        if nse is None or not abs(float(df['Close'].iloc[j]) * factor / nse / target - 1) <= UNIT_TOLERANCE:
+            return False
+    return True
+
+
+def _unit_jump(prev: float, close: float) -> bool:
+    return prev > 0 and any(abs((close / prev) / f - 1) <= UNIT_TOLERANCE for f in UNIT_FACTORS)
+
+
+def _fix_units_in(df: pd.DataFrame, files, symbol: str) -> tuple[pd.DataFrame, list]:
+    close = df['Close'].astype(float)
+    jumps = [i for i in range(1, len(df)) if close.iloc[i - 1] > 0 and abs(close.iloc[i] / close.iloc[i - 1] - 1) >= SPIKE_MOVE]
+    fixed = []
+    for k in range(len(jumps) - 1, -1, -1):
+        i = jumps[k]
+        factor = _unit_factor(df, i, files, symbol)
+        start = jumps[k - 1] if k else 0
+        checks = sorted({i - 1, max(start, i - 1 - UNIT_CHECK_ROWS)})
+        if factor is None or not _same_scale(df, i, factor, checks, files, symbol):
+            continue
+        day = date.fromisoformat(str(df['Date'].iloc[i])[:10])
+        df = rescale_before(df, day, factor)
+        fixed.append([day.isoformat(), factor])
+    return df, fixed
+
+
+def fix_unit_errors(folder: Path, files, symbols: list[str] | None = None, apply: bool = False) -> dict:
+    """Find stretches Yahoo stored in the wrong unit (x10, x100) and put them on today's scale.
+
+    A 40%+ jump counts only when NSE shows no such move that day, the ratio is a power of ten, and two NSE
+    days before the jump agree once rescaled. Jumps are fixed newest first; each fix rescales every older
+    row, so a file is written only when no power-of-ten jump is left afterwards (else 'unresolved').
+    Files change only with apply=True. Unreadable files are listed under 'errors'.
+    """
+    out = {'fixed': {}, 'unresolved': [], 'errors': {}}
+    for name, path in _nse_files(folder, symbols):
+        try:
+            df, fixed = _fix_units_in(pd.read_csv(path), files, name[:-3])
+            if not fixed:
+                continue
+            close = df['Close'].astype(float).to_numpy()
+            if any(_unit_jump(close[i - 1], close[i]) for i in range(1, len(close))):
+                out['unresolved'].append(name)
+                continue
+            out['fixed'][name] = fixed
+            if apply:
+                _write(path, df)
+        except Exception as exc:  # one bad file must not stop the others
+            out['errors'][name] = f'{type(exc).__name__}: {exc}'
     return out
 
 
@@ -193,9 +301,7 @@ def repair(folder: Path, files, jump: float = REPAIR_JUMP, apply: bool = False) 
             out['fixed'].setdefault(name, []).append([day.isoformat(), round(ratio, 6)])
             changed = True
         if changed and apply:
-            buf = io.StringIO()
-            df.to_csv(buf, index=False)
-            _atomic_write_bytes(path, buf.getvalue().encode('utf-8'))
+            _write(path, df)
     return out
 
 
@@ -212,8 +318,11 @@ def main(argv: list[str] | None = None) -> int:
                   f"as they are (NSE shows no split): {r['fixed']}")
         else:
             r = fill_behind(PRICES, incremental.last_complete_day(), files, symbols=args.symbols)
-            spikes = drop_weekend_spikes(PRICES, args.symbols)
-            print(f'nse_bhavcopy_fill: removed {sum(map(len, spikes.values()))} bad weekend rows in {len(spikes)} stocks')
+            spikes = drop_spikes(PRICES, files, args.symbols)
+            print(f'nse_bhavcopy_fill: removed {sum(map(len, spikes.values()))} bad one-day rows {spikes}')
+            units = fix_unit_errors(PRICES, files, args.symbols, apply=True)
+            print(f"nse_bhavcopy_fill: fixed wrong-unit price stretches in {len(units['fixed'])} stocks {units['fixed']}"
+                  f"; left (could not fix every jump) {units['unresolved']}; unreadable {units['errors']}")
             print(f"nse_bhavcopy_fill: filled {len(r['filled'])} stocks ({sum(r['filled'].values())} days), "
                   f"adjusted {len(r['adjusted'])} for splits/bonuses {r['adjusted']}, "
                   f"{len(r['mismatch'])} where NSE's previous close differs (left as is) {r['mismatch']}, "
