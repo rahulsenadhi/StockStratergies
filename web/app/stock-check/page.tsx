@@ -27,7 +27,7 @@ export default async function StockCheckPage({ searchParams }: { searchParams: S
       <div className="desk-row">
         <nav className="desk-row" aria-label="Which companies">
           {VIEWS.map((v) => (
-            <Link key={v} href={stockHref({ view: v, q: "" })} className="desk-btn"
+            <Link key={v} href={stockHref({ view: v, q: "" })} className="desk-btn desk-btn--icon"
               aria-current={!q && v === view ? "page" : undefined}>
               {STOCK_CHECK_TEXT.viewLabels[v]}
             </Link>

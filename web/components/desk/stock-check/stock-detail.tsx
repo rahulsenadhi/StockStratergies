@@ -1,4 +1,4 @@
-import { Checklist, SectionHead, StatBar } from "@/components/desk/primitives";
+import { Checklist, SectionHead, StatusPill } from "@/components/desk/primitives";
 import { formatRupees } from "@/lib/desk/format";
 import {
   bandTone, EVIDENCE_TEXT, GROUP_LABELS, OUTCOME_PILL, SCORE_GROUPS, STOCK_CHECK_TEXT, type Group, type StockRow,
@@ -12,10 +12,12 @@ export function StockDetail({ row, notAvailable }: { row: StockRow; notAvailable
     <section id="detail" className="desk-card desk-stack" aria-label={`${row.name} checklist`}>
       <SectionHead title={row.name}
         meta={[row.symbol, row.industry, `close ${formatRupees(row.close, 2)}`].filter(Boolean).join(" · ")} />
-      <div className="desk-row">
+      <div className="desk-row" style={{ justifyContent: "flex-start" }}>
         {SCORE_GROUPS.map((g) => (
-          <StatBar key={g} label={GROUP_LABELS[g]} tone={bandTone(row.bands[g])}
-            value={row.scores[g] === null ? "Unknown" : `${row.scores[g]} / 100`} />
+          <span key={g} className="desk-row" style={{ gap: 6 }}>
+            <span className="rd-stat-label" style={{ marginBottom: 0 }}>{GROUP_LABELS[g]}</span>
+            <StatusPill tone={bandTone(row.bands[g])} label={row.scores[g] === null ? "Unknown" : `${row.scores[g]} / 100`} />
+          </span>
         ))}
       </div>
       <p className="rd-note">{STOCK_CHECK_TEXT.scoreHelp}</p>
