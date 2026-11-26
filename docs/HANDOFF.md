@@ -1,5 +1,12 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-11-26 latest (Claude Code) - weekend spike rows removed
+
+- nse_bhavcopy_fill.py now also drops Yahoo's bogus weekend rows (one-day spikes >=40% that revert within 15%
+  next trading day) after each fill. Real run: 9 rows in 6 stocks (27 Oct 2019, 14 Nov 2020, 1 Feb 2025); parquet
+  synced. Still left as reported, not fixed: SILVERTUC segment jumps (2023-01-02, 2024-01-01, 2026-01-01), AHLUCONT,
+  VENUSREM, NBIFIN. Momentum backtest not re-run (user's next Momentum update will). Push still needs the user.
+
 ## Update 2026-11-26 late night (Claude Code) - split repair attempt rolled back; push blocked
 
 - User: "do what you think is best". Tried `git push origin redesign/nextjs-desk` (37 commits; checked: no private
