@@ -1,6 +1,7 @@
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
+markers = ["slow: reads real repository data; runs only with RUN_SLOW=1"]
 addopts = "-v --tb=short"
 filterwarnings = [
     "ignore::DeprecationWarning:yfinance",
