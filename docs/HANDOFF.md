@@ -1,5 +1,81 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-11-26 (Claude Code) - portfolio Update prices button; fundamentals pilot passed
+
+- User: "continue also , portfolio doesnt have update button".
+- 250d6cf (Claude): /portfolio "Check holdings now" became a primary "Update prices" button.
+  `portfolio_monitor.py --refresh-prices` first fetches Nifty's latest completed bar (only when holdings
+  are open), so the existing behind-Nifty holdings refresh catches up; network problems are printed, never
+  raised. /api/portfolio/check passes the flag. Live run OK. 5 small-cap holdings (ANDHRSUGAR, BHARATGEAR,
+  JAYBARMARU, MAHLOG, PFOCUS) stay STALE at 23 Nov: Yahoo has no 25 Nov bar for them (24 Nov holiday).
+  This is a Yahoo gap, not an app bug.
+- 00921da (Codex's work, committed unchanged by Claude Code): fundamentals Task 3 downloader + Task 5
+  pilot-quality modules that were uncommitted at handoff. 7980f0d (Claude): `download_fundamentals.py
+  --reparse` (offline, new extraction generation), event-dated shareholding header fix ("Nov 2026" dated
+  2026-11-05), `--symbols --force` skips the 1-day failure delay, stale test generation fixed.
+- Pilot: Codex's 22 Nov run saved 16/20; reparsed those offline into parser v2; re-fetched 4 (MANAKCOAT,
+  OMFREIGHT, OMNI, TMCV; about 10 polite requests). `scripts/check_fundamentals_history.py --mode estimated
+  --pilot` PASSED: 20 companies, 13,956 values match raw pages, snapshot 9d4e7a93...; pilot_validated marker
+  written (this unlocks bulk/automatic runs). Backup of pre-reparse DB in the session scratchpad only.
+- Pilot findings (decisions for the user before Task 4 / full download):
+  1. Screener public pages lack current assets/liabilities, gross profit, long-term debt, shares outstanding,
+     book value history: Piotroski liquidity/leverage/gross margin/no-issuance, ROE and P/B are "missing".
+  2. Growth/ROA/cash checks are "ambiguous": annual durations are inferred from 12-month cadence, not stated
+     by the source. Accepting cadence as evidence would make most of them ready (policy change, not done).
+  3. Yahoo comparison: all 20 "incomparable" (12 basis unknown, 8 no saved Yahoo snapshot).
+- Task 4 risk: refresh_data.bat uses system Python 3.13 without lxml; the launcher must use .venv Python.
+- Checks: pytest 635 passed (.venv); vitest 434 + known glossary failure; tsc clean; eslint clean on
+  changed web files. verify_protected not run. Nothing pushed.
+- Next: user decides on findings 1-2, then Task 4 launcher, then full download (hours), docs, final review.
+
+## Update 2026-11-22 (Codex) - user requested a stronger fundamentals plan
+
+- User asked to explain the plan, then "ok seee if we can make more better". This turn refined
+  design/plan only; no product implementation, live bulk collection, portfolio writes or commits.
+- Revised spec and `docs/superpowers/plans/2026-11-22-fundamentals-history.md`: representative
+  20-company pilot before bulk/automatic collection; input readiness rather than promises of
+  complete Piotroski/P-B support; observed versus estimated history; frozen research snapshots;
+  verified issuer identity; compatible basis across tables/years; period-duration evidence;
+  versioned reparsing; historical trade/selection membership; once-daily automatic batch/status/stop.
+- Fresh builder check (brainstorming skill) raised basis, identity, period-duration and reparse
+  contracts; resolved in docs. Follow-up found pilot-validation circularity, unknown-unit conflict,
+  and insufficient availability function inputs; resolved those too. No unresolved review finding.
+- Read current public Reliance/HDFC Bank Screener pages and robots. Visible summary rows do not
+  establish every input in core/piotroski.py; unknown inputs stay unavailable, never guessed.
+- Read-only CSV checks: 139 Momentum trades/111 tickers, 108 IPO trades/35 tickers, 4 PEAD trades/
+  3 tickers. Three IPO names are absent from current combined universe, but all are covered by
+  the original planned union including saved IPO summary. Historical-trade inclusion is a
+  future-proofing/coverage contract, not a claim of currently omitted trades.
+- `git diff --check` passed. No pytest/Vitest/typecheck run for these documentation changes.
+  Spec/handoff modified, plan remains untracked, private memory/ledger ignored. Nothing pushed.
+- Next: review refined plan then implement in its delivery order (pilot quality portion before
+  automatic integration). Existing branch, inline execution and final-review preference retained.
+
+## Update 2026-11-22 (Codex) - fundamentals implementation plan ready
+
+- User said "continue". Read the current memory/handoff, completed Today's plan ledger,
+  fundamentals design, and actual Git history. Interpreted continuation as permission to
+  move the already-selected Screener design into implementation planning.
+- Branch remains `redesign/nextjs-desk`, HEAD `f0931cf` (Claude's market-data refresh).
+  No tracked source edits were present at start; unrelated untracked files were preserved.
+- New plan: `docs/superpowers/plans/2026-11-22-fundamentals-history.md`.
+  Active ledger: `.superpowers/sdd/2026-11-22-fundamentals-history/progress.md`.
+  Five tasks: parser/dates, revision store, downloader, background refresh integration,
+  then live sample/comparison/checks/review. Python stdlib SQLite; no new dependencies.
+- Builder choices: optional background launcher avoids blocking holdings; worker lock,
+  bounded batches and persistent HTTP-block cooldown; whole-table/period basis selection;
+  later discoveries/revisions are not backdated. Bootstrap history remains estimated and
+  potentially restated; the plan explicitly avoids claiming zero look-ahead bias.
+- Read live Screener robots/representative page and verified SEBI 2020/38 and 2020/140.
+  Raw HTML fixtures and access to both shareholding views still need validation.
+- Checks this turn: Git status/branch/history and read-only source inspection; plan
+  self-review. No product code changed, tests run, data downloads started, commits or pushes.
+  Mobbin MCP is unavailable in this session; no authenticated screens inspected.
+- Next: user reviews this concrete plan, then execute inline with one final fresh review,
+  preserving the recorded execution preference. The writing-plans skill explicitly says
+  to wait for plan review before implementation. Prior checksum/KPI and alert setup items
+  below remain unresolved; do not silently re-baseline or send alerts.
+
 Updated 2026-11-10. The user switches between Codex and Claude Code when usage
 limits are reached. Both tools should resume the same work from these files.
 
