@@ -1,0 +1,77 @@
+import json
+from datetime import datetime, timezone
+
+import numpy as np
+import pandas as pd
+
+import precompute_stock_check as psc
+from core.fundamentals_writer import create_snapshot, save_company
+from core.screener_history import PARSER_VERSION, POLICY_VERSION, parse_company_page
+from tests.test_screener_history import NOW, page_html
+
+RESEARCH = {'strategies': {
+    'momentum_edge': {'checks': {'sales_grew': {'verdict': 'Helped'}, 'profit_grew': {'verdict': 'Did not help'},
+                                 'pe': {'verdict': 'Mixed'}}},
+    'monthly_rotation': {'checks': {'profit_grew': {'verdict': 'Did not help'}, 'roa_improved': {'verdict': 'Too few cases'}}},
+    'ipo_edge': {'error': 'no prices'}}}
+
+
+def test_weights_from_research():
+    w = psc.weights(RESEARCH)
+    assert w['sales_grew'] == (2, 'helped')
+    assert w['profit_grew'] == (0, 'did_not_help')
+    assert w['pe_below_own_median'] == (1, 'not_proven')
+    assert w['pe_cheapest_third_industry'] == (1, 'not_proven')
+    assert w['roa_improved'] == (1, 'not_proven')
+    assert w['roe_15'] == (1, 'not_researched')
+
+
+def test_weights_without_research():
+    assert set(psc.weights(None).values()) == {(1, 'not_researched')}
+
+
+def test_score_and_band():
+    checks = [{'group': 'strength', 'outcome': 'pass', 'weight': 2}, {'group': 'strength', 'outcome': 'fail', 'weight': 1},
+              {'group': 'strength', 'outcome': 'unknown', 'weight': 1}, {'group': 'strength', 'outcome': 'pass', 'weight': 0},
+              {'group': 'trend', 'outcome': 'unknown', 'weight': 1}]
+    assert psc.score(checks, 'strength') == 67
+    assert psc.score(checks, 'trend') is None
+    assert [psc.band(s) for s in (44, 45, 55, 56, None)] == ['low', 'middle', 'middle', 'high', None]
+
+
+def test_candidates_tags(tmp_path):
+    (tmp_path / 'momentum_edge_signals.csv').write_text('Ticker,Signal\nIDFCFIRSTB,Near Breakout\n', encoding='utf-8')
+    rank = 'Rank,Ticker,RS_Score\n' + ''.join(f'{i},S{i}.NS,{10 - i}\n' for i in range(1, 8))
+    (tmp_path / 'live_rankings.csv').write_text(rank, encoding='utf-8')
+    (tmp_path / 'ui_portfolio.json').write_text(json.dumps({'positions': [{'symbol': 'S1.NS'}]}), encoding='utf-8')
+    tags = psc.candidates(tmp_path)
+    assert tags['IDFCFIRSTB.NS'] == ['Momentum setup: Near Breakout']
+    assert tags['S1.NS'] == ['Monthly top 5', 'Holding']
+    assert 'S6.NS' not in tags
+
+
+def prices(path, n=300, start=100.0, end=200.0):
+    idx = pd.bdate_range('2025-06-02', periods=n)
+    pd.DataFrame({'Date': idx, 'Close': np.linspace(start, end, n)}).to_csv(path, index=False)
+
+
+def test_build_writes_rows_with_tags_first(tmp_path):
+    hroot = tmp_path / 'fundamentals'
+    for sym, code in (('AAA', '500111'), ('TEST', '500222')):
+        raw = page_html(symbol=sym).replace('500001', code)
+        page = parse_company_page(raw, f'{sym}.NS', f'https://www.screener.in/company/{sym}/', NOW)
+        save_company(hroot, f'{sym}.NS', [page], datetime(2026, 11, 22, tzinfo=timezone.utc))
+    sid = create_snapshot(hroot, mode='estimated', generation_id=PARSER_VERSION + ':' + POLICY_VERSION)
+    folder = tmp_path / 'data' / 'nse_bse'
+    folder.mkdir(parents=True)
+    for name in ('AAA.NS', 'TEST.NS', '^NSEI'):
+        prices(folder / f'{name}.csv')
+    (tmp_path / 'ui_portfolio.json').write_text(json.dumps({'positions': [{'symbol': 'TEST.NS'}]}), encoding='utf-8')
+    doc = psc.build(tmp_path, hroot, sid)
+    assert doc['version'] == 1 and doc['snapshot_id'] == sid
+    assert [r['symbol'] for r in doc['rows']] == ['TEST.NS', 'AAA.NS']
+    first = doc['rows'][0]
+    assert first['tags'] == ['Holding'] and first['close'] == 200.0
+    assert {c['group'] for c in first['checks']} == {'strength', 'ownership', 'value', 'trend'}
+    assert all(c['evidence'] == 'not_researched' for c in first['checks'])
+    assert first['passed'] + first['failed'] <= len(first['checks'])
