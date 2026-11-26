@@ -40,6 +40,7 @@ export const UPDATE_STEPS: Record<UpdateStrategy, string[][]> = {
   Momentum: [
     ["build_universe.py"],
     ["nse_bse_downloader.py"],
+    ["nse_bhavcopy_fill.py"],
     ["convert_to_parquet.py", "--sync", "nse_bse"],
     ["momentum_edge_backtest.py"],
     ["precompute_momentum_signals.py"],

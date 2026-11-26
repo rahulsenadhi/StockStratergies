@@ -32,6 +32,10 @@ if errorlevel 1 (
     echo  ok NSE/BSE done >> "%LOG%"
 )
 
+echo Filling missing days from NSE's official daily price files ... >> "%LOG%"
+REM Always exits 0: if NSE cannot be reached, the Yahoo prices stay as they are.
+"%PY%" nse_bhavcopy_fill.py >> "%LOG%" 2>&1
+
 echo [2b] Syncing Parquet store ... >> "%LOG%"
 "%PY%" convert_to_parquet.py --sync nse_bse >> "%LOG%" 2>&1
 if errorlevel 1 (

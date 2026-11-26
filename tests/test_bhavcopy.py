@@ -61,7 +61,7 @@ def test_fill_appends_missing_days(tmp_path):
     write_prices(p, [('2026-11-19', 99, 99, 99, 99, 10), ('2026-11-20', 100, 100, 100, 100, 10)])
     out = bc.fill_file(p, 'AAA', [(date(2026, 11, 23), frame('2026-11-23', [('AAA', 'EQ', 101, 100)])),
                                   (date(2026, 11, 25), frame('2026-11-25', [('AAA', 'EQ', 102, 101)]))])
-    assert out == {'added': 2, 'factor': None, 'skipped_days': 0}
+    assert out == {'added': 2, 'factor': None, 'skipped_days': 0, 'mismatch': None}
     assert list(saved(p)['Close']) == [99, 100, 101, 102]
     assert list(saved(p)['Date']) == ['2026-11-19', '2026-11-20', '2026-11-23', '2026-11-25']
 
@@ -96,7 +96,7 @@ def test_fill_leaves_saved_days_alone(tmp_path):
     write_prices(p, [('2026-11-20', 100, 100, 100, 100, 10)])
     before = p.read_bytes()
     out = bc.fill_file(p, 'AAA', [(date(2026, 11, 20), frame('2026-11-20', [('AAA', 'EQ', 105, 100)]))])
-    assert out == {'added': 0, 'factor': None, 'skipped_days': 0} and p.read_bytes() == before
+    assert out == {'added': 0, 'factor': None, 'skipped_days': 0, 'mismatch': None} and p.read_bytes() == before
 
 
 OLD = ('SYMBOL,SERIES,OPEN,HIGH,LOW,CLOSE,LAST,PREVCLOSE,TOTTRDQTY,TOTTRDVAL,TIMESTAMP,TOTALTRADES,ISIN,\n'
@@ -114,3 +114,12 @@ def test_old_days_use_the_old_file_name():
     assert bc.url_for(date(2023, 3, 15)) == ('https://nsearchives.nseindia.com/content/historical/EQUITIES/'
                                              '2023/MAR/cm15MAR2023bhav.csv.zip')
     assert bc.url_for(date(2026, 11, 25)).endswith('BhavCopy_NSE_CM_0_0_0_20261125_F_0000.csv.zip')
+
+
+def test_fill_reports_but_does_not_rescale_a_small_gap(tmp_path):
+    # A 12% gap is a bad close, a rights issue or a dividend, not a split: never rewrite history for it.
+    p = tmp_path / 'AAA.NS.csv'
+    write_prices(p, [('2026-11-19', 98, 98, 98, 98, 10), ('2026-11-20', 100, 100, 100, 100, 10)])
+    out = bc.fill_file(p, 'AAA', [(date(2026, 11, 23), frame('2026-11-23', [('AAA', 'EQ', 113, 112)]))])
+    assert out['factor'] is None and out['mismatch'] == pytest.approx(1.12)
+    assert list(saved(p)['Close']) == [98, 100, 113]

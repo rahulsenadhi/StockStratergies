@@ -92,10 +92,37 @@ def refresh_behind(symbols, nifty, now: datetime) -> list[str]:
         try:
             status = incremental.refresh_tickers(syms, folder, completed_cutoff(now),
                                                  incremental.yf_fetch, max_workers=4)
-        except Exception as exc:  # network trouble must not stop the check
-            return problems + [f"price refresh failed: {type(exc).__name__}: {exc}"]
+        except Exception as exc:  # network trouble must not stop the check; NSE may still have the days
+            return problems + [f"price refresh failed: {type(exc).__name__}: {exc}"] + _fill_from_nse(symbols, nifty)
         problems += [f"{s}: price refresh {st}" for s, st in status.items() if st.startswith("failed")]
+    return problems + _fill_from_nse(symbols, nifty)
+
+
+def _fill_from_nse(symbols, nifty) -> list[str]:
+    """Holdings Yahoo still leaves behind get the missing days from NSE's daily price files."""
+    late = {}
+    for sym in symbols:
+        p = find_csv(sym)
+        last = incremental_last(p) if p else None
+        if p is not None and p.parent.name == "nse_bse" and sym.endswith(".NS") and last is not None and last < nifty:
+            late.setdefault(p.parent, []).append(sym)
+    problems = []
+    for folder, syms in late.items():
+        try:
+            import nse_bhavcopy_fill as nbf
+            from core.bhavcopy import DayFiles
+            r = nbf.fill_behind(folder, nifty, DayFiles(nbf.CACHE, nbf.http_fetch), symbols=syms)
+        except Exception as exc:  # NSE trouble must not stop the check
+            problems.append(f"NSE price files: {type(exc).__name__}: {exc}")
+            continue
+        if r.get("error"):
+            problems.append(f"NSE price files: {r['error']}")
     return problems
+
+
+def incremental_last(path):
+    from core import incremental
+    return incremental.last_stored_date(path)
 
 
 def refresh_nifty(now: datetime) -> list[str]:

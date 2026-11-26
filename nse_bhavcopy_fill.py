@@ -67,7 +67,7 @@ def _weekdays_after(start: date, end: date) -> list[date]:
 
 def fill_behind(folder: Path, last_day: date, files, max_gap_days: int = 30,
                 symbols: list[str] | None = None) -> dict:
-    out = {'filled': {}, 'adjusted': {}, 'too_old': [], 'error': None}
+    out = {'filled': {}, 'adjusted': {}, 'mismatch': {}, 'too_old': [], 'error': None}
     behind = []
     for name, path in _nse_files(folder, symbols):
         last = incremental.last_stored_date(path)
@@ -96,6 +96,8 @@ def fill_behind(folder: Path, last_day: date, files, max_gap_days: int = 30,
             out['filled'][name] = result['added']
         if result['factor']:
             out['adjusted'][name] = round(result['factor'], 6)
+        if result['mismatch']:
+            out['mismatch'][name] = result['mismatch']
     return out
 
 
@@ -155,7 +157,9 @@ def main(argv: list[str] | None = None) -> int:
         else:
             r = fill_behind(PRICES, incremental.last_complete_day(), files, symbols=args.symbols)
             print(f"nse_bhavcopy_fill: filled {len(r['filled'])} stocks ({sum(r['filled'].values())} days), "
-                  f"adjusted {len(r['adjusted'])} for splits/bonuses, {len(r['too_old'])} stopped long ago"
+                  f"adjusted {len(r['adjusted'])} for splits/bonuses {r['adjusted']}, "
+                  f"{len(r['mismatch'])} where NSE's previous close differs (left as is) {r['mismatch']}, "
+                  f"{len(r['too_old'])} stopped long ago"
                   + (f"; {r['error']}" if r['error'] else ''))
     except Exception as exc:  # never fail the price update
         print(f'nse_bhavcopy_fill: skipped: {type(exc).__name__}: {exc}')

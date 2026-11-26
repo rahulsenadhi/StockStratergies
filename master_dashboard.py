@@ -4920,6 +4920,7 @@ _PIPELINES: dict[str, list[list[str]]] = {
     'Momentum': [
         ['build_universe.py'],
         ['nse_bse_downloader.py'],
+        ['nse_bhavcopy_fill.py'],
         ['convert_to_parquet.py', '--sync', 'nse_bse'],
         ['momentum_edge_backtest.py'],
     ],

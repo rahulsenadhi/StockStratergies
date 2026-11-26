@@ -23,7 +23,8 @@ NEW_FORMAT_FROM = date(2024, 7, 8)      # NSE switched to the UDiFF file on this
 OLD_COLUMNS = {'OPEN': 'Open', 'HIGH': 'High', 'LOW': 'Low', 'CLOSE': 'Close', 'TOTTRDQTY': 'Volume',
                'PREVCLOSE': 'PrevClose'}
 SERIES = ('EQ', 'BE', 'BZ', 'SM', 'ST')
-TOLERANCE = 0.03          # previous-close gaps within 3% are dividends or rounding, not splits
+TOLERANCE = 0.03          # previous-close gaps within 3% are dividends or rounding: ignored
+SPLIT_RATIO_OUTSIDE = (0.8, 1.25)   # only split/bonus-sized ratios rewrite history; between = reported
 PRICE_COLS = ('Open', 'High', 'Low', 'Close')
 COLUMNS = {'OpnPric': 'Open', 'HghPric': 'High', 'LwPric': 'Low', 'ClsPric': 'Close',
            'TtlTradgVol': 'Volume', 'PrvsClsgPric': 'PrevClose'}
@@ -98,7 +99,7 @@ def fill_file(path: Path, symbol: str, days: list[tuple[date, pd.DataFrame]]) ->
     """Append days after the last saved one; rescale history first when NSE confirms a split or bonus."""
     df = pd.read_csv(path)
     last = pd.to_datetime(df['Date']).dt.date.max()
-    added, skipped, factor = 0, 0, None
+    added, skipped, factor, mismatch = 0, 0, None, None
     for day, frame in sorted(days, key=lambda item: item[0]):
         if day <= last:
             continue
@@ -108,9 +109,12 @@ def fill_file(path: Path, symbol: str, days: list[tuple[date, pd.DataFrame]]) ->
         row = frame.loc[symbol]
         prev_saved = float(df['Close'].iloc[-1])
         ratio = float(row['PrevClose']) / prev_saved if prev_saved > 0 and row['PrevClose'] > 0 else 1.0
-        if abs(ratio - 1) > TOLERANCE:
+        low, high = SPLIT_RATIO_OUTSIDE
+        if not low <= ratio <= high:
             df = rescale_before(df, day, ratio)
             factor = (factor or 1.0) * ratio
+        elif abs(ratio - 1) > TOLERANCE:      # a bad close, rights issue or dividend: report, keep history
+            mismatch = round(ratio, 6)
         new = {'Date': day.isoformat(), **{c: float(row[c]) for c in PRICE_COLS}, 'Volume': float(row['Volume'])}
         df = pd.concat([df, pd.DataFrame([new])], ignore_index=True)
         added += 1
@@ -118,4 +122,4 @@ def fill_file(path: Path, symbol: str, days: list[tuple[date, pd.DataFrame]]) ->
         buf = io.StringIO()
         df.to_csv(buf, index=False)
         _atomic_write_bytes(Path(path), buf.getvalue().encode('utf-8'))
-    return {'added': added, 'factor': factor, 'skipped_days': skipped}
+    return {'added': added, 'factor': factor, 'skipped_days': skipped, 'mismatch': mismatch}

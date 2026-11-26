@@ -123,3 +123,15 @@ def test_stock_check_runs_last_in_the_scheduled_refresh_with_the_project_python(
     assert bat.index('precompute_stock_check.py') > bat.rindex('precompute_ui_plan.py')
     for steps in md._PRECOMPUTE_FOR.values():           # too slow (minutes) for the interactive update buttons
         assert 'precompute_stock_check.py' not in steps
+
+
+def test_nse_files_fill_gaps_right_after_the_yahoo_download():
+    from pathlib import Path
+    steps = md._PIPELINES['Momentum']
+    i = steps.index(['nse_bse_downloader.py'])
+    assert steps[i + 1] == ['nse_bhavcopy_fill.py'] and steps[i + 2] == ['convert_to_parquet.py', '--sync', 'nse_bse']
+    root = Path(md.__file__).resolve().parent
+    bat = (root / 'refresh_data.bat').read_text(encoding='utf-8')
+    assert bat.index('nse_bse_downloader.py') < bat.index('nse_bhavcopy_fill.py') < bat.index('convert_to_parquet.py --sync nse_bse')
+    ts = (root / 'web' / 'lib' / 'desk' / 'update-steps.ts').read_text(encoding='utf-8')
+    assert '["nse_bse_downloader.py"],\n    ["nse_bhavcopy_fill.py"],' in ts.replace('\r\n', '\n')

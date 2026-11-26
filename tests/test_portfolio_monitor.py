@@ -378,3 +378,38 @@ def test_plain_check_does_not_refresh_nifty(env, monkeypatch):
     rc = pm.main(["--dir", str(d), "--out", str(out)], now=NOW,
                  bars_loader=lambda s: None, nifty_last_date=NIFTY)
     assert rc == 0
+
+
+def test_holdings_yahoo_leaves_behind_are_filled_from_nse(tmp_path, monkeypatch):
+    from core import incremental
+    import nse_bhavcopy_fill
+    folder = tmp_path / 'nse_bse'
+    folder.mkdir()
+    (folder / 'OLD.NS.csv').write_text('Date,Open,High,Low,Close,Volume\n2026-11-04,1,1,1,1,1\n', encoding='utf-8')
+    monkeypatch.setattr(pm, 'find_csv', lambda s: folder / f'{s}.csv')
+    monkeypatch.setattr(incremental, 'refresh_tickers', lambda syms, *a, **k: {s: 'skipped' for s in syms})
+    calls = []
+    monkeypatch.setattr(nse_bhavcopy_fill, 'fill_behind',
+                        lambda f, day, files, **k: calls.append((f, day, k.get('symbols'))) or
+                        {'filled': {}, 'adjusted': {}, 'mismatch': {}, 'too_old': [], 'error': 'NSE unreachable'})
+    problems = pm.refresh_behind(['OLD.NS'], NIFTY, NOW)
+    assert calls == [(folder, NIFTY, ['OLD.NS'])]
+    assert problems == ['NSE price files: NSE unreachable']
+
+
+def test_nse_still_tried_when_yahoo_fails(tmp_path, monkeypatch):
+    from core import incremental
+    import nse_bhavcopy_fill
+    folder = tmp_path / 'nse_bse'
+    folder.mkdir()
+    (folder / 'OLD.NS.csv').write_text('Date,Open,High,Low,Close,Volume\n2026-11-04,1,1,1,1,1\n', encoding='utf-8')
+    monkeypatch.setattr(pm, 'find_csv', lambda s: folder / f'{s}.csv')
+
+    def boom(*a, **k):
+        raise ConnectionError('offline')
+    monkeypatch.setattr(incremental, 'refresh_tickers', boom)
+    calls = []
+    monkeypatch.setattr(nse_bhavcopy_fill, 'fill_behind', lambda *a, **k: calls.append(k.get('symbols')) or
+                        {'filled': {'OLD.NS': 1}, 'adjusted': {}, 'mismatch': {}, 'too_old': [], 'error': None})
+    problems = pm.refresh_behind(['OLD.NS'], NIFTY, NOW)
+    assert calls == [['OLD.NS']] and problems == ['price refresh failed: ConnectionError: offline']
