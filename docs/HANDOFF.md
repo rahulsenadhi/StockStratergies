@@ -1,5 +1,20 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-11-26 latest+1 (Claude Code) - SILVERTUC fixed; spike rule checks NSE
+
+- User: "continue". da8e15f: nse_bhavcopy_fill.py now (after every NSE fill) drops one-day 40%+ rows that spring
+  back when NSE's own file shows no such move (no NSE row: weekends only; under Rs 1 skipped), and new
+  fix_unit_errors rescales power-of-ten stretches NSE contradicts (checked on 2 earlier NSE days, newest first,
+  written only if no power-of-ten jump is left).
+- Real run: rows dropped CYBERTECH 2025-01-10, GICHSGFIN 2019-10-16, NBIFIN 2017-12-06, TIL 2024-03-13. Units fixed
+  SILVERTUC (3 jumps) and SIGMA (split shown from 2025-01-01). Both now match NSE (x0.1 before the real split, x1
+  after). Parquet synced; second run changes nothing; backups in session scratchpad only.
+- Review (cavecrew-reviewer): 1 bug (partial chain left older rows wrong) + 3 risks + doc nit, all fixed with tests.
+- Found, not fixed: 209 stocks have flat zero-volume runs >=20 days (Yahoo filler during suspension/no data, e.g.
+  AHLUCONT 2016-06..2017-09 at 103.99 while NSE ~280; GOODYEAR, POCL, KRITI). No Momentum trade had such a run in
+  the 200 days before entry (checked all 135). AHLUCONT jump left as is.
+- Checks: pytest 741 passed, 3 skipped. Push still the user's: `! git push origin redesign/nextjs-desk` (42 commits).
+
 ## Update 2026-11-26 latest (Claude Code) - weekend spike rows removed
 
 - nse_bhavcopy_fill.py now also drops Yahoo's bogus weekend rows (one-day spikes >=40% that revert within 15%
