@@ -9,7 +9,7 @@ describe("desk nav", () => {
       ["STRATEGIES", ["Browse strategies", "Create a strategy"]],
       ["FIND STOCKS", ["Today's plan", "My portfolio", "Monthly stock rotation", "Newly listed stocks (IPO)", "Price strength (Momentum)",
         "After earnings (PEAD)", "Stocks to review"]],
-      ["EVALUATE", ["Understand past trades", "Compare past results"]],
+      ["EVALUATE", ["Understand past trades", "Compare past results", "Stock check"]],
     ]);
   });
 

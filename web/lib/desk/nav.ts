@@ -45,6 +45,7 @@ export const NAV: NavGroup[] = [
     items: [
       { label: "Understand past trades", icon: "Activity", href: null },
       { label: "Compare past results", icon: "ArrowLeftRight", href: null },
+      { label: "Stock check", icon: "ClipboardCheck", href: "/stock-check" },
     ],
   },
 ];
