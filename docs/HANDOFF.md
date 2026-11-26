@@ -1,5 +1,25 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-11-26 evening (Claude Code) - projects 2 and 3 built
+
+- Factor research (project 2), plan docs/superpowers/plans/2026-11-26-factor-research.md, ledger
+  .superpowers/sdd/2026-11-26-factor-research/progress.md. Commits 0b87f78..2311895: as_of_many, factor checks,
+  Momentum/Monthly/IPO signal replays (parity: Momentum 99/135 trades identical, other 36 all held from an untaken
+  signal; Monthly 35/35 months; IPO 108/108), fixed-rule verdicts, research_factors.py -> factor_research.json.
+  Real result (snapshot 735c6be5, 1,526 companies): NO company-report check "Helped" any strategy; Momentum has 5
+  "Did not help". Monthly mostly Mixed. IPO too few years.
+- Stock check page (project 3): spec/plan 2026-11-26-stock-check*, commits be1aba9..164164c. core/stock_check.py,
+  precompute_stock_check.py (-> ui_stock_check.json, ~6 min, runs last in refresh_data.bat with .venv Python, not on
+  update buttons), web /stock-check (EVALUATE nav). Scores weight checks by research evidence (Helped 2, Did not help 0).
+- Fundamentals download: Screener returned 429 at 14:55 IST after 1,526 companies; cooldown until 27 Nov 14:55 IST;
+  1,148 left, resumed by daily automatic batches. Fund units (ISIN INF) excluded (7fb0ad3); parser v5.
+- Also: portfolio "Update prices" (250d6cf); strategy win-record page (artifact, scratch script only).
+- Final review: 0 Critical, 3 Important fixed (164164c), 6 Minor deferred (ledger).
+- Checks: pytest 710 passed (+3 review tests); vitest 440 + known glossary failure; tsc + eslint clean; page loaded on
+  the running dev server (port 3100). verify_protected: known drift only. Nothing pushed.
+- User asked about paid data: recommended NSE bhavcopy / broker API for prices first; hold off paid fundamentals
+  (research shows no gain for these strategies). Waiting for the user's broker name.
+
 ## Update 2026-11-26 13:30 IST (Claude Code) - basis fix; full download restarted
 
 - First full run (PID 33160) stopped at 13:07 IST via --stop after failures rose to 164 of 472: ~140
