@@ -1,5 +1,14 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-11-29 (Claude Code) - PEAD run date uses India time
+
+- User: "continue". 7e00599: pead_downloader default run date now comes from `india_today()` (IST), not
+  date.today() on the Pacific-time PC. Tests: tests/pead/test_downloader_today.py.
+- Not changed: pead_universe.py date.today() (only the 5-year listing check; one day does not matter).
+- Company-report batch: 872 left after the 29 Nov run (stops at its time limit; resumes on the next refresh).
+- Checks: .venv pytest 761 passed, 3 skipped (system Python lacks lxml and other packages; use .venv).
+- Protected file changed again: pead_downloader.py (user must re-baseline checksums). Not pushed (51 commits).
+
 ## Update 2026-11-28 (Claude Code) - daily refresh task broken since 15 Nov
 
 - User: "continue". All earlier handoff work is done; open items are the user's (push, checksum re-baseline, `.env`).
