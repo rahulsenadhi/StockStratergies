@@ -84,6 +84,14 @@ if errorlevel 1 (
     echo  ok PEAD downloader done >> "%LOG%"
 )
 
+echo [6b] Saving PEAD screener data for the Next.js app ... >> "%LOG%"
+"%PY%" precompute_pead_screener.py >> "%LOG%" 2>&1
+if errorlevel 1 (
+    echo  !! precompute_pead_screener.py FAILED with exit code %ERRORLEVEL% >> "%LOG%"
+) else (
+    echo  ok pead_screener.json done >> "%LOG%"
+)
+
 echo [7/12] Saving Monthly data for the Next.js app ... >> "%LOG%"
 "%PY%" precompute_ui_monthly.py >> "%LOG%" 2>&1
 if errorlevel 1 (

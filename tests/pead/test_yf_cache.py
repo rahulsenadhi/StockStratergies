@@ -105,3 +105,38 @@ def test_failed_fetch_is_not_cached(_tmp_cache_dir):
         assert yf_cache.get_snapshot("AAA.NS")["info"]["label"] == "LATER"
         assert mock_fetch.call_count == 2
     assert not list(_tmp_cache_dir.glob("*.tmp"))
+
+
+def _backdate(ticker, hours):
+    import os
+    old = time.time() - hours * 3600
+    os.utime(yf_cache._cache_path(ticker), (old, old))
+
+
+@pytest.mark.parametrize("missing", [
+    {"earnings_dates": None},     # Yahoo refused only the earnings call (29 Nov 2026)
+    {"info": {}},                 # empty info: market cap 0 drops the stock from the PEAD filter
+    {"cashflow": None},           # missing statement: Piotroski check drops the stock
+])
+def test_partial_snapshot_is_kept_only_a_few_hours(_tmp_cache_dir, missing):
+    """A half snapshot cached for 7 days hid every PEAD result for a week (29 Nov 2026).
+
+    Keeping it a few hours stops repeat live calls within one run (a stock with truly no
+    earnings dates, such as TECH.NS) while the next daily run tries Yahoo again.
+    """
+    partial = {**_fake_snap("PARTIAL"), **missing}
+    with patch.object(yf_cache, "_fetch_live", side_effect=[partial, _fake_snap("LATER")]) as mock_fetch:
+        assert yf_cache.get_snapshot("AAA.NS")["info"].get("label") in ("PARTIAL", None)
+        yf_cache.get_snapshot("AAA.NS")
+        assert mock_fetch.call_count == 1             # same run: no second live call
+        _backdate("AAA.NS", yf_cache.PARTIAL_MAX_AGE_HOURS + 1)
+        assert yf_cache.get_snapshot("AAA.NS")["info"]["label"] == "LATER"
+        assert mock_fetch.call_count == 2
+
+
+def test_complete_snapshot_still_kept_for_days(_tmp_cache_dir):
+    with patch.object(yf_cache, "_fetch_live", return_value=_fake_snap("FULL")) as mock_fetch:
+        yf_cache.get_snapshot("AAA.NS")
+        _backdate("AAA.NS", yf_cache.PARTIAL_MAX_AGE_HOURS + 1)
+        assert yf_cache.get_snapshot("AAA.NS")["info"]["label"] == "FULL"
+        assert mock_fetch.call_count == 1

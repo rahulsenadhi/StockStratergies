@@ -143,7 +143,12 @@ def run_incremental(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
     universe: list[str] | None = cfg["universe"]
     if universe is None:
         raise ValueError("cfg['universe'] required (load from build_universe output)")
+    candidates = len(universe)
     universe = filter_universe(universe)
+    if candidates and not universe:
+        msg = f"no stock of {candidates} passed the PEAD filter (Yahoo data likely missing)"
+        _write_status(cfg["status_path"], today, error=msg)
+        raise RuntimeError(msg)
 
     saved = load_events(cfg["events_path"])
     start = _window_start(saved, today)

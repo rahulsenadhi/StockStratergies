@@ -31,6 +31,11 @@ import yfinance as yf
 
 CACHE_DIR = Path("pead_data/yf_cache")
 DEFAULT_MAX_AGE_DAYS = 7
+# Yahoo can refuse one call (throttling) while the others load. A half snapshot kept for
+# DEFAULT_MAX_AGE_DAYS hid every PEAD result for a week (29 Nov 2026). Keeping it a few
+# hours stops repeat live calls within one run; the next daily run asks Yahoo again.
+PARTIAL_MAX_AGE_HOURS = 6
+_STATEMENTS = ("income_stmt", "balance_sheet", "cashflow")
 
 
 def _cache_path(ticker: str) -> Path:
@@ -43,6 +48,30 @@ def _is_fresh(path: Path, max_age_days: int) -> bool:
         return False
     age_days = (time.time() - path.stat().st_mtime) / 86400
     return age_days < max_age_days
+
+
+def _is_partial(snap: dict[str, Any]) -> bool:
+    """True when any part came back None (a yfinance error) or info is empty."""
+    return (
+        snap.get("earnings_dates") is None
+        or not snap.get("info")
+        or any(snap.get(k) is None for k in _STATEMENTS)
+    )
+
+
+def _read_cached(path: Path, max_age_days: int) -> dict[str, Any] | None:
+    """Cached snapshot if still fresh, else None (missing, stale, corrupt or old partial)."""
+    if not _is_fresh(path, max_age_days):
+        return None
+    try:
+        with open(path, "rb") as f:
+            snap = pickle.load(f)
+    except Exception:
+        return None  # corrupt cache: refetch
+    age_hours = (time.time() - path.stat().st_mtime) / 3600
+    if _is_partial(snap) and age_hours >= PARTIAL_MAX_AGE_HOURS:
+        return None
+    return snap
 
 
 def _fetch_live(ticker: str) -> dict[str, Any]:
@@ -72,14 +101,15 @@ def get_snapshot(
     max_age_days: int = DEFAULT_MAX_AGE_DAYS,
     force: bool = False,
 ) -> dict[str, Any]:
-    """Return cached snapshot for ticker; refetch if stale or missing."""
+    """Return cached snapshot for ticker; refetch if stale or missing.
+
+    A partial snapshot (see _is_partial) counts as fresh for PARTIAL_MAX_AGE_HOURS only.
+    """
     path = _cache_path(ticker)
-    if not force and _is_fresh(path, max_age_days):
-        try:
-            with open(path, "rb") as f:
-                return pickle.load(f)
-        except Exception:
-            pass  # fall through to refetch on corrupt cache
+    if not force:
+        cached = _read_cached(path, max_age_days)
+        if cached is not None:
+            return cached
     snap = _fetch_live(ticker)
     if snap.get("earnings_dates") is None and snap.get("income_stmt") is None:
         return snap  # yfinance failed (errors come back as None): do not cache, retry next call

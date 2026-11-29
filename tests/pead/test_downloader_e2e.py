@@ -109,6 +109,15 @@ def test_every_ticker_failing_is_an_error(tmp_path: Path):
     assert "yfinance" in status["error"]
 
 
+def test_filter_dropping_every_stock_is_an_error(tmp_path: Path):
+    """No stock passing the filter means Yahoo data is missing, not a quiet day (29 Nov 2026)."""
+    with patch("pead_downloader.filter_universe", lambda c, **kw: []):
+        with pytest.raises(RuntimeError, match="filter"):
+            pdl.run_incremental(_cfg(tmp_path, ["RELIANCE.NS", "INFY.NS"]))
+    status = json.loads((tmp_path / "last_run_status.json").read_text())
+    assert "filter" in status["error"]
+
+
 def test_one_ticker_failing_is_counted_not_fatal(tmp_path: Path):
     summary = pdl.run_incremental(_cfg(tmp_path, ["DOWN.NS", "INFY.NS"]))
     assert summary["rows_written"] == 2 and summary["failed_tickers"] == ["DOWN.NS"]
