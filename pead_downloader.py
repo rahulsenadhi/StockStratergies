@@ -20,12 +20,13 @@ from __future__ import annotations
 import json
 import math
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 
+from core.exit_monitor import IST
 from core.yf_cache import get_snapshot
 from pead_event_builder import build_event
 from pead_universe import filter_universe
@@ -47,8 +48,13 @@ def _default_cfg() -> dict[str, Any]:
         "live_signals_path": base / "live_signals.csv",
         "status_path": base / "last_run_status.json",
         "universe": None,                              # caller supplies
-        "today": date.today(),
+        "today": india_today(),
     }
+
+
+def india_today(now: datetime | None = None) -> date:
+    """India's calendar date. The PC clock may be on another time zone, so never date.today()."""
+    return (now or datetime.now(timezone.utc)).astimezone(IST).date()
 
 
 def _as_date(v: Any) -> date:
