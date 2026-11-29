@@ -1,5 +1,17 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-11-28 (Claude Code) - daily refresh task broken since 15 Nov
+
+- User: "continue". All earlier handoff work is done; open items are the user's (push, checksum re-baseline, `.env`).
+- Found: Windows task "NSE Strategy Hub Daily Refresh" fails every run (last 27 Nov, result 0x80070002 = file not
+  found). Its action is split at the space in the folder name: Command `C:\Users\User\Documents\Stocks\Nifty`,
+  Arguments `Momentum Rotation Stratergy\refresh_data.bat`. Likely from the 15 Nov settings edit. refresh_log.txt
+  last written 15 Nov, so no daily prices, PEAD refresh, fundamentals batches (sqlite unchanged since 26 Nov) or
+  holdings check have run automatically since then.
+- Fix: scripts/fix_refresh_task_path.ps1 sets the action to the quoted .bat path with the project folder as the
+  working folder; settings and triggers unchanged. Changing the task was blocked by the auto-mode permission check,
+  so the user must run it.
+
 ## Update 2026-11-26 latest+2 (Claude Code) - PEAD visible and refreshing again; filler rows removed
 
 - User: "ok continue also not able to see pead".
