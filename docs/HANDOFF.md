@@ -1,5 +1,19 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-11-29 later (Claude Code) - PEAD quiet-week ranking (user chose option B)
+
+- f1eb0d8: live SUE deciles - when fewer than 10 SUE values fall in the 7-day cohort, the cohort widens to the
+  90 days up to the result day (never later). pead_cohort.compute_cohort_deciles(min_cohort, fallback_days),
+  off by default, so pead_build_history/backtest deciles are unchanged.
+- Saved events re-ranked once with the new rule (real run): 15 events in the last 90 days changed decile;
+  GRASIM 13 Nov 5 -> 10 but Piotroski 6 < 7, so live_signals.csv still empty (correct). pead_screener.json rebuilt.
+  Backup of the old PEAD files in session scratchpad only.
+- Review (cavecrew-reviewer): daily re-ranking of saved rows would let a late Yahoo result change past
+  decisions, so daily runs rank new rows only (test added). Fallback counts valid SUE values (kept: a decile
+  needs real values).
+- Checks: .venv pytest 767 passed, 3 skipped. Protected files changed: pead_cohort.py, pead_downloader.py
+  (user must re-baseline). Not pushed.
+
 ## Update 2026-11-29 (Claude Code) - PEAD run date uses India time
 
 - User: "continue". 7e00599: pead_downloader default run date now comes from `india_today()` (IST), not
