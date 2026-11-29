@@ -15,7 +15,8 @@ from core.sue import assign_deciles
 
 
 def compute_cohort_deciles(events: pd.DataFrame, window_td: int = 5,
-                           allow_future: bool = True) -> pd.DataFrame:
+                           allow_future: bool = True, min_cohort: int = 0,
+                           fallback_days: int = 0) -> pd.DataFrame:
     """Assign SUE decile per event using a rolling cohort window.
 
     NOTE: window_td is approximated as calendar days here (5 td ≈ 7 cal days).
@@ -24,6 +25,10 @@ def compute_cohort_deciles(events: pd.DataFrame, window_td: int = 5,
         backtest where all events are already known.
     allow_future=False: cohort = [rd-window, rd]. Use for LIVE signal
         generation to avoid look-ahead bias.
+    min_cohort / fallback_days: when the window holds fewer than min_cohort
+        SUE values, widen its start to rd - fallback_days (end unchanged), so
+        the best result of a quiet week can still reach decile 10. Off by
+        default, so historical deciles are unchanged.
     """
     events = events.copy()
     events["sue_decile"] = float("nan")
@@ -33,6 +38,9 @@ def compute_cohort_deciles(events: pd.DataFrame, window_td: int = 5,
         lower = rd - cal_window
         upper = rd + cal_window if allow_future else rd
         mask = (events["result_date"] >= lower) & (events["result_date"] <= upper)
+        if fallback_days and events.loc[mask, "sue"].notna().sum() < min_cohort:
+            wide_lower = min(lower, rd - timedelta(days=fallback_days))
+            mask = (events["result_date"] >= wide_lower) & (events["result_date"] <= upper)
         cohort = events.loc[mask, "sue"].tolist()
         deciles = assign_deciles(cohort)
         cohort_idx = events.loc[mask].index.tolist()

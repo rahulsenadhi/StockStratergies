@@ -37,6 +37,8 @@ LOOKBACK_DAYS = 150       # every run re-checks results this recent (Yahoo adds 
 GAP_OVERLAP_DAYS = 14     # after a long gap, restart this far before the newest saved result
 MEDIAN_DAYS = 365         # P/B sector median: events reported in the year up to each result day
 LIVE_DAYS = 90            # 60 trading days held ~ 90 calendar days
+MIN_WEEK_RESULTS = 10     # a week with fewer results is ranked against the last FALLBACK_DAYS
+FALLBACK_DAYS = 90
 SNAPSHOT_MAX_AGE_DAYS = 1
 WORKERS = 8
 
@@ -118,7 +120,10 @@ def _no_future_medians(both: pd.DataFrame) -> pd.Series:
 
 
 def _rank_new(new_df: pd.DataFrame, saved: pd.DataFrame, start: date) -> pd.DataFrame:
-    """Sector medians and live deciles for new rows, ranked with saved events; no later event is used."""
+    """Sector medians and live deciles for new rows, ranked with saved events; no later event is used.
+
+    Saved rows keep their decile: a result added late must not change a past decision.
+    """
     new_df = new_df.assign(_new=True)
     context = pd.DataFrame()
     if not saved.empty:
@@ -126,7 +131,8 @@ def _rank_new(new_df: pd.DataFrame, saved: pd.DataFrame, start: date) -> pd.Data
         context = saved[dates >= start - timedelta(days=MEDIAN_DAYS)].assign(_new=False)
     both = pd.concat([context, new_df], ignore_index=True)
     both["result_date"] = both["result_date"].map(_as_date)
-    ranked = compute_cohort_deciles(both, window_td=5, allow_future=False)
+    ranked = compute_cohort_deciles(both, window_td=5, allow_future=False,
+                                    min_cohort=MIN_WEEK_RESULTS, fallback_days=FALLBACK_DAYS)
     out = both.assign(pb_sector_median=_no_future_medians(both), sue_decile=ranked["sue_decile"])
     out = out[out["_new"].astype(bool)].drop(columns="_new")
     return mark_qualifies(out)

@@ -139,3 +139,28 @@ def test_sector_median_uses_only_events_known_by_the_result_day(tmp_path: Path):
     df = pd.read_parquet(tmp_path / "events.parquet")
     jul = df[(df["ticker"] == "INFY.NS") & (df["result_date"].astype(str).str[:10] == "2026-07-23")].iloc[0]
     assert jul["pb_sector_median"] == 2.0     # median of EARLY (1.0) and INFY itself (3.0); LATE ignored
+
+
+
+def test_quiet_week_new_result_is_ranked_against_90_days(tmp_path: Path):
+    """GRASIM case (13 Nov 2026): best result of a quiet week must reach the top decile."""
+    week = [dict(_stub_build_event(f"W{i}.NS", date(2026, 10, 18), "Q", 1.0), sue=float(i), sue_decile=1.0)
+            for i in range(2)]
+    older = [dict(_stub_build_event(f"O{i}.NS", date(2026, 9, 1), "Q", 1.0), sue=float(i), sue_decile=5.0)
+             for i in range(30)]
+    append_events(tmp_path / "events.parquet", [*week, *older])
+    only_oct = {"RELIANCE.NS": {"earnings_dates": _earnings([("2026-10-20 06:00", 15.0)])}}
+    with patch.dict(SNAPSHOTS, only_oct, clear=True):
+        summary = pdl.run_incremental(_cfg(tmp_path, ["RELIANCE.NS"]))
+    df = pd.read_parquet(tmp_path / "events.parquet")
+    row = df[df["ticker"] == "RELIANCE.NS"].iloc[0]
+    assert row["sue_decile"] == 10 and bool(row["qualifies_long"])   # best of 33 results in 90 days
+    assert summary["rows_written"] == 1
+
+
+def test_saved_deciles_are_not_changed_by_a_late_result(tmp_path: Path):
+    saved = dict(_stub_build_event("P0.NS", date(2026, 10, 21), "Q", 1.0), sue=1.0, sue_decile=7.0)
+    append_events(tmp_path / "events.parquet", [saved])
+    pdl.run_incremental(_cfg(tmp_path, ["RELIANCE.NS"]))      # adds RELIANCE 20 Oct, a day earlier
+    df = pd.read_parquet(tmp_path / "events.parquet")
+    assert df[df["ticker"] == "P0.NS"]["sue_decile"].iloc[0] == 7.0

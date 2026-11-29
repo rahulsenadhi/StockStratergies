@@ -53,3 +53,45 @@ def test_mark_qualifies_short_diagnostic():
     for _, row in short_only.iterrows():
         assert row["sue_decile"] == 1
         assert row["piotroski"] <= 3
+
+
+def _quiet_week_events():
+    """3 results in the week of 13 Nov (best SUE=100) and 40 results 30-60 days earlier."""
+    week = [{"ticker": f"W{i}.NS", "result_date": date(2026, 11, 13), "sue": s}
+            for i, s in enumerate([100.0, 50.0, 1.0])]
+    older = [{"ticker": f"O{i}.NS", "result_date": date(2026, 10, 14) - timedelta(days=i % 30), "sue": float(i)}
+             for i in range(40)]
+    return pd.DataFrame(week + older)
+
+
+def _decile(df, ticker):
+    return df.loc[df["ticker"] == ticker, "sue_decile"].iloc[0]
+
+
+def test_quiet_week_without_fallback_caps_the_best_result_below_10():
+    out = compute_cohort_deciles(_quiet_week_events(), window_td=5, allow_future=False)
+    assert _decile(out, "W0.NS") < 10
+
+
+def test_quiet_week_falls_back_to_the_last_90_days():
+    out = compute_cohort_deciles(_quiet_week_events(), window_td=5, allow_future=False,
+                                 min_cohort=10, fallback_days=90)
+    assert _decile(out, "W0.NS") == 10      # best of 43 results in 90 days
+    assert _decile(out, "W2.NS") <= 2       # weak result stays weak
+
+
+def test_busy_week_keeps_the_weekly_cohort():
+    week = [{"ticker": f"W{i}.NS", "result_date": date(2026, 11, 13), "sue": float(i)} for i in range(12)]
+    older = [{"ticker": f"O{i}.NS", "result_date": date(2026, 10, 1), "sue": 1000.0 + i} for i in range(40)]
+    out = compute_cohort_deciles(pd.DataFrame(week + older), window_td=5, allow_future=False,
+                                 min_cohort=10, fallback_days=90)
+    assert _decile(out, "W11.NS") == 10     # older huge SUEs are not used when the week has 10+
+
+
+def test_fallback_never_uses_later_results():
+    rows = [{"ticker": "A.NS", "result_date": date(2026, 11, 13), "sue": 5.0}]
+    rows += [{"ticker": f"L{i}.NS", "result_date": date(2026, 11, 20) + timedelta(days=i % 3), "sue": 100.0 + i}
+             for i in range(30)]
+    out = compute_cohort_deciles(pd.DataFrame(rows), window_td=5, allow_future=False,
+                                 min_cohort=10, fallback_days=90)
+    assert _decile(out, "A.NS") == 1        # alone on its day: later results do not count
