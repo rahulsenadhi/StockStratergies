@@ -11,6 +11,21 @@
 - Fix: scripts/fix_refresh_task_path.ps1 sets the action to the quoted .bat path with the project folder as the
   working folder; settings and triggers unchanged. Changing the task was blocked by the auto-mode permission check,
   so the user must run it.
+- 29 Nov: user ran the script; task fixed. Catch-up run (started 00:37, finished 01:35 PC time) exit 0. Prices to
+  27 Nov (2,169 OK, 766 failed = usual Yahoo-missing set; NSE fill 16 stocks), Momentum backtest, Monthly/IPO/Home,
+  holdings (8 open: 5 to sell, 3 hold), Today's plan, Stock check all ok; company-report batch resumed (1,045 left).
+- PEAD step failed: "yfinance unreachable for all 54 tickers". Cause: Yahoo refused only the earnings_dates call
+  (throttling after the 2,935-stock price download) while statements loaded; core/yf_cache cached those half
+  snapshots for 7 days (55 of 56), so a re-run silently filtered to 0 stocks and reported success.
+- 4318a6f: yf_cache keeps a partial snapshot (earnings_dates/statement None or empty info) only 6 hours;
+  pead_downloader raises and writes a status error when the filter leaves 0 stocks; refresh_data.bat step [6b] now
+  rebuilds pead_screener.json (it was never in the daily refresh). Bad cache files deleted; PEAD re-run: 54 stocks,
+  105 results, 0 new (latest saved 13 Nov). Review (cavecrew-reviewer) risks on refetch storms and other partial
+  parts fixed with tests; skipped: screener rebuilding after a failed PEAD step (harmless, same events).
+- Checks: pytest 758 passed, 3 skipped. Protected files changed (user must re-baseline checksums): core/yf_cache.py,
+  pead_downloader.py (plus the earlier list). Not pushed.
+- Noted, not changed: pead_downloader uses date.today() (PC is Pacific time); with a 150-day window it only shifts
+  the window by one day.
 
 ## Update 2026-11-26 latest+2 (Claude Code) - PEAD visible and refreshing again; filler rows removed
 
