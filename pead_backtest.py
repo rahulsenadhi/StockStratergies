@@ -1,6 +1,8 @@
 """PEAD historical backtest engine.
 
-Reads events.parquet + price CSVs. Equal-weight, unlimited concurrent positions.
+Reads events.parquet + price CSVs. Each new position gets 1/MAX_POSITIONS of equity
+(capped by cash); no buy when all slots are used. A result is bought at the next trading
+day's open, also when it came out on a non-trading day (e.g. a Saturday).
 Exits at min(entry+60td, day_before_next_result). Long-only.
 """
 from __future__ import annotations
@@ -17,6 +19,7 @@ from core.data_io import load_ohlcv
 from pead_portfolio import Portfolio, lookup_next_result
 
 HOLD_DAYS = 60   # trading days
+MAX_POSITIONS = 10
 
 
 def _next_trading_day(idx: pd.DatetimeIndex, d: date) -> date | None:
@@ -81,25 +84,29 @@ def run_backtest(
                 reason = "60D" if exit_due == sixty_td else "NEXT_EARNINGS"
                 p.close(tk, exit_date=today, exit_px=float(exit_px), reason=reason)
 
-        # 2. Entries — events with result_date == prev trading day
+        # 2. Entries — results from the previous trading day up to yesterday
+        #    (a Saturday result is bought on Monday)
         prev_td = _prev_trading_day(idx, today)
         if prev_td is None:
             continue
         yest_events = events[
-            (events["result_date"] == prev_td) & (events["qualifies_long"])
+            (events["result_date"] >= prev_td) & (events["result_date"] < today)
+            & (events["qualifies_long"])
         ]
         if yest_events.empty:
             continue
-        total_after = len(p.open) + len(yest_events)
-        cash_per_new = p.cash / total_after if total_after > 0 else 0
+        equity = p.equity_curve[-1][1] if p.equity_curve else p.cash
+        slot = equity / MAX_POSITIONS
         for _, ev in yest_events.iterrows():
             tk = ev["ticker"]
+            if len(p.open) >= MAX_POSITIONS:
+                break
             if tk in p.open or tk not in opens.columns:
                 continue
             px = opens.loc[ts, tk]
             if pd.isna(px) or px <= 0:
                 continue
-            shares = int(cash_per_new // float(px))
+            shares = int(min(slot, p.cash) // float(px))
             if shares == 0:
                 continue
             sixty_td = _td_offset(idx, today, HOLD_DAYS) or end

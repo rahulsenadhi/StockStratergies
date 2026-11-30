@@ -72,3 +72,6 @@ ui_plan_state.json.tmp
 /factor_research.json
 /ui_stock_check.json
 /data/nse_bhavcopy/
+
+# rerank_all backup of saved PEAD results
+pead_data/events.parquet.bak
