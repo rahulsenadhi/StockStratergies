@@ -1,5 +1,26 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-11-30 (Claude Code) - PEAD on ~900 stocks, PEAD database, quality rule
+
+- User: "the pead stratergy has only 4 stocks tested", then asked for a database and better accuracy, then chose
+  "Test variants" and picked "Quality 6+ of 8" from the results.
+- Commits (not pushed): 73de7ac wider stock list (pead_candidates.py, pead_warm_cache.py, downloader backfill);
+  1d7a551 backtest buys weekend results and sizes 1/10 of equity per position; dade6c9 data (457 stocks, 7,898
+  results); e3d305f core/pead_store.py (pead_data/pead.sqlite3, Yahoo data kept as first seen, git-ignored) and
+  research_pead_rules.py; ec7fda8 buy rule = SUE decile 10 + P/B <= sector median + company-report quality 6+ of 8
+  (pead_quality.py), replacing Piotroski >= 7.
+- Rule test (pead_rule_research.json, avg 60-day return per signal / backtest CAGR / worst fall): Piotroski 7+
+  +3.1% / 3.4% / -11.2%; Piotroski else quality +7.1% / 10.5% / -11.4%; quality only +10.3% / 15.9% / -6.0%; no
+  quality check +8.0% / 27.5% / -14.8% (mostly 2023). 2024-26 only: quality ~+7.5% per signal vs ~+3.5% others.
+  Limits: four rules tried on the same data; company-report dates are estimated; no costs; banks are 'unknown'
+  quality so never bought.
+- Backtest now 69 trades, win 68%, CAGR 15.9%, worst fall -6.0%. Sharpe 6.4 in pead_kpis.csv looks too high
+  (not checked). live_signals.csv: CCL, PVRINOX, VRLLOG, GALAXYSURF.
+- Checks: .venv pytest 815 passed, 3 skipped; web vitest 442 passed, 1 failed (tests/glossary.test.ts expects 28
+  terms, finds 31 - not touched in this work); tsc and eslint clean on changed web files.
+- User to do: re-baseline checksums (core/fundamentals.py, core/yf_cache.py, pead_downloader.py, pead_backtest.py,
+  run_all.py, pead_cohort.py, pead_dashboard.py, precompute_pead_screener.py, PEAD output files); push the branch.
+
 ## Update 2026-11-29 later (Claude Code) - PEAD quiet-week ranking (user chose option B)
 
 - f1eb0d8: live SUE deciles - when fewer than 10 SUE values fall in the 7-day cohort, the cohort widens to the
