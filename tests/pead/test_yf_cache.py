@@ -158,3 +158,18 @@ def test_fetch_records_which_parts_raised():
         assert yf_cache._fetch_live("A.NS")["errors"] == []
     with patch("core.yf_cache.yf.Ticker", lambda t: _Refused()):
         assert yf_cache._fetch_live("A.NS")["errors"] == ["earnings_dates"]
+
+
+def test_live_fetch_is_recorded_in_the_pead_database(_tmp_cache_dir, monkeypatch):
+    from core import pead_store
+    db = _tmp_cache_dir / "pead.sqlite3"
+    monkeypatch.setattr(yf_cache, "STORE_DB", db)
+    with patch("core.yf_cache._fetch_live", return_value=_fake_snap()):
+        yf_cache.get_snapshot("A.NS")
+    assert list(pead_store.read_table("earnings", db_path=db)["ticker"]) == ["A.NS"]
+
+
+def test_database_error_does_not_break_the_fetch(_tmp_cache_dir, monkeypatch):
+    monkeypatch.setattr(yf_cache, "STORE_DB", _tmp_cache_dir / "missing" / "\0bad")
+    with patch("core.yf_cache._fetch_live", return_value=_fake_snap()):
+        assert yf_cache.get_snapshot("A.NS")["info"]["sector"] == "IT"

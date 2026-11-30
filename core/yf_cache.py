@@ -20,6 +20,7 @@ Returns dict shape:
 """
 from __future__ import annotations
 
+import logging
 import os
 import pickle
 import time
@@ -30,6 +31,7 @@ from typing import Any
 import yfinance as yf
 
 CACHE_DIR = Path("pead_data/yf_cache")
+STORE_DB = Path("pead_data/pead.sqlite3")   # every live fetch is also kept here (core/pead_store)
 DEFAULT_MAX_AGE_DAYS = 7
 # Yahoo can refuse one call (throttling) while the others load. A half snapshot kept for
 # DEFAULT_MAX_AGE_DAYS hid every PEAD result for a week (29 Nov 2026). Keeping it a few
@@ -99,6 +101,15 @@ def _fetch_live(ticker: str) -> dict[str, Any]:
     return snap
 
 
+def _record(ticker: str, snap: dict[str, Any]) -> None:
+    """Keep the fetch in the PEAD database; a database problem must not stop the fetch."""
+    try:
+        from core.pead_store import record
+        record(ticker, snap, snap.get("fetched_at") or date.today(), STORE_DB)
+    except Exception as e:
+        logging.warning("PEAD database not updated for %s: %s", ticker, e)
+
+
 def get_snapshot(
     ticker: str,
     max_age_days: int = DEFAULT_MAX_AGE_DAYS,
@@ -116,6 +127,7 @@ def get_snapshot(
     snap = _fetch_live(ticker)
     if snap.get("earnings_dates") is None and snap.get("income_stmt") is None:
         return snap  # yfinance failed (errors come back as None): do not cache, retry next call
+    _record(ticker, snap)
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".pkl.tmp")
     try:

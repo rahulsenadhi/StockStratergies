@@ -75,3 +75,6 @@ ui_plan_state.json.tmp
 
 # rerank_all backup of saved PEAD results
 pead_data/events.parquet.bak
+pead_data/pead.sqlite3
+pead_data/pead.sqlite3-wal
+pead_data/pead.sqlite3-shm

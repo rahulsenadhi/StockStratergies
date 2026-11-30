@@ -48,6 +48,14 @@ def _cfg(tmp_path, universe, **kw):
             "status_path": tmp_path / "status.json", "universe": universe, "today": TODAY, **kw}
 
 
+@pytest.fixture(autouse=True)
+def _no_network_pb():
+    """rerank_all recomputes P/B; never reach Yahoo from tests."""
+    stub = {"sector": "IT", "price": 10.0, "book_value": 10.0, "pb": 1.0}
+    with patch("pead_downloader.get_price_and_book_value", lambda t, as_of: stub):
+        yield
+
+
 @pytest.fixture()
 def calls():
     seen = []
@@ -130,3 +138,14 @@ def test_rerank_all_keeps_a_backup(tmp_path):
     append_events(path, [_event("A.NS", date(2025, 1, 1), "Q", 1.0)])
     pdl.rerank_all(path)
     assert (tmp_path / "events.parquet.bak").exists()
+
+
+def test_rerank_all_recomputes_pb_with_the_as_of_rule(tmp_path):
+    """Results saved before the book-value fix carry today's book value; re-ranking fixes them."""
+    path = tmp_path / "events.parquet"
+    append_events(path, [_event("A.NS", date(2025, 1, 1), "Q", 1.0)])
+    fixed = {"sector": "IT", "price": 30.0, "book_value": 15.0, "pb": 2.0}
+    with patch("pead_downloader.get_price_and_book_value", lambda t, as_of: fixed):
+        pdl.rerank_all(path)
+    row = pd.read_parquet(path).iloc[0]
+    assert row["pb"] == 2.0 and row["book_value"] == 15.0 and row["price_at_result"] == 30.0

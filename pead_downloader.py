@@ -28,6 +28,7 @@ from typing import Any
 import pandas as pd
 
 from core.exit_monitor import IST
+from core.fundamentals import get_price_and_book_value
 from core.yf_cache import get_snapshot
 from pead_event_builder import build_event
 from pead_universe import filter_universe
@@ -226,6 +227,14 @@ def run_incremental(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
     return summary
 
 
+def _recompute_pb(events: pd.DataFrame) -> pd.DataFrame:
+    """Price, book value and P/B with the current as-of rule (results saved before the
+    30 Nov 2026 fix used today's book value)."""
+    got = [get_price_and_book_value(t, d) for t, d in zip(events["ticker"], events["result_date"])]
+    return events.assign(price_at_result=[g["price"] for g in got], book_value=[g["book_value"] for g in got],
+                         pb=[g["pb"] for g in got])
+
+
 def rerank_all(events_path: Path) -> int:
     """One-time: re-rank every saved result with the live rule (no later result is used).
 
@@ -236,6 +245,7 @@ def rerank_all(events_path: Path) -> int:
     if events.empty:
         return 0
     events = events.assign(result_date=events["result_date"].map(_as_date))
+    events = _recompute_pb(events)
     start = min(events["result_date"])
     ranked = _rank_new(events.drop(columns=["pb_sector_median", "sue_decile"], errors="ignore"),
                        pd.DataFrame(), start)
