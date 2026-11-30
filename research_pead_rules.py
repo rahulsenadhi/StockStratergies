@@ -124,7 +124,9 @@ def main() -> None:
     args = ap.parse_args()
     events = pd.read_parquet(args.events)
     closes, opens = _load_price_panels(tickers=set(events["ticker"]))
-    _print(run(events, closes, opens, quality_groups))
+    # saved results carry their quality group since 30 Nov 2026; score again only if missing
+    saved = "quality" in events.columns and events["quality"].notna().all()
+    _print(run(events, closes, opens, (lambda ev: ev["quality"]) if saved else quality_groups))
 
 
 if __name__ == "__main__":

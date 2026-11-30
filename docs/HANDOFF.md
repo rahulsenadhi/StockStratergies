@@ -14,8 +14,11 @@
   quality check +8.0% / 27.5% / -14.8% (mostly 2023). 2024-26 only: quality ~+7.5% per signal vs ~+3.5% others.
   Limits: four rules tried on the same data; company-report dates are estimated; no costs; banks are 'unknown'
   quality so never bought.
-- Backtest now 69 trades, win 68%, CAGR 15.9%, worst fall -6.0%. Sharpe 6.4 in pead_kpis.csv looks too high
-  (not checked). live_signals.csv: CCL, PVRINOX, VRLLOG, GALAXYSURF.
+- Fix (later commit): pead_backtest marked equity only on days with a new buy (68 rows in 4 years), so Sharpe
+  (6.4), worst fall and CAGR start date were wrong. Now marked every trading day (last known close if a day has
+  none). Corrected: quality rule 69 trades, win 68%, CAGR 11.5%, worst fall -9.0%, Sharpe 1.3. Rule table
+  re-run (CAGR / worst fall): Piotroski 1.2% / -12.2%; mixed 7.5% / -12.5%; quality 11.5% / -9.0%; no check
+  19.2% / -17.7%. Same order as before. live_signals.csv: CCL, PVRINOX, VRLLOG, GALAXYSURF.
 - Checks: .venv pytest 815 passed, 3 skipped; web vitest 442 passed, 1 failed (tests/glossary.test.ts expects 28
   terms, finds 31 - not touched in this work); tsc and eslint clean on changed web files.
 - User to do: re-baseline checksums (core/fundamentals.py, core/yf_cache.py, pead_downloader.py, pead_backtest.py,

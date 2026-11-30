@@ -40,6 +40,36 @@ def _prev_trading_day(idx: pd.DatetimeIndex, d: date) -> date | None:
     return before[-1].date() if len(before) else None
 
 
+def _buy_results(p: Portfolio, events: pd.DataFrame, idx: pd.DatetimeIndex, ts: pd.Timestamp,
+                 opens: pd.DataFrame, end: date) -> None:
+    """Buy qualifying results from the previous trading day up to yesterday at today's open."""
+    today = ts.date()
+    prev_td = _prev_trading_day(idx, today)
+    if prev_td is None:
+        return
+    todays = events[(events["result_date"] >= prev_td) & (events["result_date"] < today)
+                    & (events["qualifies_long"])]
+    if todays.empty:
+        return
+    equity = p.equity_curve[-1][1] if p.equity_curve else p.cash
+    slot = equity / MAX_POSITIONS
+    for _, ev in todays.iterrows():
+        tk = ev["ticker"]
+        if len(p.open) >= MAX_POSITIONS:
+            break
+        if tk in p.open or tk not in opens.columns:
+            continue
+        px = opens.loc[ts, tk]
+        if pd.isna(px) or px <= 0:
+            continue
+        shares = int(min(slot, p.cash) // float(px))
+        if shares == 0:
+            continue
+        p.buy(ticker=tk, entry_date=today, entry_px=float(px), shares=shares,
+              exit_due=_td_offset(idx, today, HOLD_DAYS) or end,
+              sue=float(ev["sue"]), period_type=str(ev["period_type"]))
+
+
 def run_backtest(
     events: pd.DataFrame,
     closes: pd.DataFrame,
@@ -59,6 +89,7 @@ def run_backtest(
     _mask = ((pd.Series(idx.date) >= start) & (pd.Series(idx.date) <= end)).values
     trading_days = idx[_mask]
 
+    marks = closes.ffill()   # a held stock with no close today keeps its last price, not 0
     for ts in trading_days:
         today = ts.date()
 
@@ -84,43 +115,15 @@ def run_backtest(
                 reason = "60D" if exit_due == sixty_td else "NEXT_EARNINGS"
                 p.close(tk, exit_date=today, exit_px=float(exit_px), reason=reason)
 
-        # 2. Entries — results from the previous trading day up to yesterday
+        # 2. Entries - results from the previous trading day up to yesterday
         #    (a Saturday result is bought on Monday)
-        prev_td = _prev_trading_day(idx, today)
-        if prev_td is None:
-            continue
-        yest_events = events[
-            (events["result_date"] >= prev_td) & (events["result_date"] < today)
-            & (events["qualifies_long"])
-        ]
-        if yest_events.empty:
-            continue
-        equity = p.equity_curve[-1][1] if p.equity_curve else p.cash
-        slot = equity / MAX_POSITIONS
-        for _, ev in yest_events.iterrows():
-            tk = ev["ticker"]
-            if len(p.open) >= MAX_POSITIONS:
-                break
-            if tk in p.open or tk not in opens.columns:
-                continue
-            px = opens.loc[ts, tk]
-            if pd.isna(px) or px <= 0:
-                continue
-            shares = int(min(slot, p.cash) // float(px))
-            if shares == 0:
-                continue
-            sixty_td = _td_offset(idx, today, HOLD_DAYS) or end
-            p.buy(
-                ticker=tk, entry_date=today, entry_px=float(px),
-                shares=shares, exit_due=sixty_td,
-                sue=float(ev["sue"]), period_type=str(ev["period_type"]),
-            )
+        _buy_results(p, events, idx, ts, opens, end)
 
         # 3. Mark to market
         mtm = p.cash
         for tk, pos in p.open.items():
-            if tk in closes.columns and not pd.isna(closes.loc[ts, tk]):
-                mtm += pos.shares * float(closes.loc[ts, tk])
+            mark = marks.loc[ts, tk] if tk in marks.columns else math.nan
+            mtm += pos.shares * (pos.entry_px if pd.isna(mark) else float(mark))
         p.equity_curve.append((today, mtm))
 
     return {

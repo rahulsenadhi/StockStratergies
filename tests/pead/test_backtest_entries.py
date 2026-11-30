@@ -49,3 +49,30 @@ def test_no_buy_when_all_slots_are_used():
     events = [_ev(f"S{i}.NS", date(2026, 1, 5)) for i in range(n)]
     res = _run(events, [f"S{i}.NS" for i in range(n)])
     assert len(res["trades"]) == pb.MAX_POSITIONS
+
+
+def test_equity_is_recorded_every_trading_day():
+    """Before: a day with no new buy skipped the mark-to-market, so the curve had a row only
+    on buy days (68 rows in 4 years) and Sharpe / worst fall were measured on that thin curve."""
+    res = _run([_ev("A.NS", date(2026, 1, 5))], ["A.NS"])
+    days = pd.bdate_range("2026-01-01", "2026-12-31")
+    assert len(res["equity_curve"]) == len(days)          # every trading day
+
+
+def test_fall_while_holding_shows_in_the_equity_curve():
+    px = _panel(["A.NS"])
+    px.loc["2026-02-02":"2026-02-27", "A.NS"] = 50.0        # halves while held, recovers before exit
+    res = pb.run_backtest(events=pd.DataFrame([_ev("A.NS", date(2026, 1, 5))]), closes=px, opens=px,
+                          start=date(2026, 1, 1), end=date(2026, 12, 31), initial_cash=1_000_000)
+    eq = res["equity_curve"].set_index("date")["equity"]
+    assert eq.min() < 0.96 * 1_000_000                      # one 10% slot halving = about -5% equity
+
+
+def test_missing_close_uses_the_last_known_price():
+    """A day with no close for a held stock must not count the position as worth 0."""
+    px = _panel(["A.NS"])
+    px.loc["2026-02-10", "A.NS"] = float("nan")
+    res = pb.run_backtest(events=pd.DataFrame([_ev("A.NS", date(2026, 1, 5))]), closes=px, opens=px,
+                          start=date(2026, 1, 1), end=date(2026, 12, 31), initial_cash=1_000_000)
+    eq = res["equity_curve"]["equity"]
+    assert eq.min() > 0.99 * 1_000_000
