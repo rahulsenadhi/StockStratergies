@@ -46,6 +46,7 @@ LIMITS = [
     'Monthly uses today\'s list of stocks for every past month.',
     'Signals are every buy the rules allowed, not only the trades there was cash for.',
 ]
+PEAD_NOTE = 'Checked separately in research_pead_rules.py (pead_rule_research.json); PEAD buys only quality 6+ of 8'
 LUCK_NOTE = ('Eleven checks were tested on each strategy, so one of them can look good by luck. '
              'Trust a check more when it helped in most years for more than one strategy.')
 NOT_AVAILABLE = ['Price to book', 'Piotroski current ratio', 'Piotroski long-term debt',
@@ -143,7 +144,7 @@ def run(root: Path, snapshot_id: str, *, loaders: dict | None = None, history_ro
             strategies[name] = {'error': f'{type(exc).__name__}: {exc}', 'detail': traceback.format_exc(limit=3)}
     doc = {'version': 1, 'generated_at': datetime.now(IST).isoformat(timespec='seconds'), 'snapshot_id': snapshot_id,
            'mode': 'estimated', 'limits': LIMITS, 'luck_note': LUCK_NOTE, 'check_labels': CHECK_LABELS,
-           'strategies': strategies, 'pead': 'Not enough history (4 trades)', 'not_available': NOT_AVAILABLE}
+           'strategies': strategies, 'pead': PEAD_NOTE, 'not_available': NOT_AVAILABLE}
     _atomic_write(root / OUT_NAME, doc)
     return doc
 

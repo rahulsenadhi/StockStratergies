@@ -20,7 +20,8 @@ COLUMN_LABELS = {
     "ticker": "Company / ticker", "sector": "Industry", "result_date": "Result date",
     "period_type": "Reporting period", "sue": "Earnings strength (SUE)",
     "sue_decile": "Earnings group (1–10)", "eps_actual": "Latest profit per share",
-    "eps_expected": "Previous-four average", "piotroski": "Financial checks passed (0–9)",
+    "eps_expected": "Previous-four average", "quality": "Quality (6+ of 8 is high)",
+    "piotroski": "Financial checks passed (0–9)",
     "pb": "Price / book value", "pb_sector_median": "Industry middle P/B",
     "qualifies_long": "Eligible in saved run", "entry_date": "Entry date",
     "exit_date": "Exit date", "entry_price": "Entry price", "exit_price": "Exit price",
@@ -86,7 +87,6 @@ def qualification_checks(row) -> list[dict]:
     result = []
     for label, value, threshold, comparison in [
         ("Earnings rank: decile 10", row.get("sue_decile"), 10, "eq"),
-        ("Piotroski: at least 7 / 9", row.get("piotroski"), 7, "ge"),
         ("P/B: at or below sector median", row.get("pb"), row.get("pb_sector_median"), "le"),
     ]:
         n, limit = _number(value), _number(threshold)
@@ -95,6 +95,10 @@ def qualification_checks(row) -> list[dict]:
             passed = n == limit if comparison == "eq" else n >= limit if comparison == "ge" else n <= limit
             state = "Pass" if passed else "Fail"
         result.append({"Rule": label, "Value": _fmt(value), "Benchmark": _fmt(threshold), "State": state})
+    quality = row.get("quality")
+    known = quality in ("high", "middle", "low")
+    result.insert(1, {"Rule": "Quality: at least 6 of 8 checks", "Value": quality if known else "Not recorded",
+                      "Benchmark": "high", "State": ("Pass" if quality == "high" else "Fail") if known else "Missing"})
     return result
 
 
@@ -162,8 +166,11 @@ def _glossary_expander() -> None:
             "- **Earnings strength (SUE):** how far the latest profit per share is above or below its "
             "previous-four-period average, allowing for how variable those earnings were. Zero means near "
             "the average; positive is above; negative is below. This is not percentage growth or a comparison with analyst forecasts.\n"
-            "- **Financial strength (Piotroski):** how many of nine accounting checks passed. This strategy "
-            "requires at least seven. A high score does not make a stock safe.\n"
+            "- **Quality (company reports):** how many of eight checks on the company's reports passed "
+            "(profit, cash, debt, margins and similar). This strategy requires at least six. Banks are not scored. "
+            "A high count does not make a stock safe.\n"
+            "- **Financial strength (Piotroski):** how many of nine accounting checks passed in Yahoo's reports. "
+            "Shown for reference; it no longer decides a buy. A high score does not make a stock safe.\n"
             "- **Price / book value (P/B):** share price divided by accounting value per share. "
             "The strategy compares it with the middle value among industry peers. Lower alone does not mean a good investment.\n"
             "- **Earnings group (decile):** one of ten ranked groups; 10 is the strongest in the saved comparison set.\n"
@@ -217,7 +224,7 @@ def _tab_live_open() -> None:
             st.caption(f"Result dates in this list: {_coverage(df)}")
             _show_table(
             df.reindex(columns=["ticker", "sector", "sue", "sue_decile", "eps_actual",
-                "eps_expected", "piotroski", "pb", "pb_sector_median",
+                "eps_expected", "quality", "piotroski", "pb", "pb_sector_median",
                 "result_date", "period_type"]),
             )
         st.download_button(
@@ -370,7 +377,7 @@ def _tab_screener() -> None:
         c1, c2, c3, c4 = st.columns(4)
         sue_min = c1.slider("Minimum earnings strength (SUE)", -5.0, 5.0, -3.0, 0.1,
                             help="Above zero means profit per share is above its recent average. Not percentage growth.", key="pead_sue")
-        pio_min = c2.slider("Minimum financial checks passed", 0, 9, 5, help="Piotroski: number of nine accounting checks passed. Strategy requires 7.", key="pead_pio")
+        pio_min = c2.slider("Minimum financial checks passed", 0, 9, 5, help="Piotroski: number of nine accounting checks passed. For reference; the strategy now uses the quality count.", key="pead_pio")
         pb_max = c3.number_input("Maximum price / book value", value=10.0, help="P/B compares price with accounting value per share. Lower alone does not mean a good investment.", key="pead_pb")
         sectors = c4.multiselect("Industry", sorted(ev["sector"].dropna().unique().tolist()), key="pead_sectors")
     st.caption(f"Active filters: earnings strength ≥ {sue_min:g} · financial checks ≥ {pio_min}/9 · price/book ≤ {pb_max:g} · "

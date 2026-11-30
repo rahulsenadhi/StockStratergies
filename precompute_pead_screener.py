@@ -32,6 +32,7 @@ COLS = {
     "eps_actual": "epsActual",
     "eps_expected": "epsExpected",
     "piotroski": "piotroski",
+    "quality": "quality",
     "pb": "pb",
     "pb_sector_median": "pbSectorMedian",
     "qualifies_long": "qualifiesLong",

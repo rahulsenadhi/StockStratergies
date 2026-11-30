@@ -16,7 +16,7 @@ def _make_events(n=30, ref_date=date(2026, 4, 20)):
                 "sector": "IT" if i < 15 else "Energy",
                 "result_date": ref_date + timedelta(days=(i % 5) - 2),
                 "sue": float(i),  # 0..n-1
-                "piotroski": 8 if i % 2 == 0 else 4,
+                "quality": "high" if i % 2 == 0 else "low",
                 "pb": 1.0,
                 "pb_sector_median": 2.0,
             }
@@ -38,10 +38,11 @@ def test_mark_qualifies_long():
     df = compute_cohort_deciles(df, window_td=5)
     df = mark_qualifies(df)
     long_only = df[df["qualifies_long"]]
-    # Must satisfy: decile==10 AND piotroski>=7 AND pb<=pb_sector_median
+    # Must satisfy: decile==10 AND quality high (6+ of 8) AND pb<=pb_sector_median
+    assert not long_only.empty
     for _, row in long_only.iterrows():
         assert row["sue_decile"] == 10
-        assert row["piotroski"] >= 7
+        assert row["quality"] == "high"
         assert row["pb"] <= row["pb_sector_median"]
 
 
@@ -52,7 +53,7 @@ def test_mark_qualifies_short_diagnostic():
     short_only = df[df["qualifies_short"]]
     for _, row in short_only.iterrows():
         assert row["sue_decile"] == 1
-        assert row["piotroski"] <= 3
+        assert row["quality"] == "low"
 
 
 def _quiet_week_events():

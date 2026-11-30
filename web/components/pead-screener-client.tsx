@@ -10,6 +10,12 @@ const num = (v: number | null, d = 2): string => (v == null ? "—" : v.toFixed(
 const field = "rounded-md border px-3 py-1.5 text-sm w-full font-mono tabular-nums";
 const TH = "px-3 py-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground";
 const THR = `${TH} text-right`;
+const QUALITY_LABEL: Record<string, string> = {
+  high: "High (6+ of 8)",
+  middle: "Middle (4–5)",
+  low: "Low (0–3)",
+  unknown: "—",
+};
 
 export function PeadScreenerClient({
   rows,
@@ -19,13 +25,13 @@ export function PeadScreenerClient({
   sectors: string[];
 }) {
   const [sueMin, setSueMin] = useState(-3);
-  const [pioMin, setPioMin] = useState(5);
+  const [highQualityOnly, setHighQualityOnly] = useState(false);
   const [pbMax, setPbMax] = useState(10);
   const [selected, setSelected] = useState<string[]>([]);
 
   const filtered = useMemo(
-    () => filterScreener(rows, { sueMin, pioMin, pbMax, sectors: selected }),
-    [rows, sueMin, pioMin, pbMax, selected],
+    () => filterScreener(rows, { sueMin, highQualityOnly, pbMax, sectors: selected }),
+    [rows, sueMin, highQualityOnly, pbMax, selected],
   );
 
   const toggleSector = (s: string): void =>
@@ -54,17 +60,14 @@ export function PeadScreenerClient({
             onChange={(e) => setSueMin(parseFloat(e.target.value))}
           />
         </label>
-        <label className="block">
-          <span className="text-xs font-medium text-muted-foreground">Piotroski min (0–9)</span>
+        <label className="flex items-end gap-2 pb-1.5">
           <input
-            type="number"
-            step={1}
-            min={0}
-            max={9}
-            className={field}
-            value={Number.isFinite(pioMin) ? pioMin : ""}
-            onChange={(e) => setPioMin(parseFloat(e.target.value))}
+            type="checkbox"
+            className="h-4 w-4"
+            checked={highQualityOnly}
+            onChange={(e) => setHighQualityOnly(e.target.checked)}
           />
+          <span className="text-sm">Quality 6+ of 8 only (the buy rule)</span>
         </label>
         <label className="block">
           <span className="text-xs font-medium text-muted-foreground">P/B max</span>
@@ -122,6 +125,7 @@ export function PeadScreenerClient({
               <th className={`${TH} text-left`}>Result</th>
               <th className={THR}>SUE</th>
               <th className={THR}>Decile</th>
+              <th className={`${TH} text-left`}>Quality</th>
               <th className={THR}>Piotroski</th>
               <th className={THR}>P/B</th>
               <th className={THR}>Sector P/B</th>
@@ -146,6 +150,7 @@ export function PeadScreenerClient({
                 <td className="px-3 py-1.5 text-right font-mono tabular-nums">
                   {r.sueDecile == null ? "—" : r.sueDecile.toFixed(0)}
                 </td>
+                <td className="px-3 py-1.5 text-muted-foreground">{QUALITY_LABEL[r.quality ?? "unknown"]}</td>
                 <td className="px-3 py-1.5 text-right font-mono tabular-nums">
                   {r.piotroski == null ? "—" : r.piotroski.toFixed(0)}
                 </td>

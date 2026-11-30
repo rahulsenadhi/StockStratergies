@@ -60,4 +60,4 @@ def test_output_has_limits_and_luck_note(tmp_path):
     out = rf.run(tmp_path, sid, loaders=loaders(), history_root=root)
     assert out['limits'] and 'luck' in out['luck_note'].lower()
     assert 'Price to book' in out['not_available']
-    assert out['pead'].startswith('Not enough history')
+    assert out['pead'].startswith('Checked separately')

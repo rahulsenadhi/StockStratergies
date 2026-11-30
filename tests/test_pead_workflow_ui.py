@@ -8,8 +8,9 @@ import pead_dashboard as dashboard
 
 
 def test_unknown_is_not_failed_or_passed():
-    checks = dashboard.qualification_checks({"sue_decile": 10, "piotroski": 6, "pb": 2})
+    checks = dashboard.qualification_checks({"sue_decile": 10, "quality": "middle", "pb": 2})
     assert [c["State"] for c in checks] == ["Pass", "Fail", "Missing"]
+    assert dashboard.qualification_checks({"sue_decile": 10, "pb": 1, "pb_sector_median": 2})[1]["State"] == "Missing"
 
 
 def test_empty_live_feed_does_not_block_screen(tmp_path, monkeypatch):

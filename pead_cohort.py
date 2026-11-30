@@ -50,17 +50,20 @@ def compute_cohort_deciles(events: pd.DataFrame, window_td: int = 5,
 
 
 def mark_qualifies(events: pd.DataFrame) -> pd.DataFrame:
-    """Apply entry rules from spec §2.
+    """Entry rules.
 
-    qualifies_long  = decile == 10 AND piotroski >= 7 AND pb <= pb_sector_median
-    qualifies_short = decile ==  1 AND piotroski <= 3                  (diagnostic)
+    qualifies_long  = decile == 10 AND quality == 'high' AND pb <= pb_sector_median
+    qualifies_short = decile ==  1 AND quality == 'low'                (diagnostic)
+
+    quality = company-report quality count (pead_quality): 'high' is 6+ of 8 checks.
+    It replaced Yahoo Piotroski >= 7 on 30 Nov 2026 (research_pead_rules.py: Piotroski
+    was missing for most results). No quality column means no buy.
     """
     events = events.copy()
     top = events["sue_decile"] == 10
     bot = events["sue_decile"] == 1
-    pio_ok = events["piotroski"] >= 7
-    pio_bad = events["piotroski"] <= 3
+    quality = events["quality"] if "quality" in events.columns else pd.Series("unknown", index=events.index)
     pb_ok = events["pb"] <= events["pb_sector_median"]
-    events["qualifies_long"] = (top & pio_ok & pb_ok).fillna(False)
-    events["qualifies_short"] = (bot & pio_bad).fillna(False)
+    events["qualifies_long"] = (top & (quality == "high") & pb_ok).fillna(False).astype(bool)
+    events["qualifies_short"] = (bot & (quality == "low")).fillna(False).astype(bool)
     return events

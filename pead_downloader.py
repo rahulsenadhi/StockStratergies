@@ -34,6 +34,7 @@ from pead_event_builder import build_event
 from pead_universe import filter_universe
 from pead_cohort import compute_cohort_deciles, mark_qualifies
 from pead_events_store import append_events, load_events
+from pead_quality import quality_groups
 
 LOOKBACK_DAYS = 150       # every run re-checks results this recent (Yahoo adds EPS a few days late)
 GAP_OVERLAP_DAYS = 14     # after a long gap, restart this far before the newest saved result
@@ -150,7 +151,7 @@ def _rank_new(new_df: pd.DataFrame, saved: pd.DataFrame, start: date) -> pd.Data
 
     Saved rows keep their decile: a result added late must not change a past decision.
     """
-    new_df = new_df.assign(_new=True)
+    new_df = new_df.assign(_new=True, quality=quality_groups(new_df))
     context = pd.DataFrame()
     if not saved.empty:
         dates = saved["result_date"].map(_as_date)
@@ -182,7 +183,9 @@ def run_incremental(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
     if universe is None:
         raise ValueError("cfg['universe'] required (load from build_universe output)")
     candidates = len(universe)
-    universe = filter_universe(universe)
+    # Piotroski no longer decides a buy (pead_cohort.mark_qualifies), so a stock with
+    # fewer than 2 Yahoo annual reports is kept.
+    universe = filter_universe(universe, require_piotroski=False)
     if candidates and not universe:
         msg = f"no stock of {candidates} passed the PEAD filter (Yahoo data likely missing)"
         _write_status(cfg["status_path"], today, error=msg)

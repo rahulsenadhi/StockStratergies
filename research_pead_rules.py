@@ -18,7 +18,6 @@ from __future__ import annotations
 import argparse
 import json
 import math
-from collections import defaultdict
 from datetime import date
 from pathlib import Path
 from typing import Callable
@@ -27,6 +26,7 @@ import pandas as pd
 
 from pead_backtest import _load_price_panels, run_backtest
 from pead_diagnostics import attach_fwd_60d, compute_kpis
+from pead_quality import quality_groups
 
 OUT = Path("pead_rule_research.json")
 EVENTS = Path("pead_data/events.parquet")
@@ -84,29 +84,6 @@ def _clean(d: dict) -> dict:
             for k, v in d.items()}
 
 
-def company_report_quality(events: pd.DataFrame) -> pd.Series:
-    """Quality count group per event from the company-report snapshot as of its result day."""
-    from core.factor_checks import evaluate
-    from core.fundamentals_store import DEFAULT_ROOT, as_of_many
-    from research_factors import newest_snapshot
-
-    sid = newest_snapshot(DEFAULT_ROOT)
-    if sid is None:
-        return pd.Series(["unknown"] * len(events), index=events.index)
-    days = pd.to_datetime(events["result_date"]).dt.date
-    wanted = defaultdict(set)
-    for t, d in zip(events["ticker"], days):
-        wanted[t].add(d)
-    # One company at a time: holding every company's snapshots at once ran the PC out of memory.
-    groups: dict[tuple[str, date], str] = {}
-    for t, ds in wanted.items():
-        snaps = as_of_many(t, sorted(ds), mode="estimated", snapshot_id=sid, root=DEFAULT_ROOT)
-        for d, snap in snaps.items():
-            groups[(t, d)] = evaluate(snap, None).outcomes["quality_count"]
-        del snaps
-    return pd.Series([groups[(t, d)] for t, d in zip(events["ticker"], days)], index=events.index)
-
-
 def run(events: pd.DataFrame, closes: pd.DataFrame, opens: pd.DataFrame,
         quality_of: Callable[[pd.DataFrame], pd.Series], out: Path = OUT,
         start: date = START, end: date | None = None) -> dict:
@@ -147,7 +124,7 @@ def main() -> None:
     args = ap.parse_args()
     events = pd.read_parquet(args.events)
     closes, opens = _load_price_panels(tickers=set(events["ticker"]))
-    _print(run(events, closes, opens, company_report_quality))
+    _print(run(events, closes, opens, quality_groups))
 
 
 if __name__ == "__main__":

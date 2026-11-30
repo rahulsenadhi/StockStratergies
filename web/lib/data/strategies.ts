@@ -559,6 +559,8 @@ export type PeadScreenerRow = {
   epsActual: number | null;
   epsExpected: number | null;
   piotroski: number | null;
+  /** Company-report quality count group; "high" = 6+ of 8 checks (the PEAD buy rule). */
+  quality?: "high" | "middle" | "low" | "unknown" | null;
   pb: number | null;
   pbSectorMedian: number | null;
   qualifiesLong: boolean | null;

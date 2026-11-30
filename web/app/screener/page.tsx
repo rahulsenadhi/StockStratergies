@@ -13,7 +13,8 @@ export default async function ScreenerPage() {
       <h1 className="mb-1 text-2xl font-bold">PEAD Screener</h1>
       <p className="mb-4 text-sm text-muted-foreground">
         Post-Earnings-Announcement Drift candidates. Filter the earnings universe by SUE
-        (earnings surprise), Piotroski F-Score (quality), P/B (valuation), and sector.
+        (earnings surprise), quality (company-report checks, 6+ of 8 is high), P/B (valuation),
+        and sector.
       </p>
 
       {rows.length === 0 ? (

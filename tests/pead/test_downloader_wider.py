@@ -149,3 +149,24 @@ def test_rerank_all_recomputes_pb_with_the_as_of_rule(tmp_path):
         pdl.rerank_all(path)
     row = pd.read_parquet(path).iloc[0]
     assert row["pb"] == 2.0 and row["book_value"] == 15.0 and row["price_at_result"] == 30.0
+
+
+def test_stocks_without_yahoo_piotroski_are_kept(tmp_path, calls):
+    """Quality (company reports) decides a buy now, so the Yahoo annual-report check is off."""
+    seen = {}
+
+    def keep(candidates, **kw):
+        seen.update(kw)
+        return candidates
+
+    with patch("pead_downloader.filter_universe", keep):
+        pdl.run_incremental(_cfg(tmp_path, ["RECENT.NS"]))
+    assert seen.get("require_piotroski") is False
+
+
+def test_new_results_get_their_quality_group(tmp_path, calls):
+    with patch("pead_downloader.quality_groups",
+               lambda ev: pd.Series(["middle"] * len(ev), index=ev.index, dtype=object)):
+        pdl.run_incremental(_cfg(tmp_path, ["DUE.NS"], history_days=6 * 365))
+    df = pd.read_parquet(tmp_path / "events.parquet")
+    assert not df.empty and (df["quality"] == "middle").all() and not df["qualifies_long"].any()

@@ -14,6 +14,7 @@ def test_to_records_camelcases_and_cleans():
             "result_date": ["2026-03-31"],
             "sue": [1.23],
             "piotroski": [7.0],
+            "quality": ["high"],
             "pb": [float("nan")],
             "qualifies_long": [True],
         }
@@ -26,6 +27,7 @@ def test_to_records_camelcases_and_cleans():
     assert r["resultDate"] == "2026-03-31"
     assert r["sue"] == 1.23
     assert r["piotroski"] == 7.0
+    assert r["quality"] == "high"
     assert r["pb"] is None  # NaN -> None
     assert r["qualifiesLong"] is True
 
