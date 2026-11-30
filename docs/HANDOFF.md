@@ -19,8 +19,8 @@
   none). Corrected: quality rule 69 trades, win 68%, CAGR 11.5%, worst fall -9.0%, Sharpe 1.3. Rule table
   re-run (CAGR / worst fall): Piotroski 1.2% / -12.2%; mixed 7.5% / -12.5%; quality 11.5% / -9.0%; no check
   19.2% / -17.7%. Same order as before. live_signals.csv: CCL, PVRINOX, VRLLOG, GALAXYSURF.
-- Checks: .venv pytest 815 passed, 3 skipped; web vitest 442 passed, 1 failed (tests/glossary.test.ts expects 28
-  terms, finds 31 - not touched in this work); tsc and eslint clean on changed web files.
+- Checks: .venv pytest 818 passed, 3 skipped; web vitest 443 passed after 61c3bb6 (glossary.test.ts expected 28
+  terms; T1-T3 were added 7 Nov, count updated); tsc and eslint clean on changed web files.
 - User to do: re-baseline checksums (core/fundamentals.py, core/yf_cache.py, pead_downloader.py, pead_backtest.py,
   run_all.py, pead_cohort.py, pead_dashboard.py, precompute_pead_screener.py, PEAD output files); push the branch.
 
