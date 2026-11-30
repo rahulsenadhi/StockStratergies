@@ -68,8 +68,8 @@ if errorlevel 1 (
     echo  ok sell-rule research done >> "%LOG%"
 )
 
-echo [5/12] Pre-warming PEAD yfinance cache ... >> "%LOG%"
-"%PY%" -c "from concurrent.futures import ThreadPoolExecutor; import pandas as pd; from core.yf_cache import get_snapshot; u = pd.read_csv('data/universe/universe.csv')['yf_ticker'].dropna().tolist(); print(f'Warming {len(u)} tickers'); ex = ThreadPoolExecutor(max_workers=12); list(ex.map(get_snapshot, u)); print('Cache warm')" >> "%LOG%" 2>&1
+echo [5/12] Pre-warming PEAD Yahoo data (adds up to 150 new stocks a day) ... >> "%LOG%"
+"%PY%" pead_warm_cache.py >> "%LOG%" 2>&1
 if errorlevel 1 (
     echo  !! yfinance cache warm FAILED >> "%LOG%"
 ) else (
@@ -90,6 +90,14 @@ if errorlevel 1 (
     echo  !! precompute_pead_screener.py FAILED with exit code %ERRORLEVEL% >> "%LOG%"
 ) else (
     echo  ok pead_screener.json done >> "%LOG%"
+)
+
+echo [6c] PEAD backtest on all saved results ... >> "%LOG%"
+"%PY%" pead_backtest.py >> "%LOG%" 2>&1
+if errorlevel 1 (
+    echo  !! pead_backtest.py FAILED with exit code %ERRORLEVEL% >> "%LOG%"
+) else (
+    echo  ok PEAD backtest done >> "%LOG%"
 )
 
 echo [7/12] Saving Monthly data for the Next.js app ... >> "%LOG%"

@@ -140,3 +140,21 @@ def test_complete_snapshot_still_kept_for_days(_tmp_cache_dir):
         _backdate("AAA.NS", yf_cache.PARTIAL_MAX_AGE_HOURS + 1)
         assert yf_cache.get_snapshot("AAA.NS")["info"]["label"] == "FULL"
         assert mock_fetch.call_count == 1
+
+
+def test_fetch_records_which_parts_raised():
+    """'No result dates' (None returned) differs from a refused call (raised): PEAD skips only the first."""
+    class _T:
+        info = {"marketCap": 1}
+        earnings_dates = None
+        income_stmt = balance_sheet = cashflow = pd.DataFrame({"a": [1]})
+
+    class _Refused(_T):
+        @property
+        def earnings_dates(self):
+            raise RuntimeError("Too Many Requests")
+
+    with patch("core.yf_cache.yf.Ticker", lambda t: _T()):
+        assert yf_cache._fetch_live("A.NS")["errors"] == []
+    with patch("core.yf_cache.yf.Ticker", lambda t: _Refused()):
+        assert yf_cache._fetch_live("A.NS")["errors"] == ["earnings_dates"]

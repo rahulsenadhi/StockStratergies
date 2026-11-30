@@ -14,7 +14,7 @@ export const CANDIDATE_NOTE =
 export const PEAD_NOTE = "PEAD has no saved signals; screen companies on the PEAD page.";
 export const GROWTH_NOTE =
   "Each line starts at 0% at the start of the window, or at its own first test date if later, " +
-  "so lines can cover different periods. PEAD is not shown (4 completed trades).";
+  "so lines can cover different periods. PEAD is not shown; see its own page.";
 export const STRATEGIES_NOTE = "Gross results over different test periods; not a ranking of future performance.";
 export const HOW_TO_READ =
   "Per year (CAGR) is annualised growth over each strategy’s whole test. Worst fall is the " +

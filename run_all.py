@@ -69,7 +69,9 @@ PIPELINES = {
         [PY, 'momentum_edge_backtest.py'],
     ],
     'PEAD': [
+        [PY, 'pead_warm_cache.py'],
         [PY, 'pead_downloader.py'],
+        [PY, 'pead_backtest.py'],
     ],
 }
 

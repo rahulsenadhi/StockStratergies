@@ -123,8 +123,9 @@ def run_backtest(
     }
 
 
-def _load_price_panels(folder: str = "momentum_edge_data") -> tuple[pd.DataFrame, pd.DataFrame]:
-    ohlcv, _ = load_ohlcv(folder)
+def _load_price_panels(folder: str = "data/nse_bse",
+                       tickers: set[str] | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+    ohlcv, _ = load_ohlcv(folder, whitelist=tickers)
     closes = pd.DataFrame({tk: df["Close"] for tk, df in ohlcv.items()}).sort_index()
     opens = pd.DataFrame({tk: df["Open"] for tk, df in ohlcv.items()}).sort_index()
     return closes, opens
@@ -132,22 +133,23 @@ def _load_price_panels(folder: str = "momentum_edge_data") -> tuple[pd.DataFrame
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--events", default="pead_data/historical_events.parquet")
-    ap.add_argument("--start", required=True, type=lambda s: date.fromisoformat(s))
-    ap.add_argument("--end", required=True, type=lambda s: date.fromisoformat(s))
+    ap.add_argument("--events", default="pead_data/events.parquet",
+                    help="saved results, kept current by the daily refresh")
+    ap.add_argument("--start", default=date(2021, 1, 1), type=lambda s: date.fromisoformat(s))
+    ap.add_argument("--end", default=date.today(), type=lambda s: date.fromisoformat(s))
     ap.add_argument("--flavor", default="both", choices=["Q", "A", "both"])
     ap.add_argument("--cash", type=float, default=1_000_000)
     ap.add_argument("--trades-out", default="pead_trades.csv")
     ap.add_argument("--equity-out", default="pead_equity.csv")
-    ap.add_argument("--price-folder", default="momentum_edge_data",
-                    help="OHLCV folder (momentum_edge_data has OHLCV; data/ is close-only)")
+    ap.add_argument("--price-folder", default="data/nse_bse",
+                    help="OHLCV folder (data/nse_bse is updated daily; momentum_edge_data stopped Jun 2026)")
     args = ap.parse_args()
 
     events = pd.read_parquet(args.events)
     if args.flavor != "both":
         events = events[events["period_type"] == args.flavor]
 
-    closes, opens = _load_price_panels(folder=args.price_folder)
+    closes, opens = _load_price_panels(folder=args.price_folder, tickers=set(events["ticker"]))
     result = run_backtest(
         events=events, closes=closes, opens=opens,
         start=args.start, end=args.end, initial_cash=args.cash,

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import math
+import shutil
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -41,6 +42,9 @@ MIN_WEEK_RESULTS = 10     # a week with fewer results is ranked against the last
 FALLBACK_DAYS = 90
 SNAPSHOT_MAX_AGE_DAYS = 1
 WORKERS = 8
+HISTORY_DAYS = 6 * 365    # a stock new to PEAD gets this much history once (Yahoo keeps ~25 quarters)
+DUE_DAYS = 60             # last result this old: next one is due, ask Yahoo daily
+PENDING_DAYS = 30         # a result day this recent with no EPS yet: ask Yahoo daily
 
 
 def _default_cfg() -> dict[str, Any]:
@@ -63,9 +67,26 @@ def _as_date(v: Any) -> date:
     return pd.Timestamp(v).date()
 
 
+def result_due(df: pd.DataFrame | None, today: date) -> bool:
+    """True when Yahoo may have a new result: none known, the last is DUE_DAYS old,
+    or a result day in the last PENDING_DAYS has no EPS yet."""
+    if df is None or df.empty or "Reported EPS" not in df.columns:
+        return True
+    rows = [(ts.date() if hasattr(ts, "date") else _as_date(ts), eps) for ts, eps in df["Reported EPS"].items()]
+    reported = [d for d, eps in rows if pd.notna(eps) and d <= today]
+    if not reported or (today - max(reported)).days >= DUE_DAYS:
+        return True
+    return any(pd.isna(eps) and today - timedelta(days=PENDING_DAYS) <= d <= today for d, eps in rows)
+
+
 def _reported(ticker: str, start: date, end: date) -> list[tuple[str, date, float]]:
-    """(ticker, result date, reported EPS) from yfinance earnings_dates within [start, end]."""
-    df = get_snapshot(ticker, max_age_days=SNAPSHOT_MAX_AGE_DAYS).get("earnings_dates")
+    """(ticker, result date, reported EPS) from yfinance earnings_dates within [start, end].
+
+    The weekly cache is used unless a result is due; ~900 daily refetches would be throttled.
+    """
+    df = get_snapshot(ticker).get("earnings_dates")
+    if df is None or result_due(df, end):
+        df = get_snapshot(ticker, max_age_days=SNAPSHOT_MAX_AGE_DAYS).get("earnings_dates")
     if df is None:
         df = get_snapshot(ticker, force=True).get("earnings_dates")
     if df is None:
@@ -80,10 +101,14 @@ def _reported(ticker: str, start: date, end: date) -> list[tuple[str, date, floa
     return out
 
 
-def _fetch_all(universe: list[str], start: date, end: date) -> tuple[list[tuple[str, date, float]], list[str]]:
+def _fetch_all(universe: list[str], start: date, end: date,
+               starts: dict[str, date] | None = None) -> tuple[list[tuple[str, date, float]], list[str]]:
+    """starts: per-ticker window start (stocks new to PEAD); others use start."""
+    starts = starts or {}
+
     def one(t):
         try:
-            return t, _reported(t, start, end), None
+            return t, _reported(t, starts.get(t, start), end), None
         except Exception as e:  # one ticker failing must not stop the rest
             return t, [], e
     declared, failed = [], []
@@ -164,7 +189,11 @@ def run_incremental(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
 
     saved = load_events(cfg["events_path"])
     start = _window_start(saved, today)
-    declared, failed = _fetch_all(universe, start, today)
+    history_days = int(cfg.get("history_days") or 0)
+    known_tickers = set() if saved.empty else set(saved["ticker"])
+    starts = {t: today - timedelta(days=history_days) for t in universe
+              if history_days and t not in known_tickers}
+    declared, failed = _fetch_all(universe, start, today, starts)
     if universe and len(failed) == len(universe):
         msg = f"yfinance unreachable for all {len(universe)} tickers"
         _write_status(cfg["status_path"], today, error=msg)
@@ -173,7 +202,10 @@ def run_incremental(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
     known = set() if saved.empty else {(t, _as_date(d)) for t, d in zip(saved["ticker"], saved["result_date"])}
     rows = [build_event(ticker=t, result_date=rd, period_type="Q", eps_actual=eps)
             for t, rd, eps in declared if (t, rd) not in known]
-    new_df = _rank_new(pd.DataFrame(rows), saved, start) if rows else pd.DataFrame()
+    # context reaches back only as far as the oldest new result (a stock that produced no
+    # result must not widen the ranking to 6 years on every daily run)
+    rank_start = min([start, *(r["result_date"] for r in rows)])
+    new_df = _rank_new(pd.DataFrame(rows), saved, rank_start) if rows else pd.DataFrame()
     if not new_df.empty:
         append_events(cfg["events_path"], new_df.to_dict("records"))
     _write_live(cfg["live_signals_path"], cfg["events_path"], today)
@@ -186,11 +218,43 @@ def run_incremental(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
         "qualified_long": int(new_df["qualifies_long"].sum()) if not new_df.empty else 0,
         "qualified_short": int(new_df["qualifies_short"].sum()) if not new_df.empty else 0,
         "universe_size": len(universe),
+        "new_stocks_backfilled": len(starts),
         "failed_tickers": failed,
         "error": None,
     }
     _write_status(cfg["status_path"], today, summary=summary)
     return summary
+
+
+def rerank_all(events_path: Path) -> int:
+    """One-time: re-rank every saved result with the live rule (no later result is used).
+
+    Daily runs never re-rank saved rows. Use this after adding many stocks at once, so old
+    results are ranked against every stock, the same way new results are.
+    """
+    events = load_events(events_path)
+    if events.empty:
+        return 0
+    events = events.assign(result_date=events["result_date"].map(_as_date))
+    start = min(events["result_date"])
+    ranked = _rank_new(events.drop(columns=["pb_sector_median", "sue_decile"], errors="ignore"),
+                       pd.DataFrame(), start)
+    shutil.copy2(events_path, Path(str(events_path) + ".bak"))   # saved decisions change: keep the old file
+    tmp = Path(events_path).with_suffix(".parquet.tmp")
+    ranked.to_parquet(tmp, index=False)
+    tmp.replace(events_path)
+    return len(ranked)
+
+
+def _main_universe() -> list[str]:
+    """Candidates that already have Yahoo data (pead_warm_cache adds more each day);
+    the old 56-stock list if no candidate file exists yet."""
+    from pead_candidates import CANDIDATES_CSV, OLD_LIST_CSV, read_candidates, ready
+    if CANDIDATES_CSV.exists():
+        return ready(read_candidates(CANDIDATES_CSV))
+    if OLD_LIST_CSV.exists():
+        return pd.read_csv(OLD_LIST_CSV)["yf_ticker"].dropna().tolist()
+    raise SystemExit("ERROR: no PEAD stock list - run pead_warm_cache.py first")
 
 
 def _write_status(path: Path, today: date, summary: dict | None = None,
@@ -205,12 +269,9 @@ def _write_status(path: Path, today: date, summary: dict | None = None,
 
 if __name__ == "__main__":
     import sys
-    from pathlib import Path as _P
-    universe_csv = _P("data/universe/universe.csv")
-    if universe_csv.exists():
-        u = pd.read_csv(universe_csv)["yf_ticker"].dropna().tolist()
-    else:
-        print("ERROR: data/universe/universe.csv missing — run build_universe.py first")
-        sys.exit(1)
-    summary = run_incremental({"universe": u})
+    if "--rerank-all" in sys.argv:
+        n = rerank_all(_default_cfg()["events_path"])
+        print(f"Re-ranked {n} saved PEAD results")
+        sys.exit(0)
+    summary = run_incremental({"universe": _main_universe(), "history_days": HISTORY_DAYS})
     print(json.dumps(summary, indent=2, default=str))

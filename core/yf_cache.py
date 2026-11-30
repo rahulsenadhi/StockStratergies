@@ -77,12 +77,15 @@ def _read_cached(path: Path, max_age_days: int) -> dict[str, Any] | None:
 def _fetch_live(ticker: str) -> dict[str, Any]:
     """One pass of yfinance — pull every attr we need for PEAD."""
     t = yf.Ticker(ticker)
-    snap: dict[str, Any] = {"fetched_at": date.today()}
+    # errors: parts that raised (refused/throttled). A part that is None without an error
+    # means Yahoo has no such data for the stock (e.g. no result dates listed).
+    snap: dict[str, Any] = {"fetched_at": date.today(), "errors": []}
 
     def _safe_attr(attr: str):
         try:
             return getattr(t, attr)
         except Exception:
+            snap["errors"].append(attr)
             return None
 
     snap["earnings_dates"] = _safe_attr("earnings_dates")

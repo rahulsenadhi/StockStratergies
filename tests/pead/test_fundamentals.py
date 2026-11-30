@@ -63,8 +63,70 @@ def test_get_price_and_book_value(mock_get):
         "bookValue": 500.0,
         "regularMarketPrice": 2500.0,
     })
-    info = get_price_and_book_value("ZZZ_NOLOCAL.NS", as_of=date(2026, 4, 21))
+    # today's info price/book only stand in for a result reported in the last few days
+    info = get_price_and_book_value("ZZZ_NOLOCAL.NS", as_of=date.today())
     assert info["sector"] == "Energy"
     assert info["price"] == 2500.0
     assert info["book_value"] == 500.0
     assert math.isclose(info["pb"], 5.0)
+
+
+def _balance(cols):
+    """yfinance-shaped annual balance sheet: columns = fiscal year ends."""
+    return pd.DataFrame({pd.Timestamp(d): {"Stockholders Equity": eq, "Ordinary Shares Number": sh}
+                         for d, (eq, sh) in cols.items()})
+
+
+def _px(folder, ticker, closes):
+    folder.mkdir(parents=True, exist_ok=True)
+    idx = pd.Index(pd.to_datetime(list(closes)), name="Date")
+    pd.DataFrame({"Close": list(closes.values())}, index=idx).to_csv(folder / f"{ticker}.csv")
+
+
+@patch("core.fundamentals.get_snapshot")
+def test_price_comes_from_daily_prices_before_result_day(mock_get, tmp_path, monkeypatch):
+    """data/nse_bse is updated daily; momentum_edge_data stopped in Jun 2026 and has ~160 stocks."""
+    mock_get.return_value = _snap(info={"sector": "IT", "regularMarketPrice": 999.0},
+                                  balance_sheet=_balance({"2026-03-31": (1000.0, 100.0)}))
+    daily, old = tmp_path / "nse_bse", tmp_path / "momentum_edge_data"
+    _px(daily, "AAA.NS", {"2026-11-10": 40.0, "2026-11-12": 50.0, "2026-11-13": 70.0})
+    _px(old, "AAA.NS", {"2026-06-01": 30.0})
+    _px(old, "BBB.NS", {"2026-11-11": 20.0})
+    monkeypatch.setattr("core.fundamentals.PRICE_FOLDERS", (daily, old))
+    got = get_price_and_book_value("AAA.NS", as_of=date(2026, 11, 13))
+    assert got["price"] == 50.0 and math.isclose(got["pb"], 5.0)   # last close before the result day
+    assert get_price_and_book_value("BBB.NS", as_of=date(2026, 11, 13))["price"] == 20.0
+
+
+@patch("core.fundamentals.get_snapshot")
+def test_book_value_is_from_last_balance_sheet_before_result(mock_get, tmp_path, monkeypatch):
+    """Today's info.bookValue must not be used for a 2022 result (look-ahead)."""
+    mock_get.return_value = _snap(info={"sector": "IT", "bookValue": 999.0},
+                                  balance_sheet=_balance({"2021-03-31": (1000.0, 100.0),
+                                                          "2025-03-31": (5000.0, 100.0)}))
+    _px(tmp_path / "d", "AAA.NS", {"2022-01-10": 50.0})
+    monkeypatch.setattr("core.fundamentals.PRICE_FOLDERS", (tmp_path / "d",))
+    got = get_price_and_book_value("AAA.NS", as_of=date(2022, 1, 12))
+    assert got["book_value"] == 10.0 and math.isclose(got["pb"], 5.0)
+
+
+@patch("core.fundamentals.get_snapshot")
+def test_no_balance_sheet_before_an_old_result_gives_no_pb(mock_get, tmp_path, monkeypatch):
+    mock_get.return_value = _snap(info={"sector": "IT", "bookValue": 999.0, "regularMarketPrice": 1.0},
+                                  balance_sheet=_balance({"2025-03-31": (5000.0, 100.0)}))
+    _px(tmp_path / "d", "AAA.NS", {"2022-01-10": 50.0})
+    monkeypatch.setattr("core.fundamentals.PRICE_FOLDERS", (tmp_path / "d",))
+    assert math.isnan(get_price_and_book_value("AAA.NS", as_of=date(2022, 1, 12))["pb"])
+
+
+@patch("core.fundamentals.get_snapshot")
+def test_stale_or_unusable_local_price_is_not_used(mock_get, tmp_path, monkeypatch):
+    """A June close must not price a November result; today's price must not price an old one."""
+    mock_get.return_value = _snap(info={"sector": "IT", "bookValue": 10.0, "regularMarketPrice": 999.0})
+    _px(tmp_path / "old", "AAA.NS", {"2026-06-01": 30.0})
+    (tmp_path / "old" / "NOCLOSE.NS.csv").write_text("Date,Open\n2026-11-10,5\n")
+    monkeypatch.setattr("core.fundamentals.PRICE_FOLDERS", (tmp_path / "old",))
+    assert math.isnan(get_price_and_book_value("AAA.NS", as_of=date(2025, 11, 13))["price"])
+    assert math.isnan(get_price_and_book_value("AAA.NS", as_of=date.today() - pd.Timedelta(days=30))["price"])
+    got = get_price_and_book_value("NOCLOSE.NS", as_of=date(2025, 11, 13))
+    assert math.isnan(got["price"])

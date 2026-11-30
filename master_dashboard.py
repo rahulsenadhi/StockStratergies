@@ -6292,7 +6292,7 @@ def _render_home_growth(m: dict, i: dict, mo: dict) -> None:
         _md(items)
     _md('<div class="rd-note" style="margin-top:6px">Each line starts at 0% at the start of the window, '
         'or at its own first test date if later, so lines can cover different periods. '
-        'PEAD is not shown (4 completed trades).</div>')
+        'PEAD is not shown; see its own page.</div>')
 
 
 def _render_home_market() -> None:
