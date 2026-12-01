@@ -47,6 +47,20 @@ export interface StrategyRow {
   small_sample: boolean;
   max_dd_pct: number;
   cagr_pct: number;
+  /** Success rate and safe exit from sell_rules_research.json; null until that research has run. */
+  sell?: SellSummary | null;
+}
+
+export interface SellSummary {
+  success_pct: number | null;
+  trades_tested: number | null;
+  safe_exit: string | null;
+  safe_success_pct: number | null;
+  safe_avg_pct: number | null;
+  safe_worst_pct: number | null;
+  safe_days: number | null;
+  safe_beats_own_exit: boolean;
+  rough: boolean;
 }
 
 export interface GrowthSeries {

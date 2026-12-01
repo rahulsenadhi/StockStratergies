@@ -60,14 +60,6 @@ if errorlevel 1 (
     echo  ok exit recommendations done >> "%LOG%"
 )
 
-echo [4b] Researching sell rules (success rate, safe and risk plans) ... >> "%LOG%"
-"%PY%" research_sell_rules.py >> "%LOG%" 2>&1
-if errorlevel 1 (
-    echo  !! research_sell_rules.py FAILED with exit code %ERRORLEVEL% >> "%LOG%"
-) else (
-    echo  ok sell-rule research done >> "%LOG%"
-)
-
 echo [5/12] Pre-warming PEAD Yahoo data (adds up to 150 new stocks a day) ... >> "%LOG%"
 "%PY%" pead_warm_cache.py >> "%LOG%" 2>&1
 if errorlevel 1 (
@@ -98,6 +90,14 @@ if errorlevel 1 (
     echo  !! pead_backtest.py FAILED with exit code %ERRORLEVEL% >> "%LOG%"
 ) else (
     echo  ok PEAD backtest done >> "%LOG%"
+)
+
+echo [6d] Researching sell rules (all four strategies, after the PEAD backtest) ... >> "%LOG%"
+"%PY%" research_sell_rules.py >> "%LOG%" 2>&1
+if errorlevel 1 (
+    echo  !! research_sell_rules.py FAILED with exit code %ERRORLEVEL% >> "%LOG%"
+) else (
+    echo  ok sell-rule research done >> "%LOG%"
 )
 
 echo [7/12] Saving Monthly data for the Next.js app ... >> "%LOG%"

@@ -247,3 +247,30 @@ def test_section_names_strategy_plain_validation_and_trading_days(tmp_path):
     assert res["strategy"] == "momentum_edge"
     assert res["validation"] == "Each plan was picked using earlier years and checked on a later year it had not seen (2019)."
     assert res["current_rule"]["median_days_held"] == 10
+
+
+def write_pead_trades(root, rows):
+    pd.DataFrame(rows, columns=["ticker", "entry_date", "entry_price", "shares", "exit_date", "exit_price",
+                                "return_pct", "hold_days", "exit_reason", "period_type", "sue", "result_date"]
+                 ).to_csv(root / "pead_trades.csv", index=False)
+
+
+def test_pead_trades_load_from_the_pead_trade_file(tmp_path):
+    write_pead_trades(tmp_path, [["A.NS", "2023-01-05", 100.0, 10, "2023-04-05", 110.0, 10.0, 60, "60D", "Q", 2.1,
+                                  "2023-01-04"]])
+    trades = rsr.load_trades("pead", tmp_path)
+    assert len(trades) == 1
+    t = trades[0]
+    assert t.ticker == "A.NS" and t.entry_price == 100.0 and t.as_traded_pct == 10.0
+    assert t.holding_days == 60 and t.exit_date == pd.Timestamp("2023-04-05") and t.is_open is False
+
+
+def test_pead_is_researched_with_open_fills(tmp_path):
+    assert "pead" in rsr.STRATEGIES and "pead" in rsr.OPEN_FILL
+    idx = write_prices(tmp_path / "data" / "nse_bse", "A.NS", drift=0.05)
+    day = idx[250].strftime("%Y-%m-%d")
+    write_pead_trades(tmp_path, [["A.NS", day, float(100 + 0.05 * 250), 10, idx[300].strftime("%Y-%m-%d"),
+                                  102.0, 3.0, 50, "60D", "Q", 2.1, day]])
+    res = rsr.research_strategy("pead", tmp_path, COSTS, grid=SMALL_GRID)
+    assert res["scored"] == 1 and res["skipped"] == {}
+    assert res["as_traded"]["n"] == 1 and res["as_traded"]["success_rate"] == 1.0

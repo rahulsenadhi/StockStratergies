@@ -2,8 +2,8 @@
  * Home page text and rows. Every string copies master_dashboard.py's render_home helpers
  * (_render_home_header/_candidates/_growth/_market/_strategies) so both apps read the same.
  */
-import { formatNumber, freshnessLabel, LOW_SAMPLE_TRADES, type Tone } from "@/lib/desk/format";
-import type { Candidate, Regime, StrategyRow } from "@/lib/desk/snapshot";
+import { formatNumber, formatSigned, freshnessLabel, LOW_SAMPLE_TRADES, pyFixed, type Tone } from "@/lib/desk/format";
+import type { Candidate, Regime, SellSummary, StrategyRow } from "@/lib/desk/snapshot";
 
 export const CANDIDATE_FILTERS = ["All", "Monthly", "IPO", "Momentum"] as const;
 export type CandidateFilter = (typeof CANDIDATE_FILTERS)[number];
@@ -34,6 +34,37 @@ export function candidateNote(peadHasSignals: boolean): string {
 export function strategySub(s: Pick<StrategyRow, "status" | "num_trades" | "unit" | "small_sample" | "max_dd_pct">): string {
   const small = s.small_sample ? " · small sample" : "";
   return `${s.status} · ${s.num_trades.toLocaleString("en-US")} ${s.unit}${small} · worst fall ${s.max_dd_pct.toFixed(1)}%`;
+}
+
+export const SELL_CARD_TITLE = "Success rate and safe exit";
+export const SELL_CARD_META = "past trades";
+export const SELL_NOTE =
+  "Made money = share of past trades that ended above the buy price after charges. " +
+  "Safe exit = the sell plan with a stop of at most 8% that did best on past trades it was not picked on. " +
+  "Past results; not advice.";
+
+export function successText(sell: SellSummary | null | undefined): string {
+  return sell?.success_pct == null ? "Not tested yet" : `${pyFixed(sell.success_pct, 0)}% made money`;
+}
+
+export function successSub(sell: SellSummary | null | undefined): string {
+  return sell?.trades_tested == null ? "" : `${sell.trades_tested.toLocaleString("en-US")} past trades, after charges`;
+}
+
+export function safeExitText(sell: SellSummary | null | undefined): string {
+  if (!sell) return "Sell research not run yet. It runs with Update data.";
+  if (!sell.safe_exit) return "No safe exit found yet: too few past trades.";
+  const odds = [
+    sell.safe_success_pct != null ? `${pyFixed(sell.safe_success_pct, 0)}% made money` : null,
+    sell.safe_avg_pct != null ? `average ${formatSigned(sell.safe_avg_pct, 1)}% a trade` : null,
+    sell.safe_days != null ? `usually sold in ${sell.safe_days} trading days` : null,
+  ].filter(Boolean).join(", ");
+  const parts = [`Safe exit: ${sell.safe_exit}.`];
+  if (odds) parts.push(`${odds}.`);
+  if (sell.safe_avg_pct != null && sell.safe_avg_pct < 0) parts.push("Lost money on average.");
+  if (!sell.safe_beats_own_exit) parts.push("Makes less than the strategy's own exit.");
+  if (sell.rough) parts.push("Rough: few tests.");
+  return parts.join(" ");
 }
 
 export function headerTrend(status: string | undefined): { label: string; tone: Tone } {

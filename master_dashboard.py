@@ -4943,15 +4943,16 @@ _PRECOMPUTE_FOR: dict[str, list[str]] = {
     # precompute_ui_momentum.py saves the Momentum page's data; precompute_ui_ipo.py (last)
     # saves the IPO page's data (Momentum's exit step rewrites the IPO exit research);
     # precompute_ui_momentum_charts.py (Momentum only) saves each stock's indicator chart.
-    # research_sell_rules.py saves the sell-plan research (success rate, safe and risk plans).
+    # research_sell_rules.py saves the sell-plan research (success rate, safe and risk plans);
+    # it runs before precompute_ui_home.py because Home shows each strategy's safe exit.
     # precompute_ui_plan.py (after the holdings check) saves Today's plan.
     # precompute_fundamentals.py (before the holdings check) starts the optional company-history
     # download in the background and returns at once; it never fails or delays the update.
     # portfolio_monitor.py (last in every list) checks every open holding against the exit
     # rules, appends the audit log and alerts, and writes ui_portfolio.json.
-    'Monthly':  ['precompute_suggestions.py', 'precompute_insights.py',
+    'Monthly':  ['precompute_suggestions.py', 'precompute_insights.py', 'research_sell_rules.py',
                  'precompute_ui_home.py', 'precompute_ui_monthly.py',
-                 'research_sell_rules.py', 'precompute_fundamentals.py', 'portfolio_monitor.py', 'precompute_ui_plan.py'],
+                 'precompute_fundamentals.py', 'portfolio_monitor.py', 'precompute_ui_plan.py'],
     'IPO':      ['precompute_exit_recommendations.py', 'research_sell_rules.py', 'precompute_suggestions.py',
                  'precompute_insights.py', 'precompute_ui_home.py', 'precompute_ui_monthly.py',
                  'precompute_ui_momentum.py', 'precompute_ui_ipo.py',
@@ -4963,7 +4964,8 @@ _PRECOMPUTE_FOR: dict[str, list[str]] = {
                  'precompute_ui_momentum.py', 'precompute_ui_ipo.py',
                  'precompute_ui_momentum_charts.py', 'precompute_fundamentals.py', 'portfolio_monitor.py',
                  'precompute_ui_plan.py'],
-    'PEAD':     ['precompute_pead_screener.py', 'precompute_insights.py', 'precompute_ui_home.py',
+    'PEAD':     ['precompute_pead_screener.py', 'precompute_insights.py', 'research_sell_rules.py',
+                 'precompute_ui_home.py',
                  'precompute_fundamentals.py', 'portfolio_monitor.py', 'precompute_ui_plan.py'],
 }
 

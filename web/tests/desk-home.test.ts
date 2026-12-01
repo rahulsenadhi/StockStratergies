@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import {
   CANDIDATE_NOTE, PEAD_NOTE, candidateNote, filterCandidates, headerSub, headerTrend, marketRows, priceAge, strategySub,
+  safeExitText, successSub, successText,
 } from "@/lib/desk/home";
 import { formatChange } from "@/lib/desk/format";
 import { loadSnapshot, type Candidate } from "@/lib/desk/snapshot";
@@ -84,4 +85,32 @@ describe.skipIf(!PY)("Home candidates parity with Streamlit", () => {
     const actual = snap.snapshot.home.candidates.map((c) => [c.ticker, c.status, c.key_measure, formatChange(c.change).text]);
     expect(actual).toEqual(expected);
   }, 180_000);
+});
+
+describe("success rate and safe exit per strategy", () => {
+  const sell = {
+    success_pct: 36.2, trades_tested: 127, safe_exit: "Stop -8%, sell at +10%", safe_success_pct: 38.1,
+    safe_avg_pct: -1.56, safe_worst_pct: -12.44, safe_days: 8, safe_beats_own_exit: false, rough: false,
+  };
+
+  test("success text gives the share of past trades that made money", () => {
+    expect(successText(sell)).toBe("36% made money");
+    expect(successText(null)).toBe("Not tested yet");
+    expect(successText({ ...sell, success_pct: null })).toBe("Not tested yet");
+  });
+
+  test("safe exit line leads with the plan and warns when it makes less", () => {
+    expect(safeExitText(sell)).toBe(
+      "Safe exit: Stop -8%, sell at +10%. 38% made money, average -1.6% a trade, " +
+      "usually sold in 8 trading days. Lost money on average. Makes less than the strategy's own exit.");
+    expect(safeExitText({ ...sell, safe_beats_own_exit: true, rough: true, safe_days: null, safe_avg_pct: 0.7 })).toBe(
+      "Safe exit: Stop -8%, sell at +10%. 38% made money, average +0.7% a trade. Rough: few tests.");
+    expect(safeExitText({ ...sell, safe_exit: null })).toBe("No safe exit found yet: too few past trades.");
+    expect(safeExitText(null)).toBe("Sell research not run yet. It runs with Update data.");
+  });
+
+  test("subtitle counts the trades tested", () => {
+    expect(successSub(sell)).toBe("127 past trades, after charges");
+    expect(successSub(null)).toBe("");
+  });
 });

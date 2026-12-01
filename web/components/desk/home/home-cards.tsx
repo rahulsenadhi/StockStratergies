@@ -9,7 +9,8 @@ import { ChangePill, SectionHead, StatusPill } from "@/components/desk/primitive
 import { Segmented } from "@/components/desk/segmented";
 import { strategyPageHref, type ResolvedHref } from "@/lib/desk/nav";
 import {
-  CANDIDATE_FILTERS, GROWTH_NOTE, STRATEGIES_NOTE, candidateNote, filterCandidates, strategySub, type CandidateFilter,
+  CANDIDATE_FILTERS, GROWTH_NOTE, SELL_CARD_META, SELL_CARD_TITLE, SELL_NOTE, STRATEGIES_NOTE, candidateNote,
+  filterCandidates, safeExitText, strategySub, successSub, successText, type CandidateFilter,
 } from "@/lib/desk/home";
 import type { DeskColumn } from "@/lib/desk/table";
 import type { Candidate, GrowthSeries, GrowthWindow, StrategyRow } from "@/lib/desk/snapshot";
@@ -64,6 +65,30 @@ export function StrategiesCard({ strategies }: { strategies: StrategyRow[] }) {
       <DeskTable rows={strategies} columns={STRATEGY_COLUMNS} caption="Saved strategies" getRowId={(s) => s.id}
         onRowClick={(s) => open(strategyPageHref(s.id))} empty="No strategies saved yet." />
       <p className="rd-note">{STRATEGIES_NOTE}</p>
+    </section>
+  );
+}
+
+/** One line per strategy: share of past trades that made money, then its safe exit plan. */
+export function SellExitCard({ strategies }: { strategies: StrategyRow[] }) {
+  return (
+    <section className="desk-stack" style={{ gap: 6 }} aria-label={SELL_CARD_TITLE}>
+      <SectionHead title={SELL_CARD_TITLE} meta={SELL_CARD_META} />
+      <div className="desk-card" style={{ padding: "4px 12px" }}>
+        {strategies.map((s) => (
+          <div className="rd-li" key={s.id} style={{ padding: "10px 4px", alignItems: "flex-start" }}>
+            <span className="rd-li__main">
+              <span className="rd-li__title">{s.title}</span>
+              <span className="rd-li__sub">{safeExitText(s.sell)}</span>
+            </span>
+            <span className="rd-li__val" style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+              {successText(s.sell)}
+              {successSub(s.sell) ? <span className="rd-li__sub" style={{ display: "block" }}>{successSub(s.sell)}</span> : null}
+            </span>
+          </div>
+        ))}
+      </div>
+      <p className="rd-note">{SELL_NOTE}</p>
     </section>
   );
 }

@@ -1,4 +1,4 @@
-import { CandidatesCard, GrowthCard, StrategiesCard } from "@/components/desk/home/home-cards";
+import { CandidatesCard, GrowthCard, SellExitCard, StrategiesCard } from "@/components/desk/home/home-cards";
 import { GlossaryDisclosure } from "@/components/desk/glossary";
 import { ResearchNotice } from "@/components/desk/notices";
 import { ChangePill, EmptyState, PageHeader, RailList, StatusPill } from "@/components/desk/primitives";
@@ -40,6 +40,7 @@ export default async function Home() {
         <div className="desk-stack" style={{ gap: 18 }}>
           <CandidatesCard candidates={home.candidates} peadHasSignals={home.pead_has_signals} />
           <GrowthCard growth={home.growth} />
+          <SellExitCard strategies={home.strategies} />
         </div>
         <div className="desk-stack">
           <RailList title="Market" meta="Nifty" items={marketRows(frame.regime).map((r) => ({

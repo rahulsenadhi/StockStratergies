@@ -1,5 +1,20 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-12-01 (Claude Code) - success rate and safe exit for every strategy
+
+- User: "for every stratergy want success rate and safe profit exit written".
+- research_sell_rules.py now covers PEAD too (pead_trades.csv, buys at the entry-day open, prices data/nse_bse).
+  refresh_data.bat runs it as step [6d] after the PEAD backtest (was [4b], before it). In the Monthly and PEAD
+  update lists (master_dashboard._PRECOMPUTE_FOR and web/lib/desk/update-steps.ts) it now runs before
+  precompute_ui_home.py; a test checks this for every list.
+- precompute_ui_home.py adds `sell` to each Home strategy row (copied from sell_rules_research.json). Web Home has a
+  new card "Success rate and safe exit" (SellExitCard) under the growth chart.
+- Real run: Monthly 59% made money, safe exit stop -8% / +10% / 40 days (52%, avg +0.7%); IPO 38%, safe stop -8% /
+  +10% (38%, avg -1.6%, rough); Momentum 36%, safe stop -8% / +10% (38%, avg -1.6%); PEAD 68%, safe stop -8% / +10%
+  (51%, avg +0.7%). The safe exit makes less than the strategy's own exit everywhere except IPO, and it lost money
+  on average for IPO and Momentum. The card says so.
+- Checks: .venv pytest 827 passed, 3 skipped; web vitest 446 passed; tsc and eslint clean. Not committed.
+
 ## Update 2026-11-30 night (Claude Code) - Home strategy figures were stale
 
 - User: "continue". Found: Home's strategy rows read kpis_inline from strategies_index.json, which only the manual

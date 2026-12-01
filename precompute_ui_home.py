@@ -23,6 +23,7 @@ from core.leaderboard import refresh_all
 
 BASE_DIR = Path(__file__).resolve().parent
 OUT = BASE_DIR / 'ui_snapshot.json'
+SELL_RESEARCH = BASE_DIR / 'sell_rules_research.json'   # written by research_sell_rules.py
 SNAPSHOT_VERSION = 1
 GROWTH_WINDOWS = ('1Y', '3Y', '5Y', 'Max')
 
@@ -60,7 +61,39 @@ def _candidates(m: dict, i: dict, mo: dict) -> list[dict]:
     } for _, r in cands.iterrows()]
 
 
+def _load_sell_research() -> dict | None:
+    try:
+        return json.loads(SELL_RESEARCH.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return None
+
+
+def _pct(v) -> float | None:
+    return None if v is None else round(v * 100, 1)
+
+
+def _sell_summary(research: dict | None, sid: str) -> dict | None:
+    """Success rate (past trades, after charges) and the safe exit plan for one strategy.
+
+    Only copies numbers research_sell_rules.py computed; None when that research is missing."""
+    entry = ((research or {}).get('strategies') or {}).get(sid)
+    if not isinstance(entry, dict) or 'error' in entry or not isinstance(entry.get('as_traded'), dict):
+        return None
+    at, safe = entry['as_traded'], entry.get('safe_plan') or {}
+    own = (entry.get('current_rule') or {}).get('mean_return')
+    picks = safe.get('times_chosen') or {}
+    unstable = bool(picks.get('periods')) and picks.get('chosen', 0) / picks['periods'] < 0.5
+    return {'success_pct': _pct(at.get('success_rate')), 'trades_tested': at.get('n'),
+            'safe_exit': safe.get('label'), 'safe_success_pct': _pct(safe.get('success_rate')),
+            'safe_avg_pct': safe.get('mean_return'), 'safe_worst_pct': safe.get('worst_return'),
+            'safe_days': safe.get('median_days_held'),
+            'safe_beats_own_exit': bool(safe.get('mean_return') is not None and own is not None
+                                        and safe['mean_return'] > own),
+            'rough': bool(entry.get('short_history') or safe.get('low_confidence') or unstable)}
+
+
 def _strategies() -> list[dict]:
+    research = _load_sell_research()
     rows = []
     for s in md._load_strategies_index():
         k = s.get('kpis_inline', {}) or {}
@@ -68,7 +101,8 @@ def _strategies() -> list[dict]:
         n = int(k.get('num_trades') or 0)
         rows.append({'id': s['id'], 'title': title, 'status': s.get('status', '—'), 'num_trades': n,
                      'unit': unit, 'small_sample': n < md.ui.LOW_SAMPLE_TRADES,
-                     'max_dd_pct': (k.get('max_dd') or 0) * 100, 'cagr_pct': (k.get('cagr') or 0) * 100})
+                     'max_dd_pct': (k.get('max_dd') or 0) * 100, 'cagr_pct': (k.get('cagr') or 0) * 100,
+                     'sell': _sell_summary(research, s['id'])})
     return rows
 
 

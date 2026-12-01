@@ -1,6 +1,6 @@
 """Sell-rule research over past trades: success rates, safe (stop <= 8%) and risk sell plans.
 
-For Momentum Edge, IPO Edge and Monthly rotation: replay each past trade's daily prices
+For Momentum Edge, IPO Edge, Monthly rotation and PEAD: replay each past trade's daily prices
 after the buy under 156 sell rules (core.sell_rules), choose rules walk-forward (earlier
 trades) and score them on later trades, after Indian charges and slippage.  Also the
 wait-to-recover time after a dip and success by buy-day features.
@@ -33,8 +33,10 @@ EMA_BARS = 220
 FEATURE_BARS = 20
 SMALL_SAMPLE = 15
 LOW_CONFIDENCE = 30
-STRATEGIES = ("momentum_edge", "ipo_edge", "monthly_rotation")
-OPEN_FILL = ("momentum_edge", "ipo_edge")      # bought at the entry-day open; Monthly buys at the close
+STRATEGIES = ("momentum_edge", "ipo_edge", "monthly_rotation", "pead")
+OPEN_FILL = ("momentum_edge", "ipo_edge", "pead")   # bought at the entry-day open; Monthly buys at the close
+PEAD_COLUMNS = {"ticker": "Ticker", "entry_date": "Entry_Date", "entry_price": "Entry_Price",
+                "exit_date": "Exit_Date", "return_pct": "PnL_Pct", "hold_days": "Holding_Days"}
 ENTRY_TOLERANCE_PCT = 2.0
 NUMERIC_FEATURES = ("volatility_20d", "volume_surge", "ema_distance_pct", "price")
 
@@ -92,6 +94,9 @@ def load_trades(strategy: str, root: Path) -> list[Trade]:
         if df.empty:
             return []
         return _trades_from_frame(df, df["Result"].astype(str) == "Open", None)
+    if strategy == "pead":
+        df = pd.read_csv(root / "pead_trades.csv").rename(columns=PEAD_COLUMNS)
+        return _trades_from_frame(df, df["Exit_Date"].isna(), None)
     raise ValueError(f"unknown strategy: {strategy}")
 
 

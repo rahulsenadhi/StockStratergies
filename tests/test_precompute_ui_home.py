@@ -95,3 +95,51 @@ def test_write_snapshot_is_atomic(pre, tmp_path):
     pre.write_snapshot({'version': 1, 'x': float('nan')}, out)
     assert json.loads(out.read_text(encoding='utf-8')) == {'version': 1, 'x': None}
     assert not list(tmp_path.glob('*.tmp'))           # temp file replaced, not left behind
+
+
+def _research(safe_mean=-1.5, current_mean=11.4, chosen=8, periods=8, low_confidence=False, short=False):
+    return {'strategies': {'momentum_edge': {
+        'short_history': short,
+        'as_traded': {'success_rate': 0.362, 'mean_return': 8.73, 'n': 127},
+        'current_rule': {'success_rate': 0.371, 'mean_return': current_mean, 'n': 97},
+        'safe_plan': {'label': 'Stop -8%, sell at +10%', 'success_rate': 0.381, 'mean_return': safe_mean,
+                      'worst_return': -12.44, 'median_days_held': 8, 'n': 97, 'low_confidence': low_confidence,
+                      'times_chosen': {'chosen': chosen, 'periods': periods}},
+    }}}
+
+
+def test_sell_summary_gives_success_rate_and_safe_exit(pre):
+    s = pre._sell_summary(_research(), 'momentum_edge')
+    assert s == {'success_pct': 36.2, 'trades_tested': 127, 'safe_exit': 'Stop -8%, sell at +10%',
+                 'safe_success_pct': 38.1, 'safe_avg_pct': -1.5, 'safe_worst_pct': -12.44,
+                 'safe_days': 8, 'safe_beats_own_exit': False, 'rough': False}
+
+
+def test_sell_summary_marks_rough_plans(pre):
+    assert pre._sell_summary(_research(low_confidence=True), 'momentum_edge')['rough'] is True
+    assert pre._sell_summary(_research(short=True), 'momentum_edge')['rough'] is True
+    assert pre._sell_summary(_research(chosen=1, periods=4), 'momentum_edge')['rough'] is True
+    assert pre._sell_summary(_research(safe_mean=12.0), 'momentum_edge')['safe_beats_own_exit'] is True
+
+
+def test_sell_summary_missing_or_failed_research_is_none(pre):
+    assert pre._sell_summary(None, 'momentum_edge') is None
+    assert pre._sell_summary({'strategies': {}}, 'pead') is None
+    assert pre._sell_summary({'strategies': {'pead': {'error': 'boom'}}}, 'pead') is None
+    no_safe = _research()
+    no_safe['strategies']['momentum_edge']['safe_plan'] = None
+    s = pre._sell_summary(no_safe, 'momentum_edge')
+    assert s['success_pct'] == 36.2 and s['safe_exit'] is None
+
+
+def test_strategy_rows_carry_sell_summary(pre, monkeypatch):
+    monkeypatch.setattr(pre, '_load_sell_research', lambda: _research())
+    rows = {r['id']: r for r in pre._strategies()}
+    assert rows['momentum_edge']['sell']['safe_exit'] == 'Stop -8%, sell at +10%'
+    assert all('sell' in r for r in rows.values())
+
+
+def test_sell_research_runs_before_home_in_every_update(pre):
+    for name, steps in pre.md._PRECOMPUTE_FOR.items():
+        assert 'research_sell_rules.py' in steps, name
+        assert steps.index('research_sell_rules.py') < steps.index('precompute_ui_home.py'), name
