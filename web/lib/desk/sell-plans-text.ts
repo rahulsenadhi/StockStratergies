@@ -42,7 +42,7 @@ export interface WaitTime {
   median_dip_pct: number | null;
 }
 
-export type SellPlanStrategy = "momentum_edge" | "monthly_rotation" | "ipo_edge";
+export type SellPlanStrategy = "momentum_edge" | "monthly_rotation" | "ipo_edge" | "pead";
 
 export interface SellPlans {
   strategy?: SellPlanStrategy;

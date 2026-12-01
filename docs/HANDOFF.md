@@ -13,7 +13,11 @@
   +10% (38%, avg -1.6%, rough); Momentum 36%, safe stop -8% / +10% (38%, avg -1.6%); PEAD 68%, safe stop -8% / +10%
   (51%, avg +0.7%). The safe exit makes less than the strategy's own exit everywhere except IPO, and it lost money
   on average for IPO and Momentum. The card says so.
-- Checks: .venv pytest 827 passed, 3 skipped; web vitest 446 passed; tsc and eslint clean. Not committed.
+- Checks: .venv pytest 827 passed, 3 skipped; web vitest 446 passed; tsc and eslint clean. Commit c208545.
+- Then (user: "ok continue"): PEAD page (/screener) shows the full "Sell plans from past trades" table above
+  the screener (SellPlanStrategy now includes "pead"). PEAD: own exit 69% made money / avg +8.1%; safe 51% / +0.7%;
+  risk (stop -15%, hold up to 250 days) 54% / +8.7% but 23 of 35 still held at the end. IPO has no web page; its
+  success rate and safe exit show only in the Home card. web vitest 447 passed.
 
 ## Update 2026-11-30 night (Claude Code) - Home strategy figures were stale
 

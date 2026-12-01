@@ -52,6 +52,11 @@ describe("loadSellPlans", () => {
     expect(await loadSellPlans("momentum_edge", await writeDoc("{broken"))).toBeNull();
     expect(await loadSellPlans("momentum_edge", await writeDoc({ version: 2, strategies: {} }))).toBeNull();
   });
+
+  it("loads PEAD sell plans", async () => {
+    const dir = await writeDoc({ version: 1, strategies: { pead: { ...MOMENTUM, strategy: "pead" } } });
+    expect((await loadSellPlans("pead", dir))?.strategy).toBe("pead");
+  });
 });
 
 describe("sellPlanText", () => {
