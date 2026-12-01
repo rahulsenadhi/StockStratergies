@@ -95,6 +95,18 @@ def _levels_line(levels: dict) -> str | None:
     return "Rule levels: " + ", ".join(parts) if parts else None
 
 
+def _plan_line(levels: dict) -> str | None:
+    plan = levels.get("sell_plan") or {}
+    if not plan.get("label"):
+        return None
+    stop, target, by, held = (plan.get(k) for k in ("stop_price", "target_price", "sell_by_day", "days_held"))
+    parts = [f"stop ₹{stop:,.2f}" if stop is not None else None,
+             f"target ₹{target:,.2f}" if target is not None else None,
+             f"day {held} of {by}" if by and held is not None else None]
+    shown = ", ".join(x for x in parts if x)
+    return f"Sell plan: {plan['label']}" + (f" ({shown})" if shown else "")
+
+
 def alert_message(alert: dict, position: dict | None) -> dict:
     sym = alert["symbol"]
     pos = position or {}
@@ -104,6 +116,7 @@ def alert_message(alert: dict, position: dict | None) -> dict:
     if close is not None and bar_date:          # the price and its own date, never the alert's older date
         lines.append(f"Last close {bar_date}: ₹{close:,.2f}")
     lines.append(_levels_line(ev.get("levels") or {}))
+    lines.append(_plan_line(ev.get("levels") or {}))
     lines.append(_pnl_line(pos) if pos else None)
     lines.append(HONESTY_LINE)
     rule = f" - {alert['rule']}" if alert.get("rule") else ""

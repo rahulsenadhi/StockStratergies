@@ -10,12 +10,18 @@ export const UNKNOWN_DATE = "Buy date unknown";
 export interface Evaluation {
   symbol: string; action: string; rule: string | null; explanation: string;
   last_close: Num; last_bar_date: string | null; data_status: string; evaluated_at: string | null;
-  levels: { hard_stop: Num; ema220: Num; ema_distance_pct: Num; highest_close_since_entry: Num; ema_immature: boolean; bars: Num };
+  levels: { hard_stop: Num; ema220: Num; ema_distance_pct: Num; highest_close_since_entry: Num; ema_immature: boolean; bars: Num;
+    sell_plan: SellPlanStatus | null };
   incomplete_bar_ignored: boolean; volume_ratio20: Num; drawdown_from_peak: Num; held_days: Num;
   reconstructed_first_exit: { date: string; rule: string; close: Num; level: Num } | null;
   reconstruction_note: string | null;
   /** Set only on STALE rows: what the rules say on the old bar. Not a signal to act on. */
   rule_result: { action: string; rule: string | null } | null;
+}
+/** The sell plan saved with the buy, as checked by Python (core/sell_plan.py). */
+export interface SellPlanStatus {
+  choice: string; label: string; state: string; date: string | null; level: Num;
+  stop_price: Num; target_price: Num; sell_by_day: Num; days_held: Num; date_known: boolean;
 }
 export interface PortfolioPosition {
   symbol: string; name: string; exchange: string; open_qty: number; avg_price: Num; avg_price_incl_charges: Num;
@@ -45,13 +51,21 @@ export const str = (v: unknown): string => typeof v === "string" ? v : "";
 export const num = (v: unknown): Num => typeof v === "number" && Number.isFinite(v) ? v : null;
 const nullable = (v: unknown) => str(v) || null;
 
+function mapSellPlan(value: unknown): SellPlanStatus | null {
+  const p = record(value);
+  if (!str(p.choice) || !str(p.state)) return null;
+  return { choice: str(p.choice), label: str(p.label), state: str(p.state), date: nullable(p.date), level: num(p.level),
+    stop_price: num(p.stop_price), target_price: num(p.target_price), sell_by_day: num(p.sell_by_day), days_held: num(p.days_held),
+    date_known: p.date_known !== false };
+}
 export function mapEvaluation(value: unknown): Evaluation {
   const v = record(value), l = record(v.levels), r = record(v.reconstructed_first_exit), rr = record(l.rule_result);
   return { symbol: str(v.symbol), action: str(v.action) || "DATA UNAVAILABLE", rule: nullable(v.rule),
     explanation: str(v.explanation) || "No saved evaluation. Press Update prices.", last_close: num(v.last_close),
     last_bar_date: nullable(v.last_bar_date), data_status: str(v.data_status) || "DATA UNAVAILABLE", evaluated_at: nullable(v.evaluated_at),
     levels: { hard_stop: num(l.hard_stop), ema220: num(l.ema220), ema_distance_pct: num(l.ema_distance_pct),
-      highest_close_since_entry: num(l.highest_close_since_entry), ema_immature: l.ema_immature === true, bars: num(l.bars) },
+      highest_close_since_entry: num(l.highest_close_since_entry), ema_immature: l.ema_immature === true, bars: num(l.bars),
+      sell_plan: mapSellPlan(l.sell_plan) },
     incomplete_bar_ignored: v.incomplete_bar_ignored === true, volume_ratio20: num(v.volume_ratio20),
     drawdown_from_peak: num(v.drawdown_from_peak), held_days: num(v.held_days),
     reconstructed_first_exit: str(r.date) ? { date: str(r.date), rule: str(r.rule), close: num(r.close), level: num(r.level) } : null,

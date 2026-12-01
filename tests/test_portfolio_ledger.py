@@ -387,3 +387,32 @@ def test_validate_plan_settings():
     assert pf.validate_plan_settings({**good, "shares": {"monthly_rotation": 100, "nope": 0}}, ids) == [
         "Unknown strategy: nope."]
     assert pf.validate_plan_settings({**good, "shares": {"monthly_rotation": 120, "momentum_edge": -20}}, ids)
+
+
+# ---------------------------------------------------------------- sell plan saved with a buy
+
+SAFE_PLAN = {"choice": "safe", "rule_key": "s8_t10", "label": "Stop -8%, sell at +10%", "stop_pct": 8.0,
+             "target_pct": 10.0, "trail_pct": None, "max_days": None, "ema_exit": False}
+
+
+def test_buy_keeps_its_sell_plan(tmp_path):
+    stored = pf.append_transaction(tmp_path / "l.json", buy(sell_plan=SAFE_PLAN), UNIVERSE, today=TODAY)
+    assert stored["sell_plan"] == SAFE_PLAN
+    assert pf.load_ledger(tmp_path / "l.json")[0]["sell_plan"] == SAFE_PLAN
+
+
+def test_buy_without_a_sell_plan_still_works(tmp_path):
+    stored = pf.append_transaction(tmp_path / "l.json", buy(), UNIVERSE, today=TODAY)
+    assert "sell_plan" not in stored
+
+
+@pytest.mark.parametrize("bad", ["safe", {"choice": "best"}, dict(SAFE_PLAN, stop_pct=-8)])
+def test_bad_sell_plan_is_rejected(bad):
+    errs = pf.validate_transaction(buy(sell_plan=bad), [], UNIVERSE, today=TODAY)
+    assert any("sell_plan" in e for e in errs)
+
+
+def test_sell_plan_only_on_a_buy():
+    ledger = [dict(buy(d="2026-01-05"), id="b1")]
+    errs = pf.validate_transaction(sell(sell_plan=SAFE_PLAN), ledger, UNIVERSE, today=TODAY)
+    assert any("sell_plan" in e for e in errs)

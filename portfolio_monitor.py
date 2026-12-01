@@ -22,16 +22,18 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from core.exit_monitor import IST, Evaluation, _as_ist, completed_cutoff, evaluate_holding
+from core.exit_monitor import IST, Evaluation, _as_ist, _trim_bars, completed_cutoff, evaluate_holding
 from core.portfolio import (DEFAULT_SETTINGS, LedgerCorrupt, LedgerValidationError,
                             _atomic_write, append_transaction, estimated_exit_costs, known_strategy_ids, load_ledger,
                             load_settings, positions, universe_index, validate_plan_settings, validate_transaction)
 from core.portfolio_alerts import (AlertsLockTimeout, acknowledge, load_alerts,
                                    update_saved_alerts, with_ack_status)
+from core.sell_plan import apply_plan, check_plan, freeze_plan, with_entry
 
 ROOT = Path(__file__).resolve().parent
 PORTFOLIO_DIR = ROOT / "portfolio"
 UI_OUT = ROOT / "ui_portfolio.json"
+SELL_RESEARCH = ROOT / "sell_rules_research.json"   # research_sell_rules.py; a BUY's sell plan is copied from it
 DATA_FOLDERS = ("data/nse_bse", "momentum_edge_data", "data")   # same order as the scanner
 NIFTY_FILE = "^NSEI.csv"
 UI_VERSION = 1
@@ -171,6 +173,27 @@ def _strategies(ledger: list[dict]) -> dict[str, str]:
     return {s: (next(iter(v)) if len(v) == 1 else "momentum_edge") for s, v in seen.items()}
 
 
+def _sell_plans(ledger: list[dict]) -> dict[str, dict]:
+    """Sell plan of each symbol: the one saved with its latest active BUY that has a plan."""
+    voided = {t.get("voids") for t in ledger if t.get("type") == "VOID"}
+    plans: dict[str, dict] = {}
+    for t in ledger:
+        if t.get("type") == "BUY" and t.get("id") not in voided and isinstance(t.get("sell_plan"), dict):
+            plans[t["symbol"]] = t["sell_plan"]
+    return {s: p for s, p in plans.items() if p.get("choice") != "own"}
+
+
+def _with_plan(ev: Evaluation, pos, bars, plan: dict | None, now) -> Evaluation:
+    if not plan:
+        return ev
+    done = None
+    if bars is not None and len(bars):
+        done, _ = _trim_bars(bars, now)
+    buy_date = pos.first_buy_date if pos.date_known else None
+    open_fill = pos.extra.get("strategy") != "monthly_rotation"   # Monthly buys at the close
+    return apply_plan(ev, check_plan(plan, pos.avg_price, buy_date, done, include_buy_day=open_fill), plan)
+
+
 def _unrealised(pos, ev: Evaluation) -> dict:
     if ev.last_close is None or not pos.open_qty:
         return {"unrealised_pnl": None, "unrealised_pnl_pct": None, "unrealised_pnl_net": None}
@@ -197,13 +220,14 @@ def _position_row(pos, ev: Evaluation, universe: dict, settings: dict) -> dict:
     return row
 
 
-def _evaluate_all(open_pos: dict, strategies: dict, nifty, now, settings, loader):
+def _evaluate_all(open_pos: dict, strategies: dict, nifty, now, settings, loader, plans: dict | None = None):
     evals: list[Evaluation] = []
     errors: list[str] = []
     for sym, pos in open_pos.items():
         pos = dataclasses.replace(pos, extra={**pos.extra, "strategy": strategies.get(sym, "momentum_edge")})
         try:
-            ev = evaluate_holding(pos, loader(sym), nifty, now, settings)
+            bars = loader(sym)
+            ev = _with_plan(evaluate_holding(pos, bars, nifty, now, settings), pos, bars, (plans or {}).get(sym), now)
         except Exception as exc:  # one bad holding must not stop the rest
             errors.append(f"{sym}: {type(exc).__name__}: {exc}")
             ev = Evaluation(symbol=sym, action="DATA UNAVAILABLE", rule=None,
@@ -267,7 +291,7 @@ def run(pdir: Path, ledger_path: Path, out: Path, now: datetime, loader, nifty,
     if refresher is not None and open_pos:
         for problem in refresher(list(open_pos), nifty, now):
             print(f"portfolio_monitor: {problem}", file=sys.stderr)
-    pairs, errors = _evaluate_all(open_pos, _strategies(ledger), nifty, now, settings, loader)
+    pairs, errors = _evaluate_all(open_pos, _strategies(ledger), nifty, now, settings, loader, _sell_plans(ledger))
     errors = errors_pre + errors
     evals = [ev.to_dict() for _, ev in pairs]
     _append_jsonl(pdir / "evaluations.jsonl", evals)
@@ -335,12 +359,25 @@ def _emit(payload: dict, rc: int) -> int:
     return rc
 
 
+def _read_research() -> dict | None:
+    try:
+        return json.loads(SELL_RESEARCH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
 def append_only(ledger_path: Path, tx_file: Path) -> int:
     """Validate and append one transaction (Python is the only ledger writer)."""
     try:
         tx = json.loads(tx_file.read_text(encoding="utf-8"))
         if not isinstance(tx, dict):
             raise ValueError("transaction must be a JSON object")
+        if isinstance(tx.get("sell_plan"), str):
+            try:
+                frozen = freeze_plan(tx["sell_plan"], tx.get("strategy", "other"), _read_research())
+                tx["sell_plan"] = with_entry(frozen, tx.get("price") or 0.0, tx.get("trade_date"))
+            except ValueError as exc:
+                return _emit({"ok": False, "errors": [str(exc)]}, 2)
         stored = append_transaction(ledger_path, tx, universe_index())
     except LedgerValidationError as exc:
         return _emit({"ok": False, "errors": exc.errors}, 2)

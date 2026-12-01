@@ -233,7 +233,7 @@ def _current_strategy_version() -> str:
 _BASE_KEYS = {"type", "notes", "source", "trade_date", "voids"}
 _TRADE_KEYS = _BASE_KEYS | {"symbol", "exchange", "price", "quantity", "charges",
                             "strategy", "strategy_version", "signal_ref",
-                            "date_known", "as_of"}
+                            "date_known", "as_of", "sell_plan"}
 _VOID_KEYS = _BASE_KEYS | {"symbol", "exchange"}
 
 
@@ -350,6 +350,9 @@ def _check_trade_fields(tx: dict, universe: dict, today: date) -> list[str]:
     qty = tx.get("quantity")
     if (isinstance(qty, bool) or not isinstance(qty, int) or qty <= 0):
         errs.append("quantity must be an integer > 0")
+    if tx.get("sell_plan") is not None:
+        from core.sell_plan import plan_errors
+        errs += (["sell_plan is only allowed on a BUY"] if ttype != "BUY" else plan_errors(tx["sell_plan"]))
     charges = tx.get("charges")
     if charges is None:
         if not opening:

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { SectionHead, StatusPill } from "@/components/desk/primitives";
 import { TransactionHistory } from "@/components/desk/portfolio/transaction-history";
+import { planStatusRows } from "@/lib/desk/sell-plan-choice";
 import { actionTone, charges, count, drawdown, held, money, num, percent, RECONSTRUCTED_LABEL, stamp, str, UNKNOWN_DATE, type Evaluation, type PortfolioPosition, type Transaction } from "@/lib/desk/portfolio-text";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -25,7 +26,9 @@ export function HoldingRail({ position: p, transactions, evaluations, busy, onVo
         <Row label="Realised P&L">{money(p.realised_pnl)}</Row>
         {!p.closed ? <><Row label="Last close">{money(ev.last_close)}</Row><Row label="Unrealised P&L before charges">{money(p.unrealised_pnl)} · {percent(p.unrealised_pnl_pct)}</Row>
           <Row label="Unrealised P&L after recorded buy charges">{p.unrealised_pnl_net == null ? "Unavailable" : money(p.unrealised_pnl_net)}</Row>
-          <Row label="Held">{held(p)}</Row><Row label="Hard stop">{money(ev.levels.hard_stop)}</Row>
+          <Row label="Held">{held(p)}</Row>
+          {planStatusRows(ev.levels.sell_plan).map(([label, value]) => <Row key={label} label={label}>{value}</Row>)}
+          <Row label="Hard stop">{money(ev.levels.hard_stop)}</Row>
           <Row label="220-day EMA">{money(ev.levels.ema220)}{ev.levels.ema_immature ? " · immature" : ""}</Row>
           <Row label="Distance above EMA">{percent(ev.levels.ema_distance_pct)}</Row>
           <Row label="Highest close since buy">{p.date_known ? money(ev.levels.highest_close_since_entry) : UNKNOWN_DATE}</Row>

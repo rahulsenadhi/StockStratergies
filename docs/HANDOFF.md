@@ -1,5 +1,29 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-12-01 later (Claude Code) - sell plan saved with each buy
+
+- User: "continue" (next approved item: sell plan saved with each buy + alerts on its levels).
+- Buy form (/portfolio) has a "Sell plan" choice: the strategy's own exit (default), or the safe or risk plan from
+  sell_rules_research.json, each with its past odds. The web sends only "own"/"safe"/"risk"; portfolio_monitor
+  --append freezes the plan's levels into the BUY (`sell_plan`: rule_key, label, stop/target/trail %, max_days,
+  ema_exit, past odds, research_at). Later research runs never change a saved plan.
+- core/sell_plan.py: check_plan replays completed bars from the buy day (same order as core.sell_rules.simulate);
+  apply_plan turns HOLD/REVIEW into EXIT with rule "sell plan: stop|target|time|trail|ema", so alerts.json and
+  Telegram/Gmail messages fire through the existing path. A stronger EXIT, STALE or DATA UNAVAILABLE is kept.
+  The plan of a symbol = the one on its latest active BUY; levels use the open average price.
+- Holding detail shows the plan, its stop/target prices, time limit and status. Alert messages add a "Sell plan:"
+  line. core/sell_rules.parse_key added (inverse of Rule.key()).
+- Buy form checked in the browser; no purchase was saved.
+- Review (cavecrew-reviewer) fixes: plan saves its own buy price and date (a later buy never moves its levels);
+  Monthly (close fill) starts the day after the buy like the research, other strategies include the buy day;
+  rows without a close are skipped; stored plan keys whitelisted, label capped, rule_key must parse; parse_key
+  takes plain numbers only; a fired plan keeps the strategy's own text; no plan choice for opening balances;
+  plain wording for unknown/no-date states. Kept as is: trail/EMA fire on the close and say "sell at the next
+  session" (research fills at the next open, same thing).
+- Final checks: .venv pytest 894 passed, 3 skipped; web vitest 455 passed; tsc and eslint clean; real holdings
+  check 8 open, 1 closed, 0 errors.
+- Existing holdings have no plan; to add one the user voids and re-enters the buy (no edit path yet).
+
 ## Update 2026-12-01 (Claude Code) - success rate and safe exit for every strategy
 
 - User: "for every stratergy want success rate and safe profit exit written".

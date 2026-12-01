@@ -413,3 +413,63 @@ def test_nse_still_tried_when_yahoo_fails(tmp_path, monkeypatch):
                         {'filled': {'OLD.NS': 1}, 'adjusted': {}, 'mismatch': {}, 'too_old': [], 'error': None})
     problems = pm.refresh_behind(['OLD.NS'], NIFTY, NOW)
     assert calls == [['OLD.NS']] and problems == ['price refresh failed: ConnectionError: offline']
+
+
+# ---------------------------------------------------------------- sell plan saved with a buy
+
+SAFE = {"choice": "safe", "rule_key": "s8_t10", "label": "Stop -8%, sell at +10%", "stop_pct": 8.0,
+        "target_pct": 10.0, "trail_pct": None, "max_days": None, "ema_exit": False,
+        "past_success_rate": 0.38, "past_mean_return": -1.56}
+RESEARCH = {"generated_at": "2026-12-01T15:07:51+05:30", "strategies": {"momentum_edge": {
+    "safe_plan": {"rule_key": "s8_t10", "label": "Stop -8%, sell at +10%", "success_rate": 0.381,
+                  "mean_return": -1.56, "worst_return": -12.44, "n": 97}}}}
+
+
+def test_reached_sell_plan_turns_hold_into_exit_and_alerts(env):
+    add(env[0], buy("APLAPOLLO.NS", price=100.0, d="2026-10-01", sell_plan=SAFE))
+    _, ui = run(env, {"APLAPOLLO.NS": make_bars(uptrend())})   # Momentum rules alone say HOLD
+    ev = ui["positions"][0]["evaluation"]
+    assert (ev["action"], ev["rule"]) == ("EXIT", "sell plan: target")
+    assert ev["levels"]["sell_plan"]["target_price"] == 110.0
+    assert [a["rule"] for a in load_alerts(env[0] / "alerts.json")["alerts"]] == ["sell plan: target"]
+
+
+def test_waiting_sell_plan_shows_its_levels_and_keeps_hold(env):
+    add(env[0], buy("APLAPOLLO.NS", price=125.0, d="2026-10-01", sell_plan=SAFE))
+    _, ui = run(env, {"APLAPOLLO.NS": make_bars(uptrend())})
+    ev = ui["positions"][0]["evaluation"]
+    assert ev["action"] == "HOLD"
+    plan = ev["levels"]["sell_plan"]
+    assert (plan["state"], plan["stop_price"], plan["target_price"], plan["label"]) == \
+        ("waiting", 115.0, 137.5, "Stop -8%, sell at +10%")
+
+
+def test_own_exit_choice_adds_nothing(env):
+    add(env[0], buy("APLAPOLLO.NS", price=100.0, d="2026-10-01", sell_plan={"choice": "own"}))
+    _, ui = run(env, {"APLAPOLLO.NS": make_bars(uptrend())})
+    ev = ui["positions"][0]["evaluation"]
+    assert ev["action"] == "HOLD" and "sell_plan" not in ev["levels"]
+
+
+def test_append_freezes_the_chosen_plan_from_the_research(env, capsys, monkeypatch):
+    d, _ = env
+    research = d.parent / "sell_rules_research.json"
+    research.write_text(json.dumps(RESEARCH), encoding="utf-8")
+    monkeypatch.setattr(pm, "SELL_RESEARCH", research)
+    p = d.parent / "tx.json"
+    p.write_text(json.dumps(buy("APLAPOLLO.NS", d="2026-10-01", sell_plan="safe")), encoding="utf-8")
+    assert pm.main(["--dir", str(d), "--append", str(p)]) == 0
+    stored = json.loads(capsys.readouterr().out)["transaction"]["sell_plan"]
+    assert (stored["choice"], stored["stop_pct"], stored["target_pct"]) == ("safe", 8.0, 10.0)
+    assert stored["research_at"] == "2026-12-01T15:07:51+05:30"
+
+
+def test_append_rejects_a_plan_the_research_does_not_have(env, capsys, monkeypatch):
+    d, _ = env
+    monkeypatch.setattr(pm, "SELL_RESEARCH", d.parent / "missing.json")
+    p = d.parent / "tx.json"
+    p.write_text(json.dumps(buy("APLAPOLLO.NS", d="2026-10-01", sell_plan="risk")), encoding="utf-8")
+    assert pm.main(["--dir", str(d), "--append", str(p)]) == 2
+    out = json.loads(capsys.readouterr().out)
+    assert out["ok"] is False and "sell-plan research" in out["errors"][0]
+    assert not (d / "ledger.json").exists()

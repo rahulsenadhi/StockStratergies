@@ -2,6 +2,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { SectionHead } from "@/components/desk/primitives";
 import { record, list, str, type PortfolioPosition } from "@/lib/desk/portfolio-text";
+import { SELL_PLAN_FIELD_NOTE, type PlanChoice } from "@/lib/desk/sell-plan-choice";
 
 type Stock = { symbol: string; name: string; exchange: string };
 export type SaveTransaction = (body: Record<string, unknown>) => Promise<{ ok: boolean; errors: string[] }>;
@@ -11,9 +12,9 @@ export function marketToday(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 
-export function TransactionForm({ kind, holdings, initialSymbol = "", signal = "", busy, disabled, onSave }: {
+export function TransactionForm({ kind, holdings, initialSymbol = "", signal = "", busy, disabled, onSave, planChoices = {} }: {
   kind: "BUY" | "SELL"; holdings: PortfolioPosition[]; initialSymbol?: string; signal?: string;
-  busy: boolean; disabled: boolean; onSave: SaveTransaction;
+  busy: boolean; disabled: boolean; onSave: SaveTransaction; planChoices?: Record<string, PlanChoice[]>;
 }) {
   const buy = kind === "BUY";
   const [query, setQuery] = useState(initialSymbol);
@@ -27,6 +28,10 @@ export function TransactionForm({ kind, holdings, initialSymbol = "", signal = "
   const [saleSymbol, setSaleSymbol] = useState(initialSymbol || holdings[0]?.symbol || "");
   const selected = holdings.find((p) => p.symbol === saleSymbol) ?? holdings[0];
   const id = buy ? "purchase" : "sale";
+  const [strategy, setStrategy] = useState("momentum_edge");
+  const [planChoice, setPlanChoice] = useState("own");
+  const choices = planChoices[strategy] ?? [];
+  const chosen = choices.find((c) => c.value === planChoice) ?? choices[0];
 
   useEffect(() => {
     if (!buy || !query.trim() || stock) return;
@@ -60,8 +65,9 @@ export function TransactionForm({ kind, holdings, initialSymbol = "", signal = "
       notes: String(fields.get("notes") ?? ""), source: opening && buy ? "opening_balance" : buy && signal && stock!.symbol === initialSymbol ? "signal" : "manual" };
     if (opening && buy) { body.date_known = false; body.as_of = fields.get("as_of"); }
     if (buy && signal && stock!.symbol === initialSymbol) body.signal_ref = signal;
+    if (buy && chosen && !opening) body.sell_plan = chosen.value;
     const result = await onSave(body);
-    if (result.ok) { form.reset(); setSuccess(buy ? "Purchase recorded." : "Sale recorded."); }
+    if (result.ok) { form.reset(); setPlanChoice("own"); setSuccess(buy ? "Purchase recorded." : "Sale recorded."); }
     else setErrors(result.errors);
   }
 
@@ -83,7 +89,12 @@ export function TransactionForm({ kind, holdings, initialSymbol = "", signal = "
           <div className="portfolio-field"><label htmlFor={`${id}-price`}>{opening && buy ? "Average buy price (₹)" : "Price per share (₹)"}</label><input id={`${id}-price`} name="price" type="number" min="0.0001" step="0.0001" required /></div>
           <div className="portfolio-field"><label htmlFor={`${id}-qty`}>Quantity{!buy && selected ? ` (max ${selected.open_qty})` : ""}</label><input id={`${id}-qty`} name="quantity" type="number" min="1" step="1" max={!buy ? selected?.open_qty : undefined} required /></div>
           <div className="portfolio-field"><label htmlFor={`${id}-charges`}>Charges paid (₹)</label><input id={`${id}-charges`} name="charges" type="number" min="0" step="0.01" required={!(opening && buy)} placeholder={opening && buy ? "Blank = not recorded" : "Enter 0 if none"} /></div>
-          {buy ? <div className="portfolio-field portfolio-field--wide"><label htmlFor={`${id}-strategy`}>Strategy</label><select id={`${id}-strategy`} name="strategy" defaultValue="momentum_edge"><option value="monthly_rotation">Monthly rotation</option><option value="momentum_edge">Momentum Edge</option><option value="ipo_edge">Newly listed (IPO)</option><option value="pead">After earnings (PEAD)</option><option value="other">Other — manual exit review</option></select></div> : null}
+          {buy ? <div className="portfolio-field portfolio-field--wide"><label htmlFor={`${id}-strategy`}>Strategy</label><select id={`${id}-strategy`} name="strategy" value={strategy} onChange={(e) => { setStrategy(e.target.value); setPlanChoice("own"); }}><option value="monthly_rotation">Monthly rotation</option><option value="momentum_edge">Momentum Edge</option><option value="ipo_edge">Newly listed (IPO)</option><option value="pead">After earnings (PEAD)</option><option value="other">Other — manual exit review</option></select></div> : null}
+          {buy && !opening && choices.length ? <div className="portfolio-field portfolio-field--wide"><label htmlFor={`${id}-plan`}>Sell plan</label>
+            <select id={`${id}-plan`} value={chosen?.value ?? "own"} onChange={(e) => setPlanChoice(e.target.value)}>{choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</select>
+            {chosen?.detail ? <span className="rd-note">{chosen.detail}</span> : null}
+            <span className="rd-note">{SELL_PLAN_FIELD_NOTE}</span>
+          </div> : null}
           <div className="portfolio-field portfolio-field--wide"><label htmlFor={`${id}-notes`}>Notes (optional)</label><textarea id={`${id}-notes`} name="notes" maxLength={500} rows={2} /></div>
         </div>
         <button className="desk-btn" type="submit" disabled={buy && !stock}>{busy ? "Saving…" : buy ? "Save purchase" : "Save sale"}</button>

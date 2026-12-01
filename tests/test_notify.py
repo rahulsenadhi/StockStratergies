@@ -235,3 +235,19 @@ def test_sent_log_with_bad_bytes_is_still_read(tmp_path):
     notify.deliver([{"key": "k1", "subject": "s", "body": "b"}],
                    {"telegram": lambda s, b: calls.append(s)}, log, NOW)
     assert calls == []
+
+
+def test_alert_message_names_the_sell_plan_levels():
+    alert = {"id": "x3", "symbol": "A.NS", "action": "EXIT", "rule": "sell plan: target",
+             "trigger_bar_date": "2026-11-06", "message": "Sell plan: price reached the profit target."}
+    plan = {"label": "Stop -8%, sell at +10%", "stop_price": 92.0, "target_price": 110.0, "sell_by_day": 40,
+            "days_held": 12, "state": "target"}
+    pos = {"symbol": "A.NS", "evaluation": {"levels": {"sell_plan": plan}}}
+    body = notify.alert_message(alert, pos)["body"]
+    assert "Sell plan: Stop -8%, sell at +10% (stop ₹92.00, target ₹110.00, day 12 of 40)" in body
+
+
+def test_plan_line_skips_missing_parts():
+    assert notify._plan_line({}) is None
+    assert notify._plan_line({"sell_plan": {"label": "Stop -15%", "stop_price": 85.0}}) == \
+        "Sell plan: Stop -15% (stop ₹85.00)"

@@ -8,6 +8,7 @@ stop beats a target on the same day; a gap through a level fills at the open.
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass
 
 import pandas as pd
@@ -60,6 +61,38 @@ class Rule:
         elif not exits:
             text += f", otherwise hold up to {HORIZON_DAYS} days"
         return text
+
+
+_PLAIN_NUMBER = re.compile(r"\d+(\.\d+)?")
+_KEY_PARTS = {"s": "stop_pct", "t": "target_pct", "tr": "trail_pct", "d": "max_days"}
+
+
+def parse_key(key: str) -> Rule:
+    """Inverse of ``Rule.key()``: 's8_t10_d40' -> Rule(8, target_pct=10, max_days=40)."""
+    parts = str(key).split("_") if key else []
+    if not parts or not parts[0].startswith("s") or parts[0].startswith("s-"):
+        raise ValueError(f"not a sell-rule key: {key!r}")
+    found: dict = {}
+    for part in parts:
+        if part == "ema":
+            name, value = "ema_exit", True
+        else:
+            prefix = "tr" if part.startswith("tr") else part[:1]
+            name, text = _KEY_PARTS.get(prefix), part[len(prefix):]
+            if not _PLAIN_NUMBER.fullmatch(text):
+                raise ValueError(f"not a sell-rule key: {key!r}")
+            try:
+                value = int(text) if name == "max_days" else float(text)
+            except ValueError:
+                name = None
+            if name is None or not math.isfinite(value) or value <= 0:
+                raise ValueError(f"not a sell-rule key: {key!r}")
+        if name in found:
+            raise ValueError(f"not a sell-rule key: {key!r}")
+        found[name] = value
+    if "stop_pct" not in found:
+        raise ValueError(f"not a sell-rule key: {key!r}")
+    return Rule(**found)
 
 
 @dataclass(frozen=True)

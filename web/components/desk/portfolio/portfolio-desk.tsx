@@ -10,8 +10,11 @@ import { MonitorStatus } from "@/components/desk/portfolio/monitor-status";
 import { TransactionForm, type SaveTransaction } from "@/components/desk/portfolio/transaction-form";
 import { TransactionHistory } from "@/components/desk/portfolio/transaction-history";
 import { list, PENDING_HOLDINGS, purchaseHref, record, str, type PortfolioView } from "@/lib/desk/portfolio-text";
+import type { PlanChoice } from "@/lib/desk/sell-plan-choice";
 
-export function PortfolioDesk({ data, add = "", signal = "" }: { data: PortfolioView; add?: string; signal?: string }) {
+export function PortfolioDesk({ data, add = "", signal = "", planChoices = {} }: {
+  data: PortfolioView; add?: string; signal?: string; planChoices?: Record<string, PlanChoice[]>;
+}) {
   const router = useRouter();
   const [selected, setSelected] = useState<string | null>(data.positions[0]?.symbol ?? null);
   const [busy, setBusy] = useState(false);
@@ -58,7 +61,7 @@ export function PortfolioDesk({ data, add = "", signal = "" }: { data: Portfolio
       {current ? <HoldingRail position={current} transactions={data.transactions} evaluations={data.evaluations[current.symbol] ?? []} busy={busy || writeDisabled} onVoid={voidTransaction} /> : <EmptyState title={writeDisabled ? "Holdings cannot be confirmed" : "No open holdings recorded"} reason={writeDisabled ? "The ledger could not be read. Resolve the saved-file error before adding transactions." : "Add a purchase or an opening balance to start monitoring. Holdings are checked even when absent from the entry scanner."} />}
     </section>
     <div className="portfolio-forms">
-      <TransactionForm key={`buy-${add}-${signal}`} kind="BUY" holdings={data.positions} initialSymbol={add} signal={signal} busy={busy} disabled={writeDisabled} onSave={save} />
+      <TransactionForm key={`buy-${add}-${signal}`} kind="BUY" holdings={data.positions} initialSymbol={add} signal={signal} busy={busy} disabled={writeDisabled} onSave={save} planChoices={planChoices} />
       <TransactionForm key={`sale-${current?.symbol ?? "empty"}`} kind="SELL" holdings={data.positions} initialSymbol={current?.closed ? "" : current?.symbol} busy={busy} disabled={writeDisabled} onSave={save} />
     </div>
     <section className="desk-stack"><SectionHead title="Closed positions" meta={`${data.closed.length} closed`} /><ClosedPositions positions={data.closed} selected={current?.symbol ?? null} onSelect={(p) => setSelected(p.symbol)} /></section>
