@@ -12,12 +12,14 @@ from __future__ import annotations
 import json
 import math
 import os
+import sys
 from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
 
 import master_dashboard as md
+from core.leaderboard import refresh_all
 
 BASE_DIR = Path(__file__).resolve().parent
 OUT = BASE_DIR / 'ui_snapshot.json'
@@ -111,7 +113,20 @@ def write_snapshot(snapshot: dict, path: Path, indent: int | None = 1) -> None:
     os.replace(tmp, path)
 
 
+def _refresh_strategy_kpis() -> None:
+    """Recompute every strategy's KPIs from its saved CSVs (same as the Recompute button).
+
+    Home strategy rows read kpis_inline from strategies_index.json; without this they keep the
+    figures from the last manual Recompute. A failure only warns, so Home still updates.
+    """
+    try:
+        refresh_all()
+    except Exception as e:  # noqa: BLE001 - any index/CSV problem must not stop the Home update
+        print(f'warning: strategy KPI refresh failed, Home keeps the old figures: {e}', file=sys.stderr)
+
+
 def main() -> None:
+    _refresh_strategy_kpis()
     snapshot = build_ui_snapshot(md.load_monthly(), md.load_ipo(), md.load_momentum())
     write_snapshot(snapshot, OUT)
     print(f'wrote {OUT.name}: {len(snapshot["home"]["candidates"])} candidates')

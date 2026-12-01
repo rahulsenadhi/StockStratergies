@@ -60,6 +60,36 @@ def test_snapshot_has_frame_and_strategies(pre, sample_inputs):
         assert set(s) >= {'id', 'title', 'status', 'num_trades', 'unit', 'small_sample', 'max_dd_pct', 'cagr_pct'}
 
 
+def _stub_main_inputs(pre, monkeypatch, tmp_path, calls, refresh):
+    monkeypatch.setattr(pre, 'refresh_all', refresh)
+    monkeypatch.setattr(pre, 'build_ui_snapshot',
+                        lambda *a: calls.append('build') or {'home': {'candidates': []}})
+    monkeypatch.setattr(pre, 'OUT', tmp_path / 'ui_snapshot.json')
+    for name in ('load_monthly', 'load_ipo', 'load_momentum'):
+        monkeypatch.setattr(pre.md, name, lambda: {})
+
+
+def test_main_refreshes_strategy_kpis_before_building(pre, monkeypatch, tmp_path):
+    """Home strategy rows read kpis_inline; without a refresh they stay at the last manual Recompute."""
+    calls = []
+    _stub_main_inputs(pre, monkeypatch, tmp_path, calls, lambda: calls.append('refresh'))
+    pre.main()
+    assert calls == ['refresh', 'build']
+
+
+def test_main_still_writes_home_when_kpi_refresh_fails(pre, monkeypatch, tmp_path, capsys):
+    calls = []
+
+    def broken():
+        raise ValueError('bad index')
+
+    _stub_main_inputs(pre, monkeypatch, tmp_path, calls, broken)
+    pre.main()
+    assert calls == ['build']
+    assert (tmp_path / 'ui_snapshot.json').exists()
+    assert 'bad index' in capsys.readouterr().err
+
+
 def test_write_snapshot_is_atomic(pre, tmp_path):
     out = tmp_path / 'ui_snapshot.json'
     pre.write_snapshot({'version': 1, 'x': float('nan')}, out)

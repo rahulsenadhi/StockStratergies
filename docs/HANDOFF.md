@@ -1,5 +1,19 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-11-30 night (Claude Code) - Home strategy figures were stale
+
+- User: "continue". Found: Home's strategy rows read kpis_inline from strategies_index.json, which only the manual
+  Recompute button (core.leaderboard) updates; last run 7 Nov. PEAD showed 4 trades / 26.1% / -3.1% instead of
+  69 / 11.5% / -9.0%; the other rows were stale too.
+- Fix (commit below): precompute_ui_home.main() runs core.leaderboard.refresh_all() before building the snapshot
+  (a failure only warns). Every update path (daily refresh, web/Streamlit updates) already runs it. PEAD rule text
+  in strategies_index.json now describes the quality 6+ of 8 rule and the ~900-stock list.
+- Real run: Monthly 35 rebalances 18.0% / -13.5%; IPO 103 trades 1.7% / -9.2%; Momentum 127 trades 11.0% / -27.5%;
+  PEAD 69 trades 11.5% / -9.0% (rank 1). Trade counts moved since the 22 Nov commit (IPO 108->103, Momentum
+  139->127) because the 26 Nov price fixes changed which signals fill the slots; not a new bug.
+- The daily refresh was running (started 21:52 PC time); refresh_data.bat was not edited.
+- Checks: .venv pytest 820 passed, 3 skipped. Not pushed. Protected-checksum re-baseline still the user's.
+
 ## Update 2026-11-30 (Claude Code) - PEAD on ~900 stocks, PEAD database, quality rule
 
 - User: "the pead stratergy has only 4 stocks tested", then asked for a database and better accuracy, then chose
