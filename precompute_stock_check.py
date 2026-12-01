@@ -19,9 +19,10 @@ from urllib.parse import quote
 import pandas as pd
 
 from core.exit_monitor import IST
-from core.factor_checks import CHECKS, evaluate
+from core.factor_checks import CHECKS, evaluate, price_to_book
 from core.fundamentals_store import DEFAULT_ROOT, as_of, reader
 from core.portfolio import _atomic_write
+from core.score_history import record as record_scores
 from core.stock_check import Check, price_checks, report_checks
 
 ROOT = Path(__file__).resolve().parent
@@ -35,7 +36,7 @@ ALL_KEYS = list(CHECKS) + ['quality_count', 'ttm_sales_grew', 'ttm_profit_grew',
                            'net_cash_positive', 'sales_above_industry', 'profit_above_industry', 'funds_buying',
                            'promoter_steady', 'makes_profit', 'pe_below_own_median', 'pe_cheapest_third_industry',
                            'above_short', 'above_long', 'near_high', 'beats_nifty_6m']
-NOT_AVAILABLE = ["Trendlyne's own Durability, Valuation and Momentum scores", 'P/BV buy zone (no book value history)',
+NOT_AVAILABLE = ["Trendlyne's own Durability, Valuation and Momentum scores", 'P/BV buy zone (P/B is saved daily from 1 Dec 2026; too little history yet)',
                  'Promoter pledge', 'Insider selling', 'Bullish candlesticks']
 JUDGED = ('Helped', 'Mixed', 'Did not help')
 
@@ -182,12 +183,14 @@ def add_industry_checks(rows: list[dict]) -> None:
 def _metrics(history, close: float) -> dict:
     v = evaluate(history, close)
     sv, sb, pv, pb = (v.values.get(k) for k in ('sales', 'sales_before', 'profit', 'profit_before'))
+    p_b, book = price_to_book(v.values, close)
     return {'sales_growth': (sv / sb - 1) * 100 if sv is not None and sb and sb > 0 else None,
             'profit_growth': (pv / pb - 1) * 100 if pv is not None and pb and pb > 0 else None,
-            'pe': v.pe, 'loss': v.loss_making}
+            'pe': v.pe, 'loss': v.loss_making, 'pb': p_b, 'book_value_per_share': book}
 
 
 def _finish(r: dict, w: dict) -> dict:
+    m = r['_metrics']
     checks = [{**asdict(c), 'weight': w.get(c.key, (1, 'not_researched'))[0],
                'evidence': w.get(c.key, (1, 'not_researched'))[1]} for c in r['_checks']]
     scores = {g: score(checks, g) for g in SCORED_GROUPS}
@@ -197,7 +200,8 @@ def _finish(r: dict, w: dict) -> dict:
             'price_date': r['price_date'], 'prices_stale': r['prices_stale'], 'note': r.get('note'),
             'scores': scores, 'bands': {g: band(s) for g, s in scores.items()},
             'pass_pct': round(100 * passed / (passed + failed)) if passed + failed else None,
-            'passed': passed, 'failed': failed, 'checks': checks}
+            'passed': passed, 'failed': failed, 'pe': None if m['pe'] is None else round(m['pe'], 2),
+            'pb': m['pb'], 'book_value_per_share': m['book_value_per_share'], 'checks': checks}
 
 
 def _bare_row(symbol: str, tags: list[str], prices: pd.DataFrame | None) -> dict:
@@ -207,7 +211,8 @@ def _bare_row(symbol: str, tags: list[str], prices: pd.DataFrame | None) -> dict
             'close': round(float(prices['Close'].iloc[-1]), 2) if prices is not None else None,
             'price_date': str(prices.index[-1].date()) if prices is not None else None, 'prices_stale': None,
             'note': 'No saved company data or prices yet, so no checks.', 'scores': none, 'bands': dict(none),
-            'pass_pct': None, 'passed': 0, 'failed': 0, 'checks': []}
+            'pass_pct': None, 'passed': 0, 'failed': 0, 'pe': None, 'pb': None, 'book_value_per_share': None,
+            'checks': []}
 
 
 def _stale_trend(checks: list[Check], price_date) -> list[Check]:
@@ -278,6 +283,13 @@ def main(argv: list[str] | None = None) -> int:
     _atomic_write(ROOT / OUT_NAME, doc)
     print(f"precompute_stock_check: {len(doc['rows'])} companies, "
           f"{sum(bool(r['tags']) for r in doc['rows'])} candidates or holdings")
+    try:
+        added = record_scores(doc)
+    except Exception as exc:  # noqa: BLE001 - the page data is saved; report any record failure in the log
+        print(f'precompute_stock_check: !! daily score record not saved: {type(exc).__name__}: {exc}')
+        return 1
+    print(f"precompute_stock_check: saved scores and P/B for {added} stocks on {doc['prices_as_of']}"
+          if added else 'precompute_stock_check: no new daily scores saved (already saved, or not run on the price day)')
     return 0
 
 

@@ -65,6 +65,40 @@ def _valuation(eps: float | None, close: float | None) -> tuple[float | None, bo
     return (close / eps, False) if eps > 0 else (None, True)
 
 
+MIN_EPS_FOR_SHARES = 1.0   # EPS is printed to 2 decimals; below Rs 1 the share count it gives is too rough
+FACE_VALUES = (1.0, 2.0, 5.0, 10.0)   # Rs per share; almost every listed Indian share uses one of these
+FACE_VALUE_TOLERANCE = 0.15
+
+
+def _shares(equity_capital: float, profit: float, eps: float) -> float | None:
+    """Shares (crore) = equity capital / face value, the face value being the standard one that
+    profit / EPS points to. None when profit / EPS points to no standard face value (share count
+    changed in the year, one-off items, or a misprint), so a wrong share count is never used."""
+    rough = profit / eps
+    if rough <= 0:
+        return None
+    implied = equity_capital / rough
+    face = min(FACE_VALUES, key=lambda f: abs(implied / f - 1))
+    return equity_capital / face if abs(implied / face - 1) <= FACE_VALUE_TOLERANCE else None
+
+
+def price_to_book(values: dict, close: float | None) -> tuple[float | None, float | None]:
+    """(P/B, book value per share) from the latest yearly report, or (None, None) when unsafe.
+
+    Book = equity capital + reserves. Shares from the face value (see _shares). A negative or zero
+    book, a tiny EPS, a share count that does not match a face value, or a missing input gives no P/B.
+    """
+    eq, res, profit, eps = (values.get(k) for k in ('equity_capital', 'reserves', 'profit', 'eps'))
+    if close is None or None in (eq, res, profit, eps) or abs(eps) < MIN_EPS_FOR_SHARES or eq <= 0:
+        return None, None
+    shares = _shares(eq, profit, eps)
+    book = eq + res
+    if shares is None or book <= 0:
+        return None, None
+    per_share = book / shares
+    return round(close / per_share, 2), round(per_share, 2)
+
+
 def evaluate(history: HistorySnapshot, close: float | None) -> CheckResult:
     rows = history.rows.to_dict('records') if not history.rows.empty else []
     financial = any(r.get('item') in FINANCIAL_ITEMS for r in rows)
@@ -87,7 +121,9 @@ def evaluate(history: HistorySnapshot, close: float | None) -> CheckResult:
          'borrowings': val('balance_sheet', 'borrowings', latest),
          'borrowings_before': val('balance_sheet', 'borrowings', before),
          'margin': val('profit_loss', 'opm', latest), 'margin_before': val('profit_loss', 'opm', before),
-         'eps': val('profit_loss', 'eps_in_rs', latest)}
+         'eps': val('profit_loss', 'eps_in_rs', latest),
+         'equity_capital': val('balance_sheet', 'equity_capital', latest),
+         'reserves': val('balance_sheet', 'reserves', latest)}
     outcomes = {
         'sales_grew': _compare(v['sales'], v['sales_before']),
         'profit_grew': _compare(v['profit'], v['profit_before']),

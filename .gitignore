@@ -78,3 +78,6 @@ pead_data/events.parquet.bak
 pead_data/pead.sqlite3
 pead_data/pead.sqlite3-wal
 pead_data/pead.sqlite3-shm
+
+# Daily record of Stock check scores and P/B (data/score_history/scores_YYYY.parquet); cannot be rebuilt
+/data/score_history/

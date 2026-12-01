@@ -1,5 +1,27 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-12-01 night (Claude Code) - daily record of our scores and P/B
+
+- User: "continue" (next approved item: record Trendlyne DVM/P-B going forward). Scraping Trendlyne is a
+  non-goal, so the user chose "Our scores + P/B": save our own Stock check scores and P/B every day.
+- core/factor_checks.py `price_to_book(values, close)`: book = equity capital + reserves (latest yearly report);
+  shares = equity capital / face value, where the face value (Rs 1/2/5/10) is the one profit / EPS points to
+  within 15%. No P/B when EPS < Rs 1, book <= 0, signs differ, or no face value matches (drops junk like HGS 0.03).
+  Real run: P/B for 1007 of 1308 stocks; HDFCBANK 2.30, TCS 8.78, RELIANCE ~2.4, NESTLEIND 49.5.
+- Stock check rows (ui_stock_check.json) now carry pe, pb, book_value_per_share.
+- core/score_history.py: `record(doc)` appends one row per stock to `data/score_history/scores_YYYY.parquet`
+  (git-ignored; cannot be rebuilt - back it up). Only when the run is on the price day in India time (weekend,
+  holiday and catch-up runs are skipped, so no later reports or research leak into a past day); stale-price stocks
+  skipped; first value per (date, symbol) kept. A row = what was known that evening; use it for next-session trades.
+  `load()` reads all years. Called by precompute_stock_check.py main (refresh_data.bat step) after the JSON write;
+  a failed record prints "!!" and returns 1, the page data is still saved.
+- Review (cavecrew-reviewer) fixes: same-day rule (look-ahead), fixed text column types, temp file cleanup, catch
+  all record errors. Not done: file lock for two overlapping runs (refresh runs are serial).
+- No record exists yet: tonight's test run was for 30 Nov prices on 1 Dec, so it was deleted under the same-day
+  rule. The first row comes from the next weekday 16:00 refresh.
+- Checks: pytest 911 passed, 3 skipped.
+- Next: hosting later (Oracle free tier first) - confirm with the user before starting.
+
 ## Update 2026-12-01 later (Claude Code) - sell plan saved with each buy
 
 - User: "continue" (next approved item: sell plan saved with each buy + alerts on its levels).

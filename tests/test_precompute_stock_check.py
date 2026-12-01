@@ -116,3 +116,33 @@ def test_candidate_without_company_data_is_still_listed(tmp_path):
     row = next(r for r in psc.build(tmp_path, hroot, sid)['rows'] if r['symbol'] == 'NEWIPO.NS')
     assert row['tags'] == ['Holding'] and row['checks'] == [] and row['close'] is None
     assert 'No saved company data' in row['note']
+
+
+def test_rows_carry_pe_and_pb_fields(tmp_path):
+    hroot, sid = setup_two(tmp_path)
+    (tmp_path / 'ui_portfolio.json').write_text(json.dumps({'positions': [{'symbol': 'NEWIPO.NS'}]}), encoding='utf-8')
+    rows = psc.build(tmp_path, hroot, sid)['rows']
+    for r in rows:                                   # the test pages have sales only, so no P/B
+        assert {'pe', 'pb', 'book_value_per_share'} <= set(r) and r['pb'] is None
+
+
+def test_main_saves_the_daily_record(tmp_path, monkeypatch):
+    hroot, sid = setup_two(tmp_path)
+    saved = []
+    monkeypatch.setattr(psc, 'ROOT', tmp_path)
+    monkeypatch.setattr(psc, 'DEFAULT_ROOT', hroot)
+    monkeypatch.setattr(psc, 'record_scores', lambda doc: saved.append(doc['prices_as_of']) or 2)
+    assert psc.main([]) == 0
+    assert saved == [psc.json.loads((tmp_path / psc.OUT_NAME).read_text(encoding='utf-8'))['prices_as_of']]
+
+
+def test_main_reports_a_failed_record(tmp_path, monkeypatch):
+    hroot, sid = setup_two(tmp_path)
+    monkeypatch.setattr(psc, 'ROOT', tmp_path)
+    monkeypatch.setattr(psc, 'DEFAULT_ROOT', hroot)
+
+    def boom(doc):
+        raise OSError('disk full')
+    monkeypatch.setattr(psc, 'record_scores', boom)
+    assert psc.main([]) == 1
+    assert (tmp_path / psc.OUT_NAME).exists()          # the page data is still written

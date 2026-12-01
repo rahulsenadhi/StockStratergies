@@ -72,3 +72,38 @@ def test_quality_count_groups():
     assert evaluate(history(company(profit=(10, 12))), close=400).outcomes['quality_count'] == 'high'
     rows = [x for x in company() if x['item'] != 'total_assets']  # roa, turnover, borrowing unknown
     assert evaluate(history(rows), close=400).outcomes['quality_count'] == 'unknown'
+
+
+# ---------------------------------------------------------------- price to book (recorded daily from 2026-12-01)
+
+def with_book(equity=10, reserves=190, profit=(10, 8), eps=20):
+    return company(profit=profit, eps=eps, extra=[row('balance_sheet', 'equity_capital', 2024, equity),
+                                                   row('balance_sheet', 'reserves', 2024, reserves)])
+
+
+def test_price_to_book_from_equity_and_shares():
+    from core.factor_checks import price_to_book
+    r = evaluate(history(with_book(equity=4, reserves=196)), close=400)   # 8 / 20 = 0.4 crore shares
+    assert price_to_book(r.values, 400) == (0.8, 500.0)                    # face value Rs 10; book 200 / 0.4
+
+
+def test_price_to_book_for_a_loss_maker_uses_the_loss_and_eps_sign():
+    from core.factor_checks import price_to_book
+    r = evaluate(history(with_book(equity=4, reserves=196, profit=(10, -8), eps=-20)), close=400)
+    assert price_to_book(r.values, 400) == (0.8, 500.0)
+
+
+def test_price_to_book_unknown_when_inputs_are_unsafe():
+    from core.factor_checks import price_to_book
+    cases = [with_book(reserves=-50), with_book(eps=0.5, profit=(10, 0.2)), with_book(eps=20, profit=(10, -8)),
+             company(), with_book(equity=1.4)]             # negative book, tiny EPS, signs differ, no equity rows,
+                                                           # 1.4 / 0.4 = Rs 3.5: no standard face value
+    for rows in cases:
+        assert price_to_book(evaluate(history(rows), close=400).values, 400) == (None, None)
+    assert price_to_book(evaluate(history(with_book()), close=400).values, None) == (None, None)
+
+
+def test_share_count_snaps_to_the_face_value():
+    from core.factor_checks import price_to_book
+    r = evaluate(history(with_book(equity=4.2, reserves=195.8, profit=(10, 8.3), eps=20)), close=400)
+    assert price_to_book(r.values, 400) == (0.84, 476.19)    # 4.2 / 0.415 = Rs 10.1, so 0.42 crore shares
