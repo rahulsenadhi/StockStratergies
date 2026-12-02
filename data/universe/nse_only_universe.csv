@@ -12,6 +12,7 @@ AAATECH.NS,AAA Technologies Limited,INE0D0U01013,NSE
 AADHARHFC.NS,Aadhar Housing Finance Limited,INE883F01010,NSE
 AAKASH.NS,Aakash Exploration Services Limited,INE087Z01024,NSE
 AAREYDRUGS.NS,Aarey Drugs & Pharmaceuticals Limited,INE198H01019,NSE
+AARNAV.NS,Aarnav Fashions Limited,INE750R01016,NSE
 AARON.NS,Aaron Industries Limited,INE721Z01010,NSE
 AARTECH.NS,Aartech Solonics Limited,INE01C001026,NSE
 AARTIDRUGS.NS,Aarti Drugs Limited,INE767A01016,NSE
@@ -28,6 +29,7 @@ ABCAPITAL.NS,Aditya Birla Capital Limited,INE674K01013,NSE
 ABCIND.NS,ABC Industries India Limited,INE08PH01015,NSE
 ABDL.NS,Allied Blenders and Distillers Limited,INE552Z01027,NSE
 ABFRL.NS,Aditya Birla Fashion and Retail Limited,INE647O01011,NSE
+ABINFRA.NS,A B Infrabuild Limited,INE00YB01025,NSE
 ABLBL.NS,Aditya Birla Lifestyle Brands Limited,INE14LE01019,NSE
 ABMKNO.NS,ABM Knowledgeware Limited,INE850B01026,NSE
 ABREL.NS,Aditya Birla Real Estate Limited,INE055A01016,NSE
@@ -96,6 +98,7 @@ AKASH.NS,Akash Infra-Projects Limited,INE737W01013,NSE
 AKCAPIT.NS,AK Capital Services Limited,INE701G01012,NSE
 AKG.NS,Akg Exim Limited,INE00Y801016,NSE
 AKSHAR.NS,Akshar Spintex Limited,INE256Z01025,NSE
+AKSHARCHEM.NS,AksharChem India Limited,INE542B01011,NSE
 AKUMS.NS,Akums Drugs and Pharmaceuticals Limited,INE09XN01023,NSE
 ALANKIT.NS,Alankit Limited,INE914E01040,NSE
 ALBERTDAVD.NS,Albert David Limited,INE155C01010,NSE
@@ -111,11 +114,13 @@ ALLDIGI.NS,Alldigi Tech Limited,INE835G01018,NSE
 ALLTIME.NS,All Time Plastics Limited,INE0GV601021,NSE
 ALOKINDS.NS,Alok Industries Limited,INE270A01029,NSE
 ALPA.NS,Alpa Laboratories Limited,INE385I01010,NSE
+ALPHAGEO.NS,Alphageo (India) Limited,INE137C01018,NSE
 ALPINETEX.NS,Alpine Texworld Limited,INE1JCQ01037,NSE
 AMAGI.NS,Amagi Media Labs Limited,INE121R01077,NSE
 AMAL.NS,Amal Limited,INE841D01013,NSE
 AMANTA.NS,Amanta Healthcare Limited,INE084K01015,NSE
 AMARJOTHI.NS,Amarjothi Spinning Mills Limited,INE484D01012,NSE
+AMBALALSA.NS,Ambalal Sarabhai Enterprises Limited,INE432A01017,NSE
 AMBER.NS,Amber Enterprises India Limited,INE371P01015,NSE
 AMBICAAGAR.NS,Ambica Agarbathies & Aroma industries Limited,INE792B01012,NSE
 AMBIKCO.NS,Ambika Cotton Mills Limited,INE540G01014,NSE
@@ -263,8 +268,6 @@ BAJFINANCE.NS,Bajaj Finance Limited,INE296A01032,NSE
 BALAJEE.NS,Shree Tirupati Balajee Agro Trading Company Limited,INE0S2G01011,NSE
 BALAJITELE.NS,Balaji Telefilms Limited,INE794B01026,NSE
 BALAMINES.NS,Balaji Amines Limited,INE050E01027,NSE
-BALAXI.NS,BALAXI PHARMACEUTICALS LIMITED,INE618N01022,NSE
-BALKRISHNA.NS,Balkrishna Paper Mills Limited,INE875R01011,NSE
 BALKRISIND.NS,Balkrishna Industries Limited,INE787D01026,NSE
 BALMLAWRIE.NS,Balmer Lawrie & Company Limited,INE164A01016,NSE
 BALRAMCHIN.NS,Balrampur Chini Mills Limited,INE119A01028,NSE
@@ -291,6 +294,7 @@ BCG.NS,Brightcom Group Limited,INE425B01027,NSE
 BCLIND.NS,Bcl Industries Limited,INE412G01024,NSE
 BCONCEPTS.NS,Brand Concepts Limited,INE977Y01011,NSE
 BCPL.NS,BCPL Railway Infrastructure Limited,INE00SW01015,NSE
+BCSSL.NS,Bombay Coated and Special Steels Limited,INE0XFY01011,NSE
 BDL.NS,Bharat Dynamics Limited,INE171Z01026,NSE
 BEARDSELL.NS,Beardsell Limited,INE520H01022,NSE
 BECTORFOOD.NS,Mrs. Bectors Food Specialities Limited,INE495P01020,NSE
@@ -321,6 +325,7 @@ BHARATWIRE.NS,Bharat Wire Ropes Limited,INE316L01019,NSE
 BHARTIARTL.NS,Bharti Airtel Limited,INE397D01024,NSE
 BHARTIHEXA.NS,Bharti Hexacom Limited,INE343G01021,NSE
 BHEL.NS,Bharat Heavy Electricals Limited,INE257A01026,NSE
+BI.NS,Bilcare Limited,INE986A01012,NSE
 BIGBLOC.NS,Bigbloc Construction Limited,INE412U01025,NSE
 BIKAJI.NS,Bikaji Foods International Limited,INE00E101023,NSE
 BIL.NS,Bhartiya International Limited,INE828A01016,NSE
@@ -486,9 +491,11 @@ CRISIL.NS,Crisil Limited,INE007A01025,NSE
 CRIZAC.NS,Crizac Limited,INE0S4R01014,NSE
 CROMPTON.NS,Crompton Greaves Consumer Electricals Limited,INE299U01018,NSE
 CROWN.NS,Crown Lifters Limited,INE491V01019,NSE
+CRYSTALCP.NS,Crystal Crop Protection Limited,INE101P01016,NSE
 CSBBANK.NS,CSB Bank Limited,INE679A01013,NSE
 CSLFINANCE.NS,CSL Finance Limited,INE718F01018,NSE
 CSM.NS,CSM Technologies Limited,INE0ZK601013,NSE
+CTE.NS,Cambridge Technology Enterprises Limited,INE627H01017,NSE
 CUB.NS,City Union Bank Limited,INE491A01021,NSE
 CUMMINSIND.NS,Cummins India Limited,INE298A01020,NSE
 CUPID.NS,Cupid Limited,INE509F01029,NSE
@@ -513,7 +520,6 @@ DBREALTY.NS,Valor Estate Limited,INE879I01012,NSE
 DBSTOCKBRO.NS,DB (International) Stock Brokers Limited,INE921B01025,NSE
 DCAL.NS,Dishman Carbogen Amcis Limited,INE385W01011,NSE
 DCBBANK.NS,DCB Bank Limited,INE503A01015,NSE
-DCI.NS,Dc Infotech And Communication Limited,INE0A1101019,NSE
 DCM.NS,DCM  Limited,INE498A01018,NSE
 DCMFINSERV.NS,DCM Financial Services Limited,INE891B01012,NSE
 DCMSHRIRAM.NS,DCM Shriram Limited,INE499A01024,NSE
@@ -539,6 +545,7 @@ DEVIT.NS,Dev Information Technology Limited,INE060X01034,NSE
 DEVX.NS,Dev Accelerator Limited,INE0VOV01021,NSE
 DEVYANI.NS,Devyani International Limited,INE872J01023,NSE
 DGCONTENT.NS,Digicontent Limited,INE03JI01017,NSE
+DHABRIYA.NS,Dhabriya Polywood Limited,INE260R01016,NSE
 DHAMPURSUG.NS,Dhampur Sugar Mills Limited,INE041A01016,NSE
 DHANBANK.NS,Dhanlaxmi Bank Limited,INE680A01011,NSE
 DHANUKA.NS,Dhanuka Agritech Limited,INE435G01025,NSE
@@ -574,7 +581,6 @@ DOLPHIN.NS,Dolphin Offshore Enterprises (India) Limited,INE920A01037,NSE
 DOMS.NS,DOMS Industries Limited,INE321T01012,NSE
 DONEAR.NS,Donear Industries Limited,INE668D01028,NSE
 DPWIRES.NS,D P Wires Limited,INE864X01013,NSE
-DRAGARWQ.NS,Dr Agarwals Eye Hospital Limited,INE934C01018,NSE
 DRCSYSTEMS.NS,DRC Systems India Limited,INE03RS01027,NSE
 DREAMFOLKS.NS,Dreamfolks Services Limited,INE0JS101016,NSE
 DREDGECORP.NS,Dredging Corporation of India Limited,INE506A01018,NSE
@@ -619,7 +625,6 @@ ELGIRUBCO.NS,Elgi Rubber Company Limited,INE819L01012,NSE
 ELIN.NS,Elin Electronics Limited,INE050401020,NSE
 ELITECON.NS,Elitecon International Limited,INE669R01026,NSE
 ELLEN.NS,Ellenbarrie Industrial Gases Limited,INE236E01022,NSE
-ELPROINTL.NS,Elpro International Limited,INE579B01039,NSE
 EMAMILTD.NS,Emami Limited,INE548C01032,NSE
 EMAMIPAP.NS,Emami Paper Mills Limited,INE830C01026,NSE
 EMAMIREAL.NS,Emami Realty Limited,INE778K01012,NSE
@@ -638,6 +643,7 @@ ENERGYDEV.NS,Energy Development Company Limited,INE306C01019,NSE
 ENGINERSIN.NS,Engineers India Limited,INE510A01028,NSE
 ENIL.NS,Entertainment Network (India) Limited,INE265F01028,NSE
 ENKEIWHEL.NS,Enkei Wheels (India) Limited,INE130L01014,NSE
+ENNATURE.NS,Ennature Bio Pharma Limited,INE2WCT01016,NSE
 ENRIN.NS,Siemens Energy India Limited,INE1NPP01017,NSE
 ENTERO.NS,Entero Healthcare Solutions Limited,INE010601016,NSE
 EPACK.NS,EPACK Durable Limited,INE0G5901015,NSE
@@ -692,7 +698,6 @@ FIRSTCRY.NS,Brainbees Solutions Limited,INE02RE01045,NSE
 FISCHER.NS,Fischer Medical Ventures Limited,INE771F01041,NSE
 FIVESTAR.NS,Five-Star Business Finance Limited,INE128S01021,NSE
 FLAIR.NS,Flair Writing Industries Limited,INE00Y201027,NSE
-FLEXITUFF.NS,Flexituff Ventures International Limited,INE060J01017,NSE
 FLUOROCHEM.NS,Gujarat Fluorochemicals Limited,INE09N301011,NSE
 FMGOETZE.NS,Federal-Mogul Goetze (India) Limited.,INE529A01010,NSE
 FMNL.NS,Future Market Networks Limited,INE360L01017,NSE
@@ -741,6 +746,7 @@ GENUSPOWER.NS,Genus Power Infrastructures Limited,INE955D01029,NSE
 GEOJITFSL.NS,Geojit Financial Services Limited,INE007B01023,NSE
 GERMAN.NS,German Green Steel and Power Limited,INE0D4501011,NSE
 GESHIP.NS,The Great Eastern Shipping Company Limited,INE017A01032,NSE
+GFLLIMITED.NS,GFL Limited,INE538A01037,NSE
 GHCL.NS,GHCL Limited,INE539A01019,NSE
 GHCLTEXTIL.NS,GHCL Textiles Limited,INE0PA801013,NSE
 GICHSGFIN.NS,GIC Housing Finance Limited,INE289B01019,NSE
@@ -938,6 +944,7 @@ IGARASHI.NS,Igarashi Motors India Limited,INE188B01013,NSE
 IGCL.NS,Indogulf Cropsciences Limited,INE05J901018,NSE
 IGIL.NS,International Gemological Institute Limited,INE0Q9301021,NSE
 IGL.NS,Indraprastha Gas Limited,INE203G01027,NSE
+IGLSPIRITS.NS,IGL Spirits Limited,INE2W6901017,NSE
 IGPL.NS,IG Petrochemicals Limited,INE204A01010,NSE
 IIFL.NS,IIFL Finance Limited,INE530B01024,NSE
 IIFLCAPS.NS,IIFL Capital Services Limited,INE489L01022,NSE
@@ -997,7 +1004,7 @@ INSECTICID.NS,Insecticides (India) Limited,INE070I01018,NSE
 INSPIRISYS.NS,Inspirisys Solutions Limited,INE020G01017,NSE
 INTELLECT.NS,Intellect Design Arena Limited,INE306R01017,NSE
 INTENTECH.NS,Intense Technologies Limited,INE781A01025,NSE
-INTERARCH.NS,Interarch Building Solutions Limited,INE00M901018,NSE
+INTERARCH.NS,Interarch Building Solutions Limited,INE00M901026,NSE
 INTLCONV.NS,International Conveyors Limited,INE575C01027,NSE
 INVENTURE.NS,Inventure Growth & Securities Limited,INE878H01024,NSE
 INVPRECQ.NS,Investment & Precision Castings Limited,INE155E01016,NSE
@@ -1101,6 +1108,7 @@ KAKATCEM.NS,Kakatiya Cement Sugar & Industries Limited,INE437B01014,NSE
 KALAMANDIR.NS,Sai Silks (Kalamandir) Limited,INE438K01021,NSE
 KALPATARU.NS,Kalpataru Limited,INE227J01012,NSE
 KALYANKJIL.NS,Kalyan Jewellers India Limited,INE303R01014,NSE
+KAMAHOLD.NS,Kama Holdings Limited,INE411F01010,NSE
 KAMANWALA.NS,Kamanwala Housing Construction Limited,INE344D01018,NSE
 KAMATHOTEL.NS,Kamat Hotels (I) Limited,INE967C01018,NSE
 KAMDHENU.NS,Kamdhenu Limited,INE390H01020,NSE
@@ -1136,6 +1144,7 @@ KHAICHEM.NS,Khaitan Chemicals & Fertilizers Limited,INE745B01028,NSE
 KHAITANLTD.NS,Khaitan (India) Limited,INE731C01018,NSE
 KHANDSE.NS,Khandwala Securities Limited,INE060B01014,NSE
 KHAZANCHI.NS,Khazanchi Jewellers Limited,INE0OWC01011,NSE
+KICL.NS,Kalyani Investment Company Limited,INE029L01018,NSE
 KILITCH.NS,Kilitch Drugs (India) Limited,INE729D01010,NSE
 KIMS.NS,Krishna Institute of Medical Sciences Limited,INE967H01025,NSE
 KINGFA.NS,Kingfa Science & Technology (India) Limited,INE473D01015,NSE
@@ -1163,6 +1172,7 @@ KOKUYOCMLN.NS,Kokuyo Camlin Limited,INE760A01029,NSE
 KOLTEPATIL.NS,Kolte - Patil Developers Limited,INE094I01018,NSE
 KOPRAN.NS,Kopran Limited,INE082A01010,NSE
 KOTAKBANK.NS,Kotak Mahindra Bank Limited,INE237A01036,NSE
+KOTARISUG.NS,Kothari Sugars And Chemicals Limited,INE419A01022,NSE
 KOTHARIPET.NS,Kothari Petrochemicals Limited,INE720A01015,NSE
 KOTHARIPRO.NS,Kothari Products Limited,INE823A01017,NSE
 KOTIC.NS,Kothari Industrial Corporation Limited,INE972A01020,NSE
@@ -1184,6 +1194,7 @@ KRITI.NS,Kriti Industries (India) Limited,INE479D01038,NSE
 KRITIKA.NS,Kritika Wires Limited,INE00Z501029,NSE
 KRITINUT.NS,Kriti Nutrients Limited,INE798K01010,NSE
 KRN.NS,KRN Heat Exchanger and Refrigeration Limited,INE0Q3J01015,NSE
+KRONOX.NS,Kronox Lab Sciences Limited,INE0ATZ01017,NSE
 KROSS.NS,Kross Limited,INE0O6601022,NSE
 KRSNAA.NS,Krsnaa Diagnostics Limited,INE08LI01020,NSE
 KRYSTAL.NS,Krystal Integrated Services Limited,INE0QN801017,NSE
@@ -1269,11 +1280,13 @@ MAFATIND.NS,Mafatlal Industries Limited,INE270B01035,NSE
 MAGADSUGAR.NS,Magadh Sugar & Energy Limited,INE347W01011,NSE
 MAGNUM.NS,Magnum Ventures Limited,INE387I01016,NSE
 MAHABANK.NS,Bank of Maharashtra,INE457A01014,NSE
+MAHACOAL.NS,Mahanadi Coalfields Limited,INE03K401026,NSE
 MAHAPEXLTD.NS,Maha Rashtra Apex Corporation Limited,INE843B01013,NSE
 MAHEPC.NS,Mahindra EPC Irrigation Limited,INE215D01010,NSE
 MAHESHWARI.NS,Maheshwari Logistics Limited,INE263W01010,NSE
 MAHLIFE.NS,Mahindra Lifespace Developers Limited,INE813A01018,NSE
 MAHLOG.NS,Mahindra Logistics Limited,INE766P01016,NSE
+MAHSCOOTER.NS,Maharashtra Scooters Limited,INE288A01013,NSE
 MAHSEAMLES.NS,Maharashtra Seamless Limited,INE271B01025,NSE
 MAITHANALL.NS,Maithan Alloys Limited,INE683C01011,NSE
 MAJESAUT.NS,Majestic Auto Limited,INE201B01022,NSE
@@ -1344,14 +1357,18 @@ MFML.NS,Mahalaxmi Fabric Mills Limited,INE0US801024,NSE
 MFSL.NS,Max Financial Services Limited,INE180A01020,NSE
 MGEL.NS,Mangalam Global Enterprise Limited,INE0APB01032,NSE
 MGL.NS,Mahanagar Gas Limited,INE002S01010,NSE
+MHLXMIRU.NS,Mahalaxmi Rubtech Limited,INE112D01035,NSE
 MHRIL.NS,Mahindra Holidays & Resorts India Limited,INE998I01010,NSE
 MICEL.NS,MIC Electronics Limited,INE287C01037,NSE
 MIDHANI.NS,Mishra Dhatu Nigam Limited,INE099Z01011,NSE
 MIIL.NS,Meghna Infracon Infrastructure Limited,INE898Q01015,NSE
+MILKYMIST.NS,Milky Mist Dairy Food Limited,INE00IT01020,NSE
+MINALIND.NS,Minal Industries Limited,INE097E01028,NSE
 MINDACORP.NS,Minda Corporation Limited,INE842C01021,NSE
 MINDTECK.NS,Mindteck (India) Limited,INE110B01017,NSE
 MIRZAINT.NS,Mirza International Limited,INE771A01026,NSE
 MITCON.NS,MITCON Consultancy & Engineering Services Limited,INE828O01033,NSE
+MITSU.NS,Mitsu Chem Plast Limited,INE317V01016,NSE
 MITTAL.NS,Mittal Life Style Limited,INE997Y01027,NSE
 MKEXIM.NS,M.K. Exim (India) Limited,INE227F01010,NSE
 MKJEWELS.NS,M. K. Sons Fine Jewels Limited,INE2IXO01012,NSE
@@ -1383,10 +1400,12 @@ MOTHERSON.NS,Samvardhana Motherson International Limited,INE775A01035,NSE
 MOTILALOFS.NS,Motilal Oswal Financial Services Limited,INE338I01027,NSE
 MOTISONS.NS,Motisons Jewellers Limited,INE0FRK01020,NSE
 MOTOGENFIN.NS,The Motor & General Finance Limited,INE861B01023,NSE
+MPDL.NS,MPDL Limited,INE493H01014,NSE
 MPHASIS.NS,MphasiS Limited,INE356A01018,NSE
 MPIMANIPAL.NS,Manipal Payment and Identity Solutions Limited,INE241U01028,NSE
 MPSLTD.NS,MPS Limited,INE943D01017,NSE
 MRF.NS,MRF Limited,INE883A01011,NSE
+MROTEK.NS,MRO-TEK Networks Limited,INE398B01018,NSE
 MRPL.NS,Mangalore Refinery and Petrochemicals Limited,INE103A01014,NSE
 MSL.NS,Mangalam Seeds Limited,INE829S01016,NSE
 MSPL.NS,MSP Steel & Power Limited,INE752G01015,NSE
@@ -1408,6 +1427,7 @@ MUTHOOTMF.NS,Muthoot Microfin Limited,INE046W01019,NSE
 MVELECTRO.NS,MV Electrosystems Limited,INE0OWZ01020,NSE
 MVGJL.NS,Manoj Vaibhav Gems N Jewellers Limited,INE0KNT01012,NSE
 MWL.NS,Mangalam Worldwide Limited,INE0JYY01029,NSE
+MYSORPETRO.NS,Mysore Petro Chemicals Limited,INE741A01011,NSE
 NACLIND.NS,NACL Industries Limited,INE295D01020,NSE
 NAGREEKCAP.NS,Nagreeka Capital & Infrastructure Limited,INE245I01016,NSE
 NAGREEKEXP.NS,Nagreeka Exports Limited,INE123B01028,NSE
@@ -1417,11 +1437,9 @@ NAHARPOLY.NS,Nahar Poly Films Limited,INE308A01027,NSE
 NAHARSPING.NS,Nahar Spinning Mills Limited,INE290A01027,NSE
 NAM-INDIA.NS,Nippon Life India Asset Management Limited,INE298J01013,NSE
 NARMADA.NS,Narmada Agrobase Limited,INE117Z01029,NSE
-NATCAPSUQ.NS,Natural Capsules Limited,INE936B01015,NSE
 NATCOPHARM.NS,Natco Pharma Limited,INE987B01026,NSE
 NATHBIOGEN.NS,Nath Bio-Genes (India) Limited,INE448G01010,NSE
 NATIONALUM.NS,National Aluminium Company Limited,INE139A01034,NSE
-NATIONSTD.NS,National Standard (India) Limited,INE166R01015,NSE
 NAUKRI.NS,Info Edge (India) Limited,INE663F01032,NSE
 NAVA.NS,NAVA LIMITED,INE725A01030,NSE
 NAVINFLUOR.NS,Navin Fluorine International Limited,INE048G01026,NSE
@@ -1490,6 +1508,7 @@ NPST.NS,Network People Services Technologies Limited,INE0FFK01017,NSE
 NRAIL.NS,N R Agarwal Industries Limited,INE740D01017,NSE
 NRBBEARING.NS,NRB Bearing Limited,INE349A01021,NSE
 NRL.NS,Nupur Recyclers Limited,INE0JM501013,NSE
+NSIL.NS,Nalwa Sons Investments Limited,INE023A01030,NSE
 NSLNISP.NS,NMDC Steel Limited,INE0NNS01018,NSE
 NTCIND.NS,NTC Industries Limited,INE920C01017,NSE
 NTPC.NS,NTPC Limited,INE733E01010,NSE
@@ -1600,6 +1619,7 @@ PICCADIL.NS,Piccadily Agro Industries Limited,INE546C01010,NSE
 PIDILITIND.NS,Pidilite Industries Limited,INE318A01026,NSE
 PIGL.NS,Power & Instrumentation (Gujarat) Limited,INE557Z01018,NSE
 PIIND.NS,PI Industries Limited,INE603J01030,NSE
+PILANIINVS.NS,Pilani Investment and Industries Corporation Limited,INE417C01014,NSE
 PILITA.NS,PIL ITALICA LIFESTYLE LIMITED,INE600A01035,NSE
 PINELABS.NS,Pine Labs Limited,INE15B701018,NSE
 PIONEEREMB.NS,Pioneer Embroideries Limited,INE156C01018,NSE
@@ -1663,7 +1683,6 @@ PRITIKAUTO.NS,Pritika Auto Industries Limited,INE583R01029,NSE
 PRIVISCL.NS,Privi Speciality Chemicals Limited,INE959A01019,NSE
 PROSTARM.NS,Prostarm Info Systems Limited,INE0BX301013,NSE
 PROTEAN.NS,Protean eGov Technologies Limited,INE004A01022,NSE
-PROZONER.NS,Prozone Realty Limited,INE195N01013,NSE
 PRSMJOHNSN.NS,Prism Johnson Limited,INE010A01011,NSE
 PRUDENT.NS,Prudent Corporate Advisory Services Limited,INE00F201020,NSE
 PRUDMOULI.NS,Prudential Sugar Corporation Limited,INE024D01016,NSE
@@ -1786,7 +1805,6 @@ RUCHIRA.NS,Ruchira Papers Limited,INE803H01014,NSE
 RUDRA.NS,Rudra Global Infra Products Limited,INE027T01023,NSE
 RUNWALENTR.NS,Runwal Enterprises Limited,INE804W01029,NSE
 RUPA.NS,Rupa & Company Limited,INE895B01021,NSE
-RUSHIL.NS,Rushil Decor Limited,INE573K01025,NSE
 RUSTOMJEE.NS,Keystone Realtors Limited,INE263M01029,NSE
 RVHL.NS,Ravinder Heights Limited,INE09E501017,NSE
 RVNL.NS,Rail Vikas Nigam Limited,INE415G01027,NSE
@@ -1858,6 +1876,7 @@ SCHNEIDER.NS,Schneider Electric Infrastructure Limited,INE839M01018,NSE
 SCI.NS,Shipping Corporation Of India Limited,INE109A01011,NSE
 SCILAL.NS,Shipping Corporation of India Land and Assets Limited,INE0PB301013,NSE
 SCODATUBES.NS,Scoda Tubes Limited,INE090501011,NSE
+SCPL.NS,Sheetal Cool Products Limited,INE501Y01019,NSE
 SDBL.NS,Som Distilleries & Breweries Limited,INE480C01038,NSE
 SEAMECLTD.NS,Seamec Limited,INE497B01018,NSE
 SECMARK.NS,SecMark Consultancy Limited,INE0BTM01013,NSE
@@ -1896,6 +1915,7 @@ SHANTIGEAR.NS,Shanthi Gears Limited,INE631A01022,NSE
 SHANTIGOLD.NS,Shanti Gold International Limited,INE06ZD01017,NSE
 SHARDACROP.NS,Sharda Cropchem Limited,INE221J01015,NSE
 SHARDAMOTR.NS,Sharda Motor Industries Limited,INE597I01028,NSE
+SHARDUL.NS,Shardul Securities Limited,INE037B01020,NSE
 SHAREINDIA.NS,Share India Securities Limited,INE932X01026,NSE
 SHBAJRG.NS,Shri Bajrang Alliance Limited,INE402H01015,NSE
 SHEMAROO.NS,Shemaroo Entertainment Limited,INE363M01019,NSE
@@ -1927,7 +1947,7 @@ SHRIPISTON.NS,SPR Auto Technologies Limited,INE526E01018,NSE
 SHRIRAMFIN.NS,Shriram Finance Limited,INE721A01047,NSE
 SHRIRAMPPS.NS,Shriram Properties Limited,INE217L01019,NSE
 SHRJAGP.NS,Shri Jagdamba Polymers Limited,INE564J01026,NSE
-SHUKRAPHAR.NS,Shukra Pharmaceuticals Limited,INE551C01044,NSE
+SHUKRAMED.NS,Shukra Medtech Limited,INE551C01044,NSE
 SHYAMCENT.NS,Shyam Century Ferrous Limited,INE979R01011,NSE
 SHYAMMETL.NS,Shyam Metalics and Energy Limited,INE810G01011,NSE
 SHYAMTEL.NS,Shyam Telecom Limited,INE635A01023,NSE
@@ -1936,12 +1956,15 @@ SICALLOG.NS,Sical Logistics Limited,INE075B01020,NSE
 SIEL.NS,Superior Industrial Enterprises Limited,INE843L01012,NSE
 SIEMENS.NS,Siemens Limited,INE003A01024,NSE
 SIGACHI.NS,Sigachi Industries Limited,INE0D0K01022,NSE
+SIGIND.NS,Signet Industries Limited,INE529F01035,NSE
 SIGMA.NS,Sigma Solve Limited,INE0A0S01028,NSE
+SIGMAADV.NS,SIGMA ADVANCED SYSTEMS LIMITED,INE933B01012,NSE
 SIGNATURE.NS,Signatureglobal (India) Limited,INE903U01023,NSE
 SIGNPOST.NS,Signpost India Limited,INE0KGZ01021,NSE
 SIKA.NS,Sika Interplant Systems Limited,INE438E01032,NSE
 SIL.NS,Standard Industries Limited,INE173A01025,NSE
 SILGO.NS,Silgo Retail Limited,INE01II01013,NSE
+SILINV.NS,SIL Investments Limited,INE923A01015,NSE
 SILVERTUC.NS,Silver Touch Technologies Limited,INE625X01026,NSE
 SIMPLEXINF.NS,Simplex Infrastructures Limited,INE059B01024,NSE
 SIMPLXREA.NS,Simplex Realty Limited,INE167H01014,NSE
@@ -1990,6 +2013,7 @@ SPARC.NS,Sun Pharma Advanced Research Company Limited,INE232I01014,NSE
 SPCENET.NS,Spacenet Enterprises India Limited,INE970N01027,NSE
 SPECIALITY.NS,Speciality Restaurants Limited,INE247M01014,NSE
 SPECTRUM.NS,Spectrum Electrical Industries Limited,INE01EO01010,NSE
+SPECTSTM.NS,Spectrum Talent Management Limited,INE0OL001018,NSE
 SPELS.NS,SPEL Semiconductor Limited,INE252A01019,NSE
 SPENCERS.NS,Spencer's Retail Limited,INE020801028,NSE
 SPIC.NS,Southern Petrochemicals Industries Corporation  Limited,INE147A01011,NSE
@@ -2062,6 +2086,7 @@ SUPREME.NS,Supreme Holdings & Hospitality (India) Limited,INE822E01011,NSE
 SUPREMEIND.NS,Supreme Industries Limited,INE195A01028,NSE
 SUPREMEINF.NS,Supreme Infrastructure India Limited,INE550H01011,NSE
 SUPRIYA.NS,Supriya Lifescience Limited,INE07RO01027,NSE
+SUPTANERY.NS,Super Tannery Limited,INE460D01038,NSE
 SURAJEST.NS,Suraj Estate Developers Limited,INE843S01025,NSE
 SURAJLTD.NS,Suraj Limited,INE713C01016,NSE
 SURAKSHA.NS,Suraksha Diagnostic Limited,INE877V01027,NSE
@@ -2080,6 +2105,7 @@ SVGLOBAL.NS,S V Global Mill Limited,INE159L01013,NSE
 SVLL.NS,Shree Vasu Logistics Limited,INE00CE01017,NSE
 SVPGLOB.NS,SVP GLOBAL TEXTILES LIMITED,INE308E01029,NSE
 SWANCORP.NS,SWAN CORP LIMITED,INE665A01038,NSE
+SWARAJ.NS,Swaraj Suiting Limited,INE0GMR01016,NSE
 SWARAJENG.NS,Swaraj Engines Limited,INE277A01016,NSE
 SWASTIKAIN.NS,Swastika Infra Limited,INE1QJA01015,NSE
 SWELECTES.NS,Swelect Energy Systems Limited,INE409B01013,NSE
@@ -2137,7 +2163,6 @@ TEMBO.NS,Tembo Global Industries Limited,INE869Y01028,NSE
 TEMPSENS.NS,Tempsens Instruments (India) Limited,INE1KZI01025,NSE
 TENNIND.NS,Tenneco Clean Air India Limited,INE19RI01016,NSE
 TERAI.NS,Terai Tea Company Limited,INE390D01011,NSE
-TERASOFT.NS,Tera Software Limited,INE482B01010,NSE
 TEXINFRA.NS,Texmaco Infrastructure & Holdings Limited,INE435C01024,NSE
 TEXMOPIPES.NS,Texmo Pipes and Products Limited,INE141K01013,NSE
 TEXRAIL.NS,Texmaco Rail & Engineering Limited,INE621L01012,NSE
@@ -2184,12 +2209,12 @@ TORNTPHARM.NS,Torrent Pharmaceuticals Limited,INE685A01028,NSE
 TORNTPOWER.NS,Torrent Power Limited,INE813H01021,NSE
 TOUCHWOOD.NS,Touchwood Entertainment Limited,INE486Y01013,NSE
 TOYAMSL.NS,Toyam Sports Limited,INE457P01020,NSE
+TPHQ.NS,Teamo Productions HQ Limited,INE065J01024,NSE
 TPLPLASTEH.NS,TPL Plastech Limited,INE413G01022,NSE
 TRACXN.NS,Tracxn Technologies Limited,INE0HMF01019,NSE
 TRANSCOR.NS,Transcorp International Limited,INE330E01023,NSE
 TRANSPEK.NS,Transpek Industry Limited,INE687A01016,NSE
 TRANSRAILL.NS,Transrail Lighting Limited,INE454P01035,NSE
-TRANSWORLD.NS,TRANSWORLD SHIPPING LINES LIMITED,INE757B01015,NSE
 TRAVELFOOD.NS,Travel Food Services Limited,INE103V01028,NSE
 TREEHOUSE.NS,Tree House Education & Accessories Limited,INE040M01013,NSE
 TREJHARA.NS,TREJHARA SOLUTIONS LIMITED,INE00CA01015,NSE
@@ -2212,6 +2237,7 @@ TTML.NS,Tata Teleservices (Maharashtra) Limited,INE517B01013,NSE
 TURTLEMINT.NS,Turtlemint Fintech Solutions Limited,INE0OC301013,NSE
 TUTIALKA.NS,Tuticorin Alkali Chemicals & Fertilizers Limited,INE400A01014,NSE
 TVSELECT.NS,TVS Electronics Limited,INE236G01019,NSE
+TVSHLTD.NS,TVS Holdings Limited,INE105A01035,NSE
 TVSMOTOR.NS,TVS Motor Company Limited,INE494B01023,NSE
 TVSSCS.NS,TVS Supply Chain Solutions Limited,INE395N01027,NSE
 TVSSRICHAK.NS,TVS Srichakra Limited,INE421C01016,NSE
@@ -2220,7 +2246,6 @@ UBL.NS,United Breweries Limited,INE686F01025,NSE
 UCOBANK.NS,UCO Bank,INE691A01018,NSE
 UDS.NS,Updater Services Limited,INE851I01011,NSE
 UEL.NS,Ujaas Energy Limited,INE899L01030,NSE
-UFBL.NS,United Foodbrands Limited,INE382M01027,NSE
 UFLEX.NS,UFLEX Limited,INE516A01017,NSE
 UFO.NS,UFO Moviez India Limited,INE527H01019,NSE
 UGROCAP.NS,Ugro Capital Limited,INE583D01011,NSE
@@ -2229,7 +2254,6 @@ ULTRACEMCO.NS,UltraTech Cement Limited,INE481G01011,NSE
 ULTRAMAR.NS,Ultramarine & Pigments Limited,INE405A01021,NSE
 UMAEXPORTS.NS,Uma Exports Limited,INE0GIU01018,NSE
 UMESLTD.NS,Usha Martin Education & Solutions Limited,INE240C01028,NSE
-UMIYA-MRO.NS,UMIYA BUILDCON LIMITED,INE398B01018,NSE
 UNICHEMLAB.NS,Unichem Laboratories Limited,INE351A01035,NSE
 UNIDT.NS,United Drilling Tools Limited,INE961D01019,NSE
 UNIECOM.NS,Unicommerce Esolutions Limited,INE00U401027,NSE
@@ -2271,12 +2295,14 @@ VASCONEQ.NS,Vascon Engineers Limited,INE893I01013,NSE
 VASUPRADA.NS,Shri Vasuprada Plantations Limited,INE574G01013,NSE
 VASWANI.NS,Vaswani Industries Limited,INE590L01019,NSE
 VBL.NS,Varun Beverages Limited,INE200M01039,NSE
+VCL.NS,Vaxtex Cotfab Limited,INE098201036,NSE
 VEDAVAAG.NS,VEDAVAAG Systems Limited,INE359B01010,NSE
 VEDL.NS,Vedanta Limited,INE205A01025,NSE
 VEDPOWER.NS,Vedanta Power Limited,INE694L01019,NSE
 VEEDOL.NS,Veedol Corporation Limited,INE484C01030,NSE
 VEEFIN.NS,Veefin Solutions Limited,INE0Q0M01015,NSE
 VEEGALAND.NS,Veegaland Developers Limited,INE1JTV01015,NSE
+VELJAN.NS,Veljan Denison Limited,INE232E01013,NSE
 VENKEYS.NS,Venky's (India) Limited,INE398A01010,NSE
 VENTIVE.NS,Ventive Hospitality Limited,INE781S01027,NSE
 VENUSPIPES.NS,Venus Pipes & Tubes Limited,INE0JA001018,NSE
@@ -2285,7 +2311,7 @@ VERTOZ.NS,Vertoz Limited,INE188Y01031,NSE
 VESUVIUS.NS,Vesuvius India Limited,INE386A01023,NSE
 VETO.NS,Veto Switchgears And Cables Limited,INE918N01018,NSE
 VGCL.NS,Vibrant Global Capital Limited,INE761Q01015,NSE
-VGL.NS,VARVEE GLOBAL LIMITED,INE273D01027,NSE
+VGL.NS,VARVEE GLOBAL LIMITED,INE273D01035,NSE
 VGUARD.NS,V-Guard Industries Limited,INE951I01027,NSE
 VHL.NS,Vardhman Holdings Limited,INE701A01023,NSE
 VIDHIING.NS,Vidhi Specialty Food Ingredients Limited,INE632C01026,NSE

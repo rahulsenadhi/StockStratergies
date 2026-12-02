@@ -1,12 +1,12 @@
 {
-  "run_date": "2026-11-30",
-  "window_start": "2026-07-03",
-  "declared_count": 4424,
-  "rows_written": 4032,
-  "qualified_long": 19,
-  "qualified_short": 14,
+  "run_date": "2026-12-02",
+  "window_start": "2026-07-05",
+  "declared_count": 754,
+  "rows_written": 0,
+  "qualified_long": 0,
+  "qualified_short": 0,
   "universe_size": 518,
-  "new_stocks_backfilled": 287,
+  "new_stocks_backfilled": 62,
   "failed_tickers": [],
   "error": null
 }

@@ -1,173 +1,180 @@
-Ticker,Days Ago,Bk Date,Bk Price (₹),Close (₹),% Off Bk,220 EMA (₹),Vol Ratio,Stop (₹)
-AAREYDRUGS,0,2026-11-13,115.15,115.15,0.0,87.27,1.12,97.88
-ACUTAAS,0,2026-11-13,4039.1,4039.1,0.0,2894.37,1.1,3433.24
-ADROITINFO,0,2026-09-29,14.37,14.37,0.0,10.36,10.84,12.21
-ALICON,0,2026-11-13,976.15,976.15,0.0,758.94,25.4,829.73
-ALMONDZ,0,2026-09-25,21.1,21.1,0.0,16.17,3.04,17.94
-AMANTA,0,2026-11-13,234.47,234.47,0.0,158.07,5.69,199.3
-ASAHIINDIA,0,2026-11-13,1110.25,1110.25,0.0,912.57,0.71,943.71
-APOLLO,0,2026-11-13,475.6,475.6,0.0,351.39,3.02,404.26
-ATHERENERG,0,2026-11-13,1945.0,1945.0,0.0,1191.71,0.66,1653.25
-BHAGYANGR,0,2026-10-07,454.55,454.55,0.0,294.6,3.86,386.37
-BODALCHEM,0,2026-09-28,201.29,201.29,0.0,84.05,0.43,171.1
-CALSOFT,0,2026-09-01,39.13,39.13,0.0,19.56,2.61,33.26
-DPABHUSHAN,0,2026-10-14,2437.4,2437.4,0.0,1364.02,1.15,2071.79
-DHANBANK,0,2026-11-13,40.24,40.24,0.0,30.71,26.56,34.2
-DCBBANK,0,2026-11-13,233.01,233.01,0.0,189.32,1.07,198.06
-CUBEXTUB,0,2026-09-28,167.46,167.46,0.0,90.21,6.07,142.34
-GCSL,0,2026-11-13,822.95,822.95,0.0,512.01,1.71,699.51
-EIMCOELECO,0,2026-11-13,2714.6,2714.6,0.0,1974.67,1.46,2307.41
-GLAND,0,2026-11-13,3334.1,3334.1,0.0,2470.31,0.45,2833.99
-GFSTEELS,0,2026-09-15,21.99,21.99,0.0,12.96,2.87,18.69
-IGIL,0,2026-11-13,438.9,438.9,0.0,350.82,0.95,373.06
-INDGN,0,2026-11-13,666.2,666.2,0.0,552.22,2.52,566.27
-HITECHCORP,0,2026-05-29,242.18,242.18,0.0,167.23,0.89,205.85
-HINDCON,0,2026-09-30,35.05,35.05,0.0,24.77,7.07,29.79
-ESAFSFB,0,2026-11-13,46.44,46.44,0.0,35.67,3.12,39.47
-EMCURE,0,2026-11-13,2361.7,2361.7,0.0,1765.66,1.65,2007.44
-MOREPENLAB,0,2026-10-06,143.3,143.3,0.0,68.33,0.88,121.81
-MOTILALOFS,0,2026-11-13,1220.0,1220.0,0.0,928.7,1.35,1037.0
-KOVAI,0,2026-11-13,6562.0,6562.0,0.0,4955.43,1.8,5577.7
-KALYANIFRG,0,2026-09-01,1097.15,1097.15,0.0,633.69,22.92,932.58
-JMA,0,2026-11-13,103.95,103.95,0.0,87.25,22.1,88.36
-JBCHEPHARM,0,2026-07-09,2444.5,2444.5,0.0,1980.2,0.71,2077.82
-MSTCLTD,0,2026-11-13,783.35,783.35,0.0,591.74,17.39,665.85
-NAVINFLUOR,0,2026-11-13,10002.0,10002.0,0.0,7391.05,1.92,8501.7
-NECCLTD,0,2026-11-13,22.91,22.91,0.0,17.69,5.92,19.47
-NAZARA,0,2026-11-13,425.4,425.4,0.0,328.04,1.61,361.59
-NYKAA,0,2026-11-13,365.2,365.2,0.0,301.17,1.03,310.42
-MMFL,0,2026-11-13,684.9,684.9,0.0,508.89,1.94,582.17
-MCX,0,2026-11-13,3720.0,3720.0,0.0,2832.61,1.74,3162.0
-MAWANASUG,0,2026-10-14,183.25,183.25,0.0,111.46,2.47,155.76
-MANAKSTEEL,0,2026-09-03,110.34,110.34,0.0,69.44,4.02,93.79
-MENONBE,0,2026-11-13,366.3,366.3,0.0,212.0,0.79,311.35
-PAYTM,0,2026-11-13,1939.9,1939.9,0.0,1408.2,1.16,1648.92
-PNB,0,2026-11-13,142.81,142.81,0.0,114.82,3.11,121.39
-RPEL,0,2026-11-13,1946.2,1946.2,0.0,1288.16,3.14,1654.27
-ONWARDTEC,0,2026-10-14,361.0,361.0,0.0,284.65,14.11,306.85
-NILKAMAL,0,2026-11-13,2230.0,2230.0,0.0,1655.84,1.01,1895.5
-ORIENTHOT,0,2026-11-13,175.44,175.44,0.0,131.46,0.63,149.12
-TIJARIA,0,2026-09-03,9.09,9.09,0.0,5.41,4.65,7.73
-STEELCAS,0,2026-11-13,385.05,385.05,0.0,300.34,0.33,327.29
-STYLEBAAZA,0,2026-11-13,468.75,468.75,0.0,347.28,5.02,398.44
-STLTECH,0,2026-05-13,405.15,405.15,0.0,162.17,0.77,344.38
-TBZ,0,2026-09-21,633.7,633.7,0.0,237.21,0.27,538.65
-TASTYBITE,0,2026-11-13,11441.0,11441.0,0.0,8993.84,5.22,9724.85
-TANLA,0,2026-11-13,732.9,732.9,0.0,549.63,1.36,622.97
-SWARAJ,0,2026-08-25,377.9,377.9,0.0,282.58,1.07,321.21
-SHALPAINTS,0,2026-11-13,95.93,95.93,0.0,71.98,13.37,81.54
-SHREEJISPG,0,2026-11-13,910.8,910.8,0.0,573.77,0.7,774.18
-SOUTHBANK,0,2026-11-13,61.86,61.86,0.0,44.62,1.24,52.58
-SGMART,0,2026-11-13,941.45,941.45,0.0,640.52,0.8,800.23
-SBC,0,2026-11-13,70.3,70.3,0.0,43.18,0.95,59.76
-SAREGAMA,0,2026-11-13,653.45,653.45,0.0,471.28,0.37,555.43
-SANSERA,0,2026-11-13,4708.4,4708.4,0.0,3217.83,0.41,4002.14
-SAILIFE,0,2026-11-13,1928.8,1928.8,0.0,1279.52,1.45,1639.48
-VRLLOG,0,2026-11-13,340.1,340.1,0.0,272.13,0.96,289.09
-TIPSMUSIC,0,2026-11-13,816.45,816.45,0.0,649.91,1.79,693.98
-UNOMINDA,0,2026-11-13,1388.0,1388.0,0.0,1165.48,2.52,1179.8
-VALIANTLAB,0,2026-08-25,105.35,105.35,0.0,73.73,14.81,89.55
-ROLEXRINGS,1,2026-11-12,218.22,213.34,-2.24,157.61,0.69,181.34
-RKFORGE,1,2026-11-12,785.6,784.7,-0.11,637.98,1.82,667.0
-RBZJEWEL,1,2026-09-04,200.69,194.88,-2.9,141.57,0.92,165.65
-PVRINOX,1,2026-11-12,1652.6,1641.2,-0.69,1177.01,0.76,1395.02
-ONELIFECAP,1,2026-05-27,29.04,27.59,-4.99,15.94,0.34,23.45
-NRL,1,2026-11-12,172.84,172.5,-0.2,107.11,0.59,146.62
-PETRONET,1,2026-11-12,335.0,324.05,-3.27,285.2,3.64,275.44
-KTKBANK,1,2026-11-12,366.0,361.95,-1.11,277.2,1.19,307.66
-ROTO,1,2026-11-12,76.96,73.93,-3.94,64.92,2.53,62.84
-PAR,1,2026-09-02,168.25,163.81,-2.64,101.06,8.09,139.24
-PRINCEPIPE,1,2026-11-12,318.9,315.65,-1.02,277.66,1.37,268.3
-NEOGEN,1,2026-11-12,2856.3,2808.8,-1.66,1982.11,0.42,2387.48
-MANAKCOAT,1,2026-11-12,176.54,171.76,-2.71,124.06,5.59,146.0
-MACPOWER,1,2026-11-12,2383.7,2296.9,-3.64,1501.89,0.73,1952.36
-MANCREDIT,1,2026-11-12,270.31,266.14,-1.54,209.08,0.28,226.22
-LUMAXTECH,1,2026-11-12,2341.9,2279.2,-2.68,1709.22,0.53,1937.32
-PHOENIXLTD,1,2026-11-12,2292.0,2255.0,-1.61,1857.61,1.08,1916.75
-GABRIEL,1,2026-11-12,1641.2,1552.7,-5.39,1225.77,2.39,1319.79
-DRREDDY,1,2026-11-12,1386.6,1380.0,-0.48,1248.79,0.7,1173.0
-CUPID,1,2026-11-12,384.8,377.8,-1.82,208.04,1.55,321.13
-APLLTD,1,2026-11-12,1047.25,1030.15,-1.63,822.63,1.22,875.63
-BIL,1,2026-11-12,1181.0,1124.6,-4.78,863.1,2.01,955.91
-CNL,1,2026-11-12,1475.0,1458.4,-1.13,931.86,0.47,1239.64
-AMDIND,1,2026-09-15,68.29,63.66,-6.78,49.36,5.77,54.11
-AARTIPHARM,1,2026-11-12,1010.5,997.95,-1.24,792.59,0.91,848.26
-AIROLAM,1,2026-11-12,112.35,108.37,-3.54,92.0,0.52,92.11
-ABDL,1,2026-11-12,758.0,757.7,-0.04,606.28,0.97,644.05
-AARTIDRUGS,1,2026-11-12,508.75,507.35,-0.28,413.52,1.5,431.25
-ICICIBANK,1,2026-11-12,1590.0,1583.6,-0.4,1374.47,0.97,1346.06
-HFCL,1,2026-08-31,251.9,236.64,-6.06,145.78,0.55,201.14
-SANATHAN,1,2026-11-12,593.4,591.15,-0.38,468.54,0.45,502.48
-SHAHALLOYS,1,2026-08-31,111.14,110.69,-0.4,69.61,4.42,94.09
-SREEL,1,2026-09-09,344.0,333.27,-3.12,220.64,3.73,283.28
-UNIONBANK,1,2026-11-12,204.4,203.0,-0.68,171.97,1.18,172.55
-UNIMECH,1,2026-11-12,1980.6,1937.8,-2.16,1330.88,0.7,1647.13
-UGARSUGAR,1,2026-09-25,65.67,62.67,-4.57,45.49,2.85,53.27
-SONACOMS,1,2026-11-12,926.0,919.0,-0.76,691.45,0.57,781.15
-SATIN,1,2026-11-12,269.88,262.71,-2.66,210.89,0.49,223.3
-SUNTV,1,2026-11-12,668.45,646.7,-3.25,550.17,0.19,549.7
-SSWL,1,2026-11-12,572.8,567.4,-0.94,311.65,0.22,482.29
-KANORICHEM,1,2026-05-27,100.8,98.6,-2.18,81.71,0.84,83.81
-KALYANKJIL,1,2026-11-12,710.9,697.0,-1.96,511.19,2.47,592.45
-KOTAKBANK,1,2026-11-12,490.4,488.55,-0.38,412.18,0.58,415.27
-KABRAEXTRU,1,2026-09-28,857.95,825.0,-3.84,376.56,0.78,701.25
-ETERNAL,1,2026-11-12,364.35,363.65,-0.19,297.94,0.66,309.1
-DLF,1,2026-11-12,769.3,758.75,-1.37,662.4,0.99,644.94
-ICIL,1,2026-11-12,555.95,547.4,-1.54,379.93,0.53,465.29
-GUFICBIO,1,2026-11-12,487.0,473.05,-2.86,380.78,1.8,402.09
-PDSL,2,2026-11-11,416.1,412.25,-0.93,347.58,0.35,350.41
-KARURVYSYA,2,2026-11-11,384.4,381.55,-0.74,308.69,0.38,324.32
-ANANDRATHI,2,2026-11-11,2385.0,2381.2,-0.16,1920.73,0.61,2024.02
-ALEMBICLTD,2,2026-11-11,115.67,113.47,-1.9,95.91,1.59,96.45
-GAIL,2,2026-11-11,189.9,188.0,-1.0,170.3,1.07,159.8
-BLISSGVS,2,2026-06-19,486.3,467.5,-3.87,240.36,0.27,397.38
-CPCAP,2,2026-10-12,175.66,168.35,-4.16,129.1,1.1,143.1
-KDDL,2,2026-11-11,4297.5,4163.3,-3.12,3261.35,1.9,3538.8
-MARICO,2,2026-11-11,925.0,900.0,-2.7,800.59,0.73,765.0
-FLUOROCHEM,2,2026-11-11,4824.4,4712.1,-2.33,4095.51,0.43,4005.29
-GALAPREC,2,2026-11-11,1248.3,1240.1,-0.66,985.48,0.99,1054.08
-GLENMARK,2,2026-11-11,2677.2,2640.0,-1.39,2227.6,0.67,2244.0
-TVSMOTOR,2,2026-11-11,4560.0,4495.0,-1.43,3830.28,1.12,3820.75
-SURAKSHA,2,2026-11-11,356.45,341.7,-4.14,301.79,1.23,290.45
-SIGIND,2,2026-08-20,73.29,71.33,-2.67,52.93,0.42,60.63
-SCPL,2,2026-08-19,678.2,677.75,-0.07,419.22,0.23,576.09
-MATRIMONY,2,2026-11-11,609.9,562.35,-7.8,492.69,2.02,478.0
-LANCORHOL,2,2026-09-04,40.35,38.33,-5.01,26.38,0.63,32.58
-SHYAMMETL,2,2026-11-11,1332.3,1315.9,-1.23,1001.98,0.31,1118.52
-WESTLIFE,3,2026-11-09,674.5,659.05,-2.29,555.54,0.32,560.19
-LAURUSLABS,3,2026-11-09,2454.0,2424.0,-1.22,1591.62,1.25,2060.4
-MANKIND,3,2026-11-09,2668.3,2640.0,-1.06,2384.49,0.83,2244.0
-PPLPHARMA,3,2026-11-09,246.37,244.54,-0.74,193.04,0.45,207.86
-LGEINDIA,3,2026-11-09,1793.8,1745.4,-2.7,1623.05,1.28,1483.59
-SPECTRUM,3,2026-11-09,4558.9,4508.7,-1.1,2394.98,0.54,3832.4
-TFCILTD,3,2026-11-09,168.42,163.95,-2.65,106.21,0.71,139.36
-TEXINFRA,3,2026-11-09,131.21,122.98,-6.27,109.67,8.04,104.53
-ADANIPORTS,3,2026-11-09,1942.7,1903.3,-2.03,1678.37,0.77,1617.81
-INDHOTEL,3,2026-11-09,891.65,890.3,-0.15,726.32,1.33,756.75
-GRWRHITECH,3,2026-11-09,7858.5,7522.5,-4.28,5909.26,0.55,6394.12
-MANOMAY,3,2026-11-09,262.36,260.44,-0.73,215.64,0.3,221.37
-DIVISLAB,3,2026-11-09,11565.5,11442.0,-1.07,7912.31,0.91,9725.7
-ENTERO,3,2026-11-09,2114.9,1968.7,-6.91,1405.51,0.28,1673.39
-AUROPHARMA,3,2026-11-09,1848.3,1823.2,-1.36,1506.94,1.31,1549.72
-ANTHEM,3,2026-11-09,958.15,936.95,-2.21,805.3,0.6,796.41
-TECHM,4,2026-11-06,1831.0,1764.0,-3.66,1561.71,0.5,1499.4
-THELEELA,4,2026-11-06,692.3,666.35,-3.75,505.87,0.31,566.4
-JSWSTEEL,4,2026-11-06,1357.1,1348.0,-0.67,1233.96,0.98,1145.8
-ARHAM,4,2026-11-06,228.8,221.98,-2.98,168.25,0.93,188.68
-CONSOFINVT,4,2026-11-06,326.0,320.1,-1.81,253.86,0.17,272.09
-GLOBAL,4,2026-11-02,145.7,143.68,-1.39,109.3,0.62,122.13
-BOSCHLTD,5,2026-11-05,52475.0,49390.0,-5.88,41804.12,1.29,41981.5
-MUFIN,5,2026-11-05,143.4,138.53,-3.4,124.38,0.5,117.75
-NINSYS,5,2026-11-05,979.85,901.8,-7.97,677.59,0.61,766.53
-MODISONLTD,5,2026-09-02,520.65,486.25,-6.61,245.11,1.48,413.31
-TCPLPACK,5,2026-11-05,4558.6,4481.5,-1.69,3464.87,1.05,3809.28
-NELCAST,5,2026-11-05,166.1,153.49,-7.59,127.55,0.29,130.47
-MUKKA,5,2026-09-07,32.69,31.68,-3.09,25.25,2.78,26.93
-CEIGALL,6,2026-11-04,399.45,396.7,-0.69,340.28,0.73,337.2
-ALIVUS,6,2026-11-04,1520.7,1460.6,-3.95,1194.61,2.57,1241.51
-NITINSPIN,6,2026-11-04,675.85,670.75,-0.75,525.5,0.4,570.14
-LALPATHLAB,6,2026-11-04,2029.4,1993.0,-1.79,1724.74,0.51,1694.05
-SMSPHARMA,6,2026-11-04,525.5,508.05,-3.32,392.43,0.56,431.84
-RATNAVEER,6,2026-11-04,380.5,364.35,-4.24,235.83,0.34,309.7
-WELSPUNLIV,6,2026-11-04,264.57,250.14,-5.45,175.77,0.45,212.62
-NGIL,7,2026-11-03,44.3,43.64,-1.49,36.67,0.16,37.09
+Ticker,Days Ago,Bk Date,Bk Price (₹),Close (₹),% Off Bk,220 EMA (₹),Vol Ratio,Stop (₹),Rule Check
+AARTIPHARM,0,2026-12-01,1038.5,1038.5,0.0,811.16,0.93,882.73,New all-time high (past breakouts from below the old high did better)
+ACUTAAS,0,2026-12-01,4115.0,4115.0,0.0,2980.46,0.44,3497.75,New all-time high (past breakouts from below the old high did better)
+ACE,0,2026-12-01,1356.8,1356.8,0.0,1068.9,1.15,1153.28,OK
+ABDL,0,2026-12-01,872.2,872.2,0.0,623.43,1.12,741.37,New all-time high (past breakouts from below the old high did better)
+ADROITINFO,0,2026-09-29,14.23,14.23,0.0,10.36,10.75,12.1,Market weak (Nifty up less than 3% in 3 months)
+ANANDRATHI,0,2026-12-01,2442.0,2442.0,0.0,1955.81,1.0,2075.7,New all-time high (past breakouts from below the old high did better)
+ANTHEM,0,2026-12-01,1037.1,1037.1,0.0,817.63,0.88,881.53,New all-time high (past breakouts from below the old high did better)
+AETHER,0,2026-12-01,1832.9,1832.9,0.0,1377.1,1.08,1557.97,New all-time high (past breakouts from below the old high did better)
+ALMONDZ,0,2026-09-25,21.38,21.38,0.0,16.19,3.51,18.17,Price swings too big (over 55% a year)
+BHAGYANGR,0,2026-10-07,454.55,454.55,0.0,291.63,3.6,386.37,New all-time high (past breakouts from below the old high did better)
+CALSOFT,0,2026-09-01,39.13,39.13,0.0,19.5,2.5,33.26,Market weak (Nifty up less than 3% in 3 months)
+BOSCHLTD,0,2026-12-01,53800.0,53800.0,0.0,42433.13,2.38,45730.0,New all-time high (past breakouts from below the old high did better)
+BEML,0,2026-12-01,2388.4,2388.4,0.0,1899.08,1.29,2030.14,Price swings too big (over 55% a year)
+ARIS,0,2026-12-01,200.51,200.51,0.0,136.52,1.15,170.43,New all-time high (past breakouts from below the old high did better)
+BAJAJHLDNG,0,2026-12-01,12649.0,12649.0,0.0,10942.95,2.65,10751.65,OK
+CRAFTSMAN,0,2026-12-01,12210.0,12210.0,0.0,9463.36,0.64,10378.5,New all-time high (past breakouts from below the old high did better)
+FILATEX,0,2026-12-01,119.03,119.03,0.0,75.1,0.97,101.18,New all-time high (past breakouts from below the old high did better)
+GREAVESCOT,0,2026-12-01,355.7,355.7,0.0,205.33,1.68,302.35,New all-time high (past breakouts from below the old high did better)
+GLENMARK,0,2026-12-01,2915.0,2915.0,0.0,2268.11,1.51,2477.75,New all-time high (past breakouts from below the old high did better)
+GLAND,0,2026-12-01,3506.8,3506.8,0.0,2537.76,0.67,2980.78,OK
+GHCLTEXTIL,0,2026-12-01,154.9,154.9,0.0,110.48,1.47,131.66,New all-time high (past breakouts from below the old high did better)
+GFSTEELS,0,2026-09-15,21.99,21.99,0.0,12.96,2.87,18.69,New all-time high (past breakouts from below the old high did better)
+GFLLIMITED,0,2026-12-01,63.26,63.26,0.0,53.73,1.52,53.77,OK
+GCSL,0,2026-12-01,855.0,855.0,0.0,543.16,0.64,726.75,New all-time high (past breakouts from below the old high did better)
+HAL,0,2026-12-01,5410.0,5410.0,0.0,4618.19,2.78,4598.5,OK
+DPABHUSHAN,0,2026-10-14,2437.8,2437.8,0.0,1360.52,1.25,2072.13,New all-time high (past breakouts from below the old high did better)
+DHANBANK,0,2026-12-01,43.44,43.44,0.0,31.52,12.96,36.92,Price swings too big (over 55% a year)
+DBOL,0,2026-12-01,161.06,161.06,0.0,115.67,1.87,136.9,Price swings too big (over 55% a year)
+CUBEXTUB,0,2026-09-28,167.46,167.46,0.0,90.37,5.93,142.34,New all-time high (past breakouts from below the old high did better)
+CUPID,0,2026-12-01,431.55,431.55,0.0,222.14,1.19,366.82,New all-time high (past breakouts from below the old high did better)
+CYIENT,0,2026-12-01,1239.7,1239.7,0.0,1040.49,0.54,1053.74,OK
+HALEOSLABS,0,2026-12-01,2009.0,2009.0,0.0,1450.32,4.39,1707.65,New all-time high (past breakouts from below the old high did better)
+MAHABANK,0,2026-12-01,99.72,99.72,0.0,77.9,1.62,84.76,New all-time high (past breakouts from below the old high did better)
+MANAKSTEEL,0,2026-09-03,111.91,111.91,0.0,69.73,5.31,95.12,New all-time high (past breakouts from below the old high did better)
+MANKIND,0,2026-12-01,2748.9,2748.9,0.0,2409.74,0.55,2336.57,OK
+MARICO,0,2026-12-01,942.7,942.7,0.0,810.23,0.98,801.3,New all-time high (past breakouts from below the old high did better)
+MAWANASUG,0,2026-10-14,181.37,181.37,0.0,110.79,2.45,154.16,New all-time high (past breakouts from below the old high did better)
+KALYANIFRG,0,2026-09-01,1083.9,1083.9,0.0,631.9,23.32,921.32,New all-time high (past breakouts from below the old high did better)
+METROPOLIS,0,2026-12-01,606.15,606.15,0.0,535.49,1.93,515.23,OK
+MOREPENLAB,0,2026-10-06,143.96,143.96,0.0,67.75,0.89,122.37,New all-time high (past breakouts from below the old high did better)
+NGIL,0,2026-12-01,44.43,44.43,0.0,37.16,4.17,37.77,OK
+ORIENTHOT,0,2026-12-01,184.11,184.11,0.0,135.55,0.63,156.49,OK
+ONWARDTEC,0,2026-10-14,359.45,359.45,0.0,280.93,14.19,305.53,Market weak (Nifty up less than 3% in 3 months)
+NITINSPIN,0,2026-12-01,736.05,736.05,0.0,538.51,1.92,625.64,New all-time high (past breakouts from below the old high did better)
+NECCLTD,0,2026-12-01,27.48,27.48,0.0,18.37,4.76,23.36,Price swings too big (over 55% a year)
+NINSYS,0,2026-12-01,1058.8,1058.8,0.0,702.31,1.69,899.98,New all-time high (past breakouts from below the old high did better)
+NAVINFLUOR,0,2026-12-01,10609.0,10609.0,0.0,7629.07,0.73,9017.65,New all-time high (past breakouts from below the old high did better)
+MGEL,0,2026-12-01,19.29,19.29,0.0,15.42,1.44,16.4,OK
+JYOTICNC,0,2026-12-01,1132.7,1132.7,0.0,916.4,1.55,962.79,OK
+IGIL,0,2026-12-01,470.95,470.95,0.0,358.12,2.09,400.31,OK
+JBCHEPHARM,0,2026-07-09,2444.5,2444.5,0.0,1980.2,0.71,2077.82,New all-time high (past breakouts from below the old high did better)
+INDHOTEL,0,2026-12-01,918.0,918.0,0.0,741.65,0.9,780.3,New all-time high (past breakouts from below the old high did better)
+HITECHCORP,0,2026-05-29,241.46,241.46,0.0,166.74,0.89,205.24,Price swings too big (over 55% a year)
+ICIL,0,2026-12-01,665.25,665.25,0.0,398.41,1.37,565.46,New all-time high (past breakouts from below the old high did better)
+KOTAKBANK,0,2026-12-01,519.7,519.7,0.0,420.66,0.98,441.75,New all-time high (past breakouts from below the old high did better)
+KRISHNADEF,0,2026-12-01,1426.4,1426.4,0.0,1095.39,2.04,1212.44,New all-time high (past breakouts from below the old high did better)
+HINDCON,0,2026-09-30,35.05,35.05,0.0,24.86,6.29,29.79,Price swings too big (over 55% a year)
+RUBICON,0,2026-12-01,1948.7,1948.7,0.0,1338.28,1.08,1656.39,New all-time high (past breakouts from below the old high did better)
+SANSERA,0,2026-12-01,4966.2,4966.2,0.0,3334.71,0.8,4221.27,New all-time high (past breakouts from below the old high did better)
+RAYMOND,0,2026-12-01,1324.0,1324.0,0.0,813.31,0.55,1125.4,OK
+RATNAVEER,0,2026-12-01,444.75,444.75,0.0,249.56,4.32,378.04,New all-time high (past breakouts from below the old high did better)
+PTCIL,0,2026-12-01,26200.0,26200.0,0.0,20127.46,1.06,22270.0,New all-time high (past breakouts from below the old high did better)
+PPLPHARMA,0,2026-12-01,249.42,249.42,0.0,197.23,1.22,212.01,OK
+POONAWALLA,0,2026-12-01,520.8,520.8,0.0,452.17,0.96,442.68,OK
+SCPL,0,2026-12-01,739.0,739.0,0.0,516.22,6.33,628.15,New all-time high (past breakouts from below the old high did better)
+SHAHALLOYS,0,2026-09-01,113.0,113.0,0.0,69.55,4.82,96.05,Price swings too big (over 55% a year)
+SHALPAINTS,0,2026-12-01,114.59,114.59,0.0,75.23,9.45,97.4,OK
+SHARDAMOTR,0,2026-12-01,1140.7,1140.7,0.0,902.35,3.41,969.59,OK
+VALIANTLAB,0,2026-08-25,105.48,105.48,0.0,73.78,13.57,89.66,Market weak (Nifty up less than 3% in 3 months)
+WOCKPHARMA,0,2026-12-01,2445.2,2445.2,0.0,1816.35,3.4,2078.42,New all-time high (past breakouts from below the old high did better)
+VADILALIND,0,2026-12-01,7879.5,7879.5,0.0,6313.16,3.76,6697.57,New all-time high (past breakouts from below the old high did better)
+UTTAMSUGAR,0,2026-12-01,398.7,398.7,0.0,282.08,1.01,338.89,Price swings too big (over 55% a year)
+THELEELA,0,2026-12-01,712.9,712.9,0.0,523.26,0.75,605.97,New all-time high (past breakouts from below the old high did better)
+TIJARIA,0,2026-09-03,9.09,9.09,0.0,5.44,4.05,7.73,Price swings too big (over 55% a year)
+SONACOMS,0,2026-12-01,942.5,942.5,0.0,707.88,1.09,801.12,New all-time high (past breakouts from below the old high did better)
+SHYAMMETL,0,2026-12-01,1390.2,1390.2,0.0,1027.87,1.82,1181.67,New all-time high (past breakouts from below the old high did better)
+STLTECH,0,2026-05-13,405.15,405.15,0.0,160.92,0.76,344.38,New all-time high (past breakouts from below the old high did better)
+SYNCOMF,0,2026-12-01,27.63,27.63,0.0,17.56,5.39,23.49,New all-time high (past breakouts from below the old high did better)
+STEL,0,2026-12-01,665.05,665.05,0.0,539.74,1.65,565.29,New all-time high (past breakouts from below the old high did better)
+TBZ,0,2026-09-21,633.7,633.7,0.0,233.5,0.26,538.65,New all-time high (past breakouts from below the old high did better)
+RKFORGE,0,2026-12-01,809.3,809.3,0.0,648.91,1.61,687.9,OK
+SHREEJISPG,0,2026-12-01,924.45,924.45,0.0,604.18,0.34,785.78,New all-time high (past breakouts from below the old high did better)
+SANGAMIND,0,2026-12-01,701.05,701.05,0.0,554.08,1.02,595.89,New all-time high (past breakouts from below the old high did better)
+SBC,0,2026-12-01,71.86,71.86,0.0,45.32,1.46,61.08,New all-time high (past breakouts from below the old high did better)
+SHIVAMILLS,0,2026-12-01,68.6,68.6,0.0,62.05,0.21,58.31,OK
+NEOGEN,1,2026-11-30,2934.3,2855.4,-2.69,2050.91,0.39,2427.09,New all-time high (past breakouts from below the old high did better)
+ONELIFECAP,1,2026-05-27,29.03,27.58,-4.99,15.91,0.33,23.44,Market weak (Nifty up less than 3% in 3 months)
+PAR,1,2026-09-02,168.25,164.95,-1.96,101.21,8.54,140.21,Price swings too big (over 55% a year)
+OBEROIRLTY,1,2026-11-30,1985.9,1957.0,-1.46,1732.8,0.99,1663.45,OK
+IDFCFIRSTB,1,2026-11-30,88.97,87.91,-1.19,78.38,0.94,74.72,OK
+LUMAXTECH,1,2026-11-30,2499.3,2429.2,-2.8,1765.4,0.62,2064.82,New all-time high (past breakouts from below the old high did better)
+KANORICHEM,1,2026-05-27,100.8,98.6,-2.18,81.64,0.83,83.81,Price swings too big (over 55% a year)
+HINDOILEXP,1,2026-11-30,233.92,227.14,-2.9,168.45,0.24,193.07,Price swings too big (over 55% a year)
+WELSPUNLIV,1,2026-11-30,286.78,283.0,-1.32,183.87,0.69,240.55,New all-time high (past breakouts from below the old high did better)
+UNOMINDA,1,2026-11-30,1392.2,1374.6,-1.26,1184.69,0.63,1168.41,New all-time high (past breakouts from below the old high did better)
+URBANCO,1,2026-11-30,187.86,182.58,-2.81,148.73,1.09,155.19,New all-time high (past breakouts from below the old high did better)
+PRESTIGE,1,2026-11-30,1891.9,1813.7,-4.13,1533.07,2.3,1541.64,OK
+RADICO,1,2026-11-30,4808.6,4598.0,-4.38,3906.14,1.54,3908.3,New all-time high (past breakouts from below the old high did better)
+SPORTKING,1,2026-11-30,264.07,263.75,-0.12,178.28,0.87,224.19,New all-time high (past breakouts from below the old high did better)
+SWARAJ,1,2026-11-30,427.9,419.5,-1.96,313.82,1.01,356.57,New all-time high (past breakouts from below the old high did better)
+MCX,1,2026-11-30,4100.7,3990.0,-2.7,2903.26,0.94,3391.5,New all-time high (past breakouts from below the old high did better)
+MANOMAY,1,2026-11-30,285.19,278.75,-2.26,221.49,1.62,236.94,OK
+MAXESTATES,1,2026-11-30,618.4,614.3,-0.66,485.13,0.61,522.15,OK
+MUKKA,1,2026-09-11,32.17,31.39,-2.42,25.26,2.49,26.68,Price swings too big (over 55% a year)
+PDSL,1,2026-11-30,478.0,459.4,-3.89,352.57,1.75,390.49,Price swings too big (over 55% a year)
+PGIL,1,2026-11-30,1525.8,1522.2,-0.24,1047.34,1.07,1293.87,New all-time high (past breakouts from below the old high did better)
+PHOENIXLTD,1,2026-11-30,2331.6,2247.3,-3.62,1892.67,3.44,1910.21,New all-time high (past breakouts from below the old high did better)
+MOTHERSON,1,2026-11-30,172.93,166.22,-3.88,144.59,1.11,141.29,New all-time high (past breakouts from below the old high did better)
+KABRAEXTRU,1,2026-09-28,863.15,829.8,-3.86,373.66,0.77,705.33,New all-time high (past breakouts from below the old high did better)
+LAURUSLABS,1,2026-11-30,2573.7,2519.3,-2.11,1658.79,1.41,2141.41,New all-time high (past breakouts from below the old high did better)
+KOVAI,1,2026-11-30,6725.5,6677.0,-0.72,5092.62,0.62,5675.45,New all-time high (past breakouts from below the old high did better)
+ICICIBANK,1,2026-11-30,1685.1,1646.0,-2.32,1393.32,1.46,1399.1,New all-time high (past breakouts from below the old high did better)
+DYNAMATECH,1,2026-11-30,14759.0,14688.0,-0.48,11175.38,0.45,12484.8,New all-time high (past breakouts from below the old high did better)
+DLF,1,2026-11-30,810.0,804.95,-0.62,671.42,0.51,684.21,OK
+BODALCHEM,1,2026-09-25,202.02,201.93,-0.04,83.23,0.45,171.64,New all-time high (past breakouts from below the old high did better)
+360ONE,1,2026-11-30,1250.0,1223.0,-2.16,1096.34,0.48,1039.55,OK
+ABCAPITAL,1,2026-11-30,427.15,421.0,-1.44,368.41,1.01,357.85,New all-time high (past breakouts from below the old high did better)
+ATHERENERG,1,2026-11-30,2002.8,1955.0,-2.39,1253.51,0.38,1661.75,New all-time high (past breakouts from below the old high did better)
+AUROPHARMA,1,2026-11-30,1858.0,1852.1,-0.32,1527.09,1.44,1574.28,New all-time high (past breakouts from below the old high did better)
+ANGELONE,1,2026-11-30,385.5,385.05,-0.12,297.1,1.04,327.29,New all-time high (past breakouts from below the old high did better)
+JMA,1,2026-11-30,108.74,107.22,-1.4,87.61,1.06,91.14,Price swings too big (over 55% a year)
+ETERNAL,1,2026-11-30,381.8,373.6,-2.15,304.44,0.85,317.56,New all-time high (past breakouts from below the old high did better)
+DIVISLAB,1,2026-11-30,12158.5,12134.0,-0.2,8216.46,0.83,10313.9,New all-time high (past breakouts from below the old high did better)
+FEDERALBNK,1,2026-11-30,377.6,363.0,-3.87,314.09,1.76,308.55,New all-time high (past breakouts from below the old high did better)
+FINEORG,1,2026-11-30,5803.0,5784.0,-0.33,4976.03,0.75,4916.4,OK
+DELTACORP,1,2026-11-30,85.6,80.12,-6.4,70.61,2.1,68.1,Price swings too big (over 55% a year)
+EIMCOELECO,1,2026-11-30,2893.6,2835.0,-2.03,2033.36,0.61,2409.75,Price swings too big (over 55% a year)
+AFFORDABLE,1,2026-11-30,232.68,232.59,-0.04,201.84,0.89,197.7,Price swings too big (over 55% a year)
+ZIMLAB,1,2026-11-30,154.3,153.7,-0.39,114.84,0.84,130.64,New all-time high (past breakouts from below the old high did better)
+RPEL,1,2026-11-30,2005.7,2001.0,-0.23,1342.7,0.51,1700.85,New all-time high (past breakouts from below the old high did better)
+TORNTPHARM,1,2026-11-30,5176.6,5070.0,-2.06,4506.18,1.18,4309.5,New all-time high (past breakouts from below the old high did better)
+TVSMOTOR,1,2026-11-30,4613.9,4371.0,-5.26,3891.12,1.92,3715.35,New all-time high (past breakouts from below the old high did better)
+RBZJEWEL,1,2026-09-04,200.69,190.71,-4.97,141.71,1.27,162.1,Price swings too big (over 55% a year)
+UGARSUGAR,1,2026-09-25,64.03,62.29,-2.72,45.34,2.8,52.95,Price swings too big (over 55% a year)
+BLISSGVS,2,2026-06-19,485.35,469.13,-3.34,237.88,0.42,398.76,New all-time high (past breakouts from below the old high did better)
+ALKALI,2,2026-09-22,103.2,96.37,-6.62,76.77,1.27,81.91,Price swings too big (over 55% a year)
+CORDSCABLE,2,2026-09-22,382.9,366.75,-4.22,218.75,0.45,311.74,New all-time high (past breakouts from below the old high did better)
+SAMBHV,2,2026-11-27,177.3,176.16,-0.64,130.98,0.13,149.74,New all-time high (past breakouts from below the old high did better)
+KPRMILL,2,2026-11-27,1217.3,1208.6,-0.71,1065.53,0.76,1027.31,OK
+KRISHANA,2,2026-11-27,250.4,245.95,-1.78,165.44,0.68,209.06,New all-time high (past breakouts from below the old high did better)
+MBAPL,2,2026-11-27,198.24,195.98,-1.14,139.25,0.78,166.58,New all-time high (past breakouts from below the old high did better)
+JLHL,2,2026-11-27,345.3,337.25,-2.33,280.12,0.53,286.66,New all-time high (past breakouts from below the old high did better)
+INDGN,2,2026-11-27,670.6,668.8,-0.27,561.13,0.65,568.48,OK
+JAGRAN,2,2026-11-27,68.26,63.62,-6.8,61.96,1.79,54.08,OK
+LANCORHOL,2,2026-09-04,40.0,37.69,-5.77,26.15,0.84,32.04,Price swings too big (over 55% a year)
+KNAGRI,2,2026-11-27,242.83,237.17,-2.33,204.4,0.7,201.59,OK
+BALKRISHNA,2,2026-11-27,24.16,22.32,-7.62,17.55,2.51,18.97,Price swings too big (over 55% a year)
+CPCAP,2,2026-10-12,175.66,169.43,-3.55,129.25,1.12,144.02,Price swings too big (over 55% a year)
+HFCL,2,2026-08-28,251.24,236.42,-5.9,144.43,0.54,200.96,New all-time high (past breakouts from below the old high did better)
+TFCILTD,3,2026-11-26,174.94,174.87,-0.04,111.58,0.46,148.64,New all-time high (past breakouts from below the old high did better)
+MEDANTA,4,2026-11-25,1528.5,1441.5,-5.69,1312.1,0.64,1225.27,New all-time high (past breakouts from below the old high did better)
+DCBBANK,4,2026-11-25,241.64,223.73,-7.41,192.23,0.71,190.17,New all-time high (past breakouts from below the old high did better)
+APOLLOHOSP,4,2026-11-25,9300.0,9110.0,-2.04,8226.5,0.65,7743.5,New all-time high (past breakouts from below the old high did better)
+ASAHIINDIA,4,2026-11-25,1195.3,1193.0,-0.19,935.93,0.7,1014.05,New all-time high (past breakouts from below the old high did better)
+EICHERMOT,4,2026-11-25,8336.0,8070.0,-3.19,7292.47,1.77,6859.5,New all-time high (past breakouts from below the old high did better)
+REGAAL,4,2026-11-25,100.68,96.21,-4.44,87.67,0.21,81.78,OK
+VIJAYA,4,2026-11-25,1627.7,1548.2,-4.88,1310.44,0.38,1315.97,New all-time high (past breakouts from below the old high did better)
+SHIVAUM,4,2026-11-25,560.95,542.05,-3.37,429.02,0.09,460.74,New all-time high (past breakouts from below the old high did better)
+LGEINDIA,4,2026-11-25,1818.4,1765.4,-2.91,1633.99,1.39,1500.59,New all-time high (past breakouts from below the old high did better)
+COFORGE,5,2026-11-23,2142.3,2082.0,-2.81,1718.2,0.97,1769.7,New all-time high (past breakouts from below the old high did better)
+LALPATHLAB,5,2026-11-23,2040.5,1999.2,-2.02,1742.28,0.81,1699.32,New all-time high (past breakouts from below the old high did better)
+HONASA,5,2026-11-23,539.75,524.05,-2.91,416.15,0.36,445.44,New all-time high (past breakouts from below the old high did better)
+MODISONLTD,5,2026-09-02,515.79,485.72,-5.83,240.48,1.7,412.86,New all-time high (past breakouts from below the old high did better)
+AAREYDRUGS,6,2026-11-20,116.03,109.6,-5.54,89.38,0.43,93.16,New all-time high (past breakouts from below the old high did better)
+BHARTIARTL,6,2026-11-20,2161.7,2097.4,-2.97,1910.19,0.85,1782.79,New all-time high (past breakouts from below the old high did better)
+AXISBANK,6,2026-11-20,1446.0,1410.4,-2.46,1269.33,0.9,1198.84,New all-time high (past breakouts from below the old high did better)
+LENSKART,6,2026-11-20,744.35,728.5,-2.13,584.82,0.35,619.23,New all-time high (past breakouts from below the old high did better)
+ALICON,6,2026-11-20,1075.75,1004.75,-6.6,781.76,0.19,854.04,Price swings too big (over 55% a year)
+CUB,6,2026-11-20,248.8,230.0,-7.56,209.34,1.04,195.5,New all-time high (past breakouts from below the old high did better)
+PNB,6,2026-11-20,155.33,150.14,-3.34,117.06,1.31,127.62,OK
+ULTRACEMCO,6,2026-11-20,12939.0,12606.0,-2.57,11523.7,0.62,10715.1,New all-time high (past breakouts from below the old high did better)
+UNIONBANK,6,2026-11-20,218.85,215.85,-1.37,173.93,1.13,183.47,New all-time high (past breakouts from below the old high did better)
+MINDACORP,7,2026-11-19,753.2,721.65,-4.19,639.19,0.43,613.4,New all-time high (past breakouts from below the old high did better)
+DRREDDY,7,2026-11-19,1400.9,1378.3,-1.61,1258.45,1.92,1171.56,New all-time high (past breakouts from below the old high did better)
+GAIL,7,2026-11-19,192.1,190.92,-0.61,171.74,1.4,162.28,OK
+FLUOROCHEM,7,2026-11-19,4978.6,4789.5,-3.8,4156.2,0.66,4071.07,New all-time high (past breakouts from below the old high did better)
+STEELCAS,7,2026-11-19,387.1,357.95,-7.53,305.32,0.25,304.26,New all-time high (past breakouts from below the old high did better)
+UNITEDPOLY,7,2026-11-19,55.88,53.44,-4.37,38.7,1.48,45.42,New all-time high (past breakouts from below the old high did better)
+VRLLOG,7,2026-11-19,341.3,334.1,-2.11,277.7,2.42,283.99,Price swings too big (over 55% a year)
