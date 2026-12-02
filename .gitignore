@@ -84,5 +84,7 @@ pead_data/pead.sqlite3-shm
 # Daily record of Stock check scores and P/B (data/score_history/scores_YYYY.parquet); cannot be rebuilt
 /data/score_history/
 /data/nse_long/
-/data/indicator_cache_long/
-momentum_long_research.json
+/data/indicator_cache_long*/
+/data/pead_long_events.csv
+/data/nse_actions/
+/data/nse_results/

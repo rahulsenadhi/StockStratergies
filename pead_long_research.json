@@ -1,0 +1,639 @@
+{
+ "generated": "2026-12-02",
+ "results_found": 108494,
+ "results_with_prices": 89232,
+ "companies": 2661,
+ "first": "2008-01-03",
+ "last": "2026-07-01",
+ "every_result": {
+  "after_charges": {
+   "n": 30961,
+   "win_pct": 52.46,
+   "win_lo": 51.9,
+   "win_hi": 53.01,
+   "mean": 3.1,
+   "mean_lo": 2.86,
+   "mean_hi": 3.35,
+   "verdict": "strong",
+   "text": "Strong evidence: the average is above zero over 30961 trades"
+  },
+  "over_nifty": {
+   "n": 30961,
+   "win_pct": 45.43,
+   "win_lo": 44.87,
+   "win_hi": 45.98,
+   "mean": 0.63,
+   "mean_lo": 0.41,
+   "mean_hi": 0.85,
+   "verdict": "strong",
+   "text": "Strong evidence: the average is above zero over 30961 trades"
+  }
+ },
+ "big_positive": {
+  "after_charges": {
+   "n": 2940,
+   "win_pct": 56.19,
+   "win_lo": 54.39,
+   "win_hi": 57.97,
+   "mean": 5.18,
+   "mean_lo": 4.3,
+   "mean_hi": 6.09,
+   "verdict": "strong",
+   "text": "Strong evidence: the average is above zero over 2940 trades"
+  },
+  "over_nifty": {
+   "n": 2940,
+   "win_pct": 51.77,
+   "win_lo": 49.96,
+   "win_hi": 53.57,
+   "mean": 3.06,
+   "mean_lo": 2.28,
+   "mean_hi": 3.91,
+   "verdict": "strong",
+   "text": "Strong evidence: the average is above zero over 2940 trades"
+  }
+ },
+ "big_negative": {
+  "after_charges": {
+   "n": 2815,
+   "win_pct": 47.99,
+   "win_lo": 46.15,
+   "win_hi": 49.84,
+   "mean": 1.0,
+   "mean_lo": 0.16,
+   "mean_hi": 1.85,
+   "verdict": "strong",
+   "text": "Strong evidence: the average is above zero over 2815 trades"
+  },
+  "over_nifty": {
+   "n": 2815,
+   "win_pct": 41.03,
+   "win_lo": 39.23,
+   "win_hi": 42.86,
+   "mean": -1.45,
+   "mean_lo": -2.2,
+   "mean_hi": -0.66,
+   "verdict": "loses",
+   "text": "Loses on average: the likely range is below zero"
+  }
+ },
+ "big_positive_open_ok (closest to live PEAD)": {
+  "after_charges": {
+   "n": 2923,
+   "win_pct": 56.14,
+   "win_lo": 54.34,
+   "win_hi": 57.93,
+   "mean": 5.18,
+   "mean_lo": 4.28,
+   "mean_hi": 6.06,
+   "verdict": "strong",
+   "text": "Strong evidence: the average is above zero over 2923 trades"
+  },
+  "over_nifty": {
+   "n": 2923,
+   "win_pct": 51.76,
+   "win_lo": 49.95,
+   "win_hi": 53.57,
+   "mean": 3.09,
+   "mean_lo": 2.25,
+   "mean_hi": 3.89,
+   "verdict": "strong",
+   "text": "Strong evidence: the average is above zero over 2923 trades"
+  }
+ },
+ "live_like_2008_2020": {
+  "after_charges": {
+   "n": 1430,
+   "win_pct": 52.1,
+   "win_lo": 49.51,
+   "win_hi": 54.68,
+   "mean": 2.36,
+   "mean_lo": 1.05,
+   "mean_hi": 3.71,
+   "verdict": "strong",
+   "text": "Strong evidence: the average is above zero over 1430 trades"
+  },
+  "over_nifty": {
+   "n": 1430,
+   "win_pct": 48.18,
+   "win_lo": 45.6,
+   "win_hi": 50.77,
+   "mean": 1.03,
+   "mean_lo": -0.1,
+   "mean_hi": 2.19,
+   "verdict": "unproven",
+   "text": "Not proven: the average could be zero or a loss"
+  }
+ },
+ "live_like_2021_on": {
+  "after_charges": {
+   "n": 1493,
+   "win_pct": 60.01,
+   "win_lo": 57.51,
+   "win_hi": 62.47,
+   "mean": 7.89,
+   "mean_lo": 6.74,
+   "mean_hi": 9.04,
+   "verdict": "strong",
+   "text": "Strong evidence: the average is above zero over 1493 trades"
+  },
+  "over_nifty": {
+   "n": 1493,
+   "win_pct": 55.19,
+   "win_lo": 52.66,
+   "win_hi": 57.7,
+   "mean": 5.05,
+   "mean_lo": 3.95,
+   "mean_hi": 6.17,
+   "verdict": "strong",
+   "text": "Strong evidence: the average is above zero over 1493 trades"
+  }
+ },
+ "live_like_still_listed": {
+  "after_charges": {
+   "n": 2635,
+   "win_pct": 57.46,
+   "win_lo": 55.56,
+   "win_hi": 59.33,
+   "mean": 5.95,
+   "mean_lo": 5.04,
+   "mean_hi": 6.86,
+   "verdict": "strong",
+   "text": "Strong evidence: the average is above zero over 2635 trades"
+  },
+  "over_nifty": {
+   "n": 2635,
+   "win_pct": 52.79,
+   "win_lo": 50.88,
+   "win_hi": 54.69,
+   "mean": 3.7,
+   "mean_lo": 2.85,
+   "mean_hi": 4.52,
+   "verdict": "strong",
+   "text": "Strong evidence: the average is above zero over 2635 trades"
+  }
+ },
+ "live_like_gone_today": {
+  "after_charges": {
+   "n": 288,
+   "win_pct": 44.1,
+   "win_lo": 38.48,
+   "win_hi": 49.87,
+   "mean": -1.85,
+   "mean_lo": -4.97,
+   "mean_hi": 1.29,
+   "verdict": "unproven",
+   "text": "Not proven: the average could be zero or a loss"
+  },
+  "over_nifty": {
+   "n": 288,
+   "win_pct": 42.36,
+   "win_lo": 36.79,
+   "win_hi": 48.13,
+   "mean": -2.49,
+   "mean_lo": -5.23,
+   "mean_hi": 0.27,
+   "verdict": "unproven",
+   "text": "Not proven: the average could be zero or a loss"
+  }
+ },
+ "live_like_by_year": {
+  "2008": {
+   "after_charges": {
+    "n": 86,
+    "win_pct": 12.79,
+    "win_lo": 7.29,
+    "win_hi": 21.47,
+    "mean": -22.46,
+    "mean_lo": -27.66,
+    "mean_hi": -16.91,
+    "verdict": "loses",
+    "text": "Loses on average: the likely range is below zero"
+   },
+   "over_nifty": {
+    "n": 86,
+    "win_pct": 30.23,
+    "win_lo": 21.54,
+    "win_hi": 40.61,
+    "mean": -8.09,
+    "mean_lo": -12.47,
+    "mean_hi": -3.31,
+    "verdict": "loses",
+    "text": "Loses on average: the likely range is below zero"
+   }
+  },
+  "2009": {
+   "after_charges": {
+    "n": 51,
+    "win_pct": 86.27,
+    "win_lo": 74.28,
+    "win_hi": 93.19,
+    "mean": 26.51,
+    "mean_lo": 19.07,
+    "mean_hi": 33.88,
+    "verdict": "some",
+    "text": "Some evidence: the average is above zero, but only 51 trades"
+   },
+   "over_nifty": {
+    "n": 51,
+    "win_pct": 72.55,
+    "win_lo": 59.05,
+    "win_hi": 82.89,
+    "mean": 13.24,
+    "mean_lo": 7.56,
+    "mean_hi": 19.03,
+    "verdict": "some",
+    "text": "Some evidence: the average is above zero, but only 51 trades"
+   }
+  },
+  "2010": {
+   "after_charges": {
+    "n": 103,
+    "win_pct": 51.46,
+    "win_lo": 41.93,
+    "win_hi": 60.88,
+    "mean": 0.6,
+    "mean_lo": -4.54,
+    "mean_hi": 5.63,
+    "verdict": "unproven",
+    "text": "Not proven: the average could be zero or a loss"
+   },
+   "over_nifty": {
+    "n": 103,
+    "win_pct": 43.69,
+    "win_lo": 34.51,
+    "win_hi": 53.32,
+    "mean": -2.83,
+    "mean_lo": -7.39,
+    "mean_hi": 1.58,
+    "verdict": "unproven",
+    "text": "Not proven: the average could be zero or a loss"
+   }
+  },
+  "2011": {
+   "after_charges": {
+    "n": 100,
+    "win_pct": 49.0,
+    "win_lo": 39.42,
+    "win_hi": 58.65,
+    "mean": -0.97,
+    "mean_lo": -3.81,
+    "mean_hi": 1.79,
+    "verdict": "unproven",
+    "text": "Not proven: the average could be zero or a loss"
+   },
+   "over_nifty": {
+    "n": 100,
+    "win_pct": 49.0,
+    "win_lo": 39.42,
+    "win_hi": 58.65,
+    "mean": 0.26,
+    "mean_lo": -2.5,
+    "mean_hi": 3.06,
+    "verdict": "unproven",
+    "text": "Not proven: the average could be zero or a loss"
+   }
+  },
+  "2012": {
+   "after_charges": {
+    "n": 83,
+    "win_pct": 65.06,
+    "win_lo": 54.34,
+    "win_hi": 74.44,
+    "mean": 7.86,
+    "mean_lo": 2.73,
+    "mean_hi": 12.97,
+    "verdict": "some",
+    "text": "Some evidence: the average is above zero, but only 83 trades"
+   },
+   "over_nifty": {
+    "n": 83,
+    "win_pct": 59.04,
+    "win_lo": 48.29,
+    "win_hi": 68.99,
+    "mean": 5.07,
+    "mean_lo": 0.19,
+    "mean_hi": 10.07,
+    "verdict": "some",
+    "text": "Some evidence: the average is above zero, but only 83 trades"
+   }
+  },
+  "2013": {
+   "after_charges": {
+    "n": 54,
+    "win_pct": 55.56,
+    "win_lo": 42.38,
+    "win_hi": 68.0,
+    "mean": 4.01,
+    "mean_lo": -1.62,
+    "mean_hi": 10.14,
+    "verdict": "unproven",
+    "text": "Not proven: the average could be zero or a loss"
+   },
+   "over_nifty": {
+    "n": 54,
+    "win_pct": 44.44,
+    "win_lo": 32.0,
+    "win_hi": 57.62,
+    "mean": 1.57,
+    "mean_lo": -3.75,
+    "mean_hi": 7.31,
+    "verdict": "unproven",
+    "text": "Not proven: the average could be zero or a loss"
+   }
+  },
+  "2014": {
+   "after_charges": {
+    "n": 97,
+    "win_pct": 64.95,
+    "win_lo": 55.05,
+    "win_hi": 73.71,
+    "mean": 7.85,
+    "mean_lo": 3.22,
+    "mean_hi": 12.53,
+    "verdict": "some",
+    "text": "Some evidence: the average is above zero, but only 97 trades"
+   },
+   "over_nifty": {
+    "n": 97,
+    "win_pct": 46.39,
+    "win_lo": 36.79,
+    "win_hi": 56.26,
+    "mean": 0.72,
+    "mean_lo": -3.64,
+    "mean_hi": 5.16,
+    "verdict": "unproven",
+    "text": "Not proven: the average could be zero or a loss"
+   }
+  },
+  "2015": {
+   "after_charges": {
+    "n": 113,
+    "win_pct": 46.9,
+    "win_lo": 37.96,
+    "win_hi": 56.05,
+    "mean": 4.15,
+    "mean_lo": -0.06,
+    "mean_hi": 8.82,
+    "verdict": "unproven",
+    "text": "Not proven: the average could be zero or a loss"
+   },
+   "over_nifty": {
+    "n": 113,
+    "win_pct": 60.18,
+    "win_lo": 50.96,
+    "win_hi": 68.72,
+    "mean": 8.87,
+    "mean_lo": 4.77,
+    "mean_hi": 13.42,
+    "verdict": "strong",
+    "text": "Strong evidence: the average is above zero over 113 trades"
+   }
+  },
+  "2016": {
+   "after_charges": {
+    "n": 101,
+    "win_pct": 62.38,
+    "win_lo": 52.64,
+    "win_hi": 71.21,
+    "mean": 6.62,
+    "mean_lo": 2.42,
+    "mean_hi": 11.0,
+    "verdict": "strong",
+    "text": "Strong evidence: the average is above zero over 101 trades"
+   },
+   "over_nifty": {
+    "n": 101,
+    "win_pct": 50.5,
+    "win_lo": 40.91,
+    "win_hi": 60.05,
+    "mean": 2.44,
+    "mean_lo": -1.34,
+    "mean_hi": 6.51,
+    "verdict": "unproven",
+    "text": "Not proven: the average could be zero or a loss"
+   }
+  },
+  "2017": {
+   "after_charges": {
+    "n": 181,
+    "win_pct": 61.88,
+    "win_lo": 54.63,
+    "win_hi": 68.64,
+    "mean": 7.96,
+    "mean_lo": 4.36,
+    "mean_hi": 11.75,
+    "verdict": "strong",
+    "text": "Strong evidence: the average is above zero over 181 trades"
+   },
+   "over_nifty": {
+    "n": 181,
+    "win_pct": 55.8,
+    "win_lo": 48.52,
+    "win_hi": 62.84,
+    "mean": 4.08,
+    "mean_lo": 0.54,
+    "mean_hi": 7.8,
+    "verdict": "strong",
+    "text": "Strong evidence: the average is above zero over 181 trades"
+   }
+  },
+  "2018": {
+   "after_charges": {
+    "n": 121,
+    "win_pct": 22.31,
+    "win_lo": 15.81,
+    "win_hi": 30.52,
+    "mean": -9.92,
+    "mean_lo": -12.98,
+    "mean_hi": -6.79,
+    "verdict": "loses",
+    "text": "Loses on average: the likely range is below zero"
+   },
+   "over_nifty": {
+    "n": 121,
+    "win_pct": 22.31,
+    "win_lo": 15.81,
+    "win_hi": 30.52,
+    "mean": -10.36,
+    "mean_lo": -13.32,
+    "mean_hi": -7.33,
+    "verdict": "loses",
+    "text": "Loses on average: the likely range is below zero"
+   }
+  },
+  "2019": {
+   "after_charges": {
+    "n": 155,
+    "win_pct": 54.84,
+    "win_lo": 46.98,
+    "win_hi": 62.46,
+    "mean": 1.66,
+    "mean_lo": -1.5,
+    "mean_hi": 4.63,
+    "verdict": "unproven",
+    "text": "Not proven: the average could be zero or a loss"
+   },
+   "over_nifty": {
+    "n": 155,
+    "win_pct": 51.61,
+    "win_lo": 43.8,
+    "win_hi": 59.35,
+    "mean": 0.07,
+    "mean_lo": -2.8,
+    "mean_hi": 2.83,
+    "verdict": "unproven",
+    "text": "Not proven: the average could be zero or a loss"
+   }
+  },
+  "2020": {
+   "after_charges": {
+    "n": 185,
+    "win_pct": 54.59,
+    "win_lo": 47.4,
+    "win_hi": 61.6,
+    "mean": 3.95,
+    "mean_lo": -0.57,
+    "mean_hi": 8.89,
+    "verdict": "unproven",
+    "text": "Not proven: the average could be zero or a loss"
+   },
+   "over_nifty": {
+    "n": 185,
+    "win_pct": 47.03,
+    "win_lo": 39.97,
+    "win_hi": 54.21,
+    "mean": 2.4,
+    "mean_lo": -1.28,
+    "mean_hi": 6.39,
+    "verdict": "unproven",
+    "text": "Not proven: the average could be zero or a loss"
+   }
+  },
+  "2021": {
+   "after_charges": {
+    "n": 282,
+    "win_pct": 59.22,
+    "win_lo": 53.4,
+    "win_hi": 64.79,
+    "mean": 11.15,
+    "mean_lo": 8.16,
+    "mean_hi": 14.25,
+    "verdict": "strong",
+    "text": "Strong evidence: the average is above zero over 282 trades"
+   },
+   "over_nifty": {
+    "n": 282,
+    "win_pct": 53.19,
+    "win_lo": 47.36,
+    "win_hi": 58.93,
+    "mean": 7.67,
+    "mean_lo": 4.63,
+    "mean_hi": 10.81,
+    "verdict": "strong",
+    "text": "Strong evidence: the average is above zero over 282 trades"
+   }
+  },
+  "2022": {
+   "after_charges": {
+    "n": 278,
+    "win_pct": 48.92,
+    "win_lo": 43.1,
+    "win_hi": 54.77,
+    "mean": 2.2,
+    "mean_lo": -0.01,
+    "mean_hi": 4.37,
+    "verdict": "unproven",
+    "text": "Not proven: the average could be zero or a loss"
+   },
+   "over_nifty": {
+    "n": 278,
+    "win_pct": 50.0,
+    "win_lo": 44.16,
+    "win_hi": 55.84,
+    "mean": 1.75,
+    "mean_lo": -0.39,
+    "mean_hi": 3.88,
+    "verdict": "unproven",
+    "text": "Not proven: the average could be zero or a loss"
+   }
+  },
+  "2023": {
+   "after_charges": {
+    "n": 388,
+    "win_pct": 77.32,
+    "win_lo": 72.9,
+    "win_hi": 81.21,
+    "mean": 15.36,
+    "mean_lo": 13.21,
+    "mean_hi": 17.58,
+    "verdict": "strong",
+    "text": "Strong evidence: the average is above zero over 388 trades"
+   },
+   "over_nifty": {
+    "n": 388,
+    "win_pct": 70.36,
+    "win_lo": 65.64,
+    "win_hi": 74.69,
+    "mean": 10.55,
+    "mean_lo": 8.49,
+    "mean_hi": 12.69,
+    "verdict": "strong",
+    "text": "Strong evidence: the average is above zero over 388 trades"
+   }
+  },
+  "2024": {
+   "after_charges": {
+    "n": 453,
+    "win_pct": 54.75,
+    "win_lo": 50.14,
+    "win_hi": 59.27,
+    "mean": 4.85,
+    "mean_lo": 2.86,
+    "mean_hi": 6.9,
+    "verdict": "strong",
+    "text": "Strong evidence: the average is above zero over 453 trades"
+   },
+   "over_nifty": {
+    "n": 453,
+    "win_pct": 50.33,
+    "win_lo": 45.74,
+    "win_hi": 54.91,
+    "mean": 3.06,
+    "mean_lo": 1.15,
+    "mean_hi": 5.0,
+    "verdict": "strong",
+    "text": "Strong evidence: the average is above zero over 453 trades"
+   }
+  },
+  "2025": {
+   "after_charges": {
+    "n": 92,
+    "win_pct": 48.91,
+    "win_lo": 38.95,
+    "win_hi": 58.96,
+    "mean": -1.5,
+    "mean_lo": -4.62,
+    "mean_hi": 1.66,
+    "verdict": "unproven",
+    "text": "Not proven: the average could be zero or a loss"
+   },
+   "over_nifty": {
+    "n": 92,
+    "win_pct": 36.96,
+    "win_lo": 27.8,
+    "win_hi": 47.16,
+    "mean": -6.4,
+    "mean_lo": -9.42,
+    "mean_hi": -3.35,
+    "verdict": "loses",
+    "text": "Loses on average: the likely range is below zero"
+   }
+  }
+ },
+ "notes": [
+  "Surprise = the stock's move on the reaction day minus Nifty's, not earnings per share.",
+  "Cutoffs use only results from the 365 days before; the first year has none and is skipped.",
+  "No cash or position limit: every qualifying result is counted once."
+ ]
+}

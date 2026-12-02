@@ -1,5 +1,35 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-12-03 (Claude Code) - long history (B + C): Momentum and PEAD on 2005-2026 NSE data incl. dead companies
+
+- User: "ok , post that can you do this for pead and also suggest what to buy".
+- Data (all research only, gitignored): data/nse_bhavcopy (every NSE day 2005-2026); data/nse_actions (NSE
+  corporate-actions list, 1,218 bonuses/splits); data/nse_long (5,438 stocks 2005-01-03..2026-12-02, adjusted;
+  TCS/INFY/RELIANCE split checks pass; 471 one-day falls of 40%+ left, listed in _actions.json); data/nse_results
+  (NSE results filing times, 109k company-quarters 2008..Jan 2025 - NSE moved results to "Integrated Filing" from
+  Feb 2025, the old list has only stragglers after that).
+- Memory: builder (research_bhavcopy_panel.build) now goes one year, then one stock, at a time; the Momentum long
+  test streams one stock at a time (--portfolio loads only ever-buyable stocks as float32; not run yet).
+- PEAD long (research_pead_long.py -> pead_long_research.json, trades in data/pead_long_events.csv): surprise =
+  reaction-day move minus Nifty (no EPS, quality, P/B or size checks); top 10% vs the 365 days before; buy next
+  open, sell after 60 trading days or before the next result. 2,923 trades 2008-2025: +5.2% per trade after
+  charges (likely 4.3..6.1), +3.1% over Nifty (2.3..3.9), win 56%. Bottom 10%: -1.5% over Nifty. 2008-2020 only
+  +1.0% over Nifty (-0.1..2.2, unproven); 2021 on +5.1%. Companies gone today: -2.5% over Nifty (288 trades).
+  Ad-hoc check (not in the script, chosen after seeing the years): Nifty above its 200-day average on the result
+  day: +4.3% over Nifty (2,292 trades); below: -1.4% (631).
+- Momentum long (research_momentum_long.py -> momentum_long_research_2005_2017.json / _2015_2026.json; per
+  signal after charges, no cash limit; point-in-time Rs 50 / 100k volume checks): before 2017 (never tuned) 87
+  signals, +3.5% avg (-2.3..9.7), win 34% - unproven. 2017 on 253 signals, +10.4% (4.9..16.8), win 42% - strong,
+  but mostly 2021 and 2023; 2024-2026 negative. Gone companies 18 signals. Caveat: signals still open at a window
+  end are left out (biases the last year of each window down; 2017 in the first window, 2025-26 in the second).
+- Today (prices 1 Dec): no Momentum BUY NOW or Safe play (16 forming), no PEAD buy (0 qualified), Momentum
+  market filter off; Monthly next on 31 Dec. Plan sells: ANDHRSUGAR, APLAPOLLO, PFOCUS (stop), BHARATGEAR,
+  MAHLOG (220-day line).
+- Checks: pytest 1052 passed, 3 skipped.
+- Next ideas (user to choose; strategy files unchanged): PEAD market filter (Nifty > 200-day) as an option;
+  show these long-history ranges on /compare; PEAD results 2025+ from NSE Integrated Filing; Momentum portfolio
+  run with --portfolio when memory allows.
+
 ## Update 2026-12-02 night (Claude Code) - honest ranges (E) and Monthly without hindsight (A)
 
 - User: "do what ever you think is best and its matter of money and sensitive". Chosen order: A + E, then B, then C.
