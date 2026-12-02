@@ -72,3 +72,17 @@ def test_each_strategy_counts_the_full_years_it_beat_nifty(tmp_path):
     assert rows["monthly_rotation"]["beat_nifty"] == {"years": 0, "of": 2}     # 20% vs 25%, -10% vs 4%
     assert rows["pead"]["beat_nifty"] == {"years": 1, "of": 1}                 # 10% vs 4%
     assert rows["broken"]["beat_nifty"] == {"years": 0, "of": 0}
+
+
+def test_each_strategy_carries_its_evidence(tmp_path):
+    setup(tmp_path)
+    idx = json.loads((tmp_path / "strategies_index.json").read_text(encoding="utf-8"))
+    idx["strategies"][1]["trades_csv"] = "pt.csv"
+    write(tmp_path / "strategies_index.json", json.dumps(idx))
+    write(tmp_path / "pt.csv", "ticker,return_pct\n" + "".join(f"S{i},{v}\n" for i, v in enumerate([4, -1, 3] * 12)))
+    rows = {s["id"]: s for s in puc.build(tmp_path, today=pd.Timestamp("2026-12-02"))["strategies"]}
+    pe = rows["pead"]["evidence"]
+    assert pe["unit"] == "trades" and pe["n"] == 36 and pe["verdict"] == "some"
+    mo = rows["monthly_rotation"]["evidence"]                   # t.csv does not exist: monthly account changes
+    assert mo["unit"] == "months" and mo["verdict"] == "too_few"
+    assert rows["broken"]["evidence"] is None

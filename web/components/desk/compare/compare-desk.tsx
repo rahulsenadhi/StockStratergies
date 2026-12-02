@@ -5,7 +5,7 @@ import { EquityChart } from "@/components/desk/monthly/equity-chart";
 import { EmptyState, SectionHead, StatBar, StatusPill } from "@/components/desk/primitives";
 import { formatSigned, orDash, pyFixed } from "@/lib/desk/format";
 import {
-  CHART_NOTE, CHART_TITLE, HOW_TO_READ, beatText, yearCell, type UiCompare, type YearResult,
+  CHART_NOTE, CHART_TITLE, EVIDENCE_NOTE, HOW_TO_READ, beatText, evidenceLines, yearCell, type Evidence, type UiCompare, type YearResult,
 } from "@/lib/desk/compare-text";
 import type { DeskColumn } from "@/lib/desk/table";
 
@@ -20,6 +20,17 @@ function Cell({ y }: { y: YearResult | undefined }) {
       <StatusPill label={c.text} tone={c.tone} />
       {c.sub ? <span className="rd-note" style={{ fontSize: 11 }}>{c.sub}</span> : null}
     </span>
+  );
+}
+
+function EvidenceBlock({ e }: { e: Evidence }) {
+  const t = evidenceLines(e);
+  return (
+    <div className="desk-stack" style={{ gap: 4, marginTop: 8 }}>
+      <StatusPill label={t.verdict} tone={t.tone} />
+      <span className="rd-note">{t.win}</span>
+      <span className="rd-note">{t.avg}</span>
+    </div>
   );
 }
 
@@ -44,6 +55,7 @@ export function CompareDesk({ data }: { data: UiCompare }) {
   return (
     <div className="desk-stack" style={{ gap: 24 }}>
       <p className="rd-note" style={{ margin: 0 }}>{HOW_TO_READ}</p>
+      <p className="rd-note" style={{ margin: 0 }}>{EVIDENCE_NOTE}</p>
       <section aria-label="Strategy summaries"
         style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
         {data.strategies.map((s) => (
@@ -56,6 +68,7 @@ export function CompareDesk({ data }: { data: UiCompare }) {
                 <StatBar label="Worst fall from a peak" value={orDash(s.max_dd, (n) => `${pyFixed(n, 1)}%`)} tone="loss" />
                 <StatBar label="Test period" value={`${s.start ?? "—"} → ${s.end ?? "—"}`} />
                 <p className="rd-note" style={{ margin: "6px 0 0" }}>{beatText(s.beat_nifty)}</p>
+                {s.evidence ? <EvidenceBlock e={s.evidence} /> : null}
               </>
             )}
           </div>

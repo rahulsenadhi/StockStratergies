@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from core.evidence import evidence, monthly_returns, trade_returns
 from core.kpis import KpiError, _equity_series, _read_csv, resolve_equity_col
 from core.portfolio import _atomic_write
 
@@ -59,7 +60,7 @@ def _growth(eq: pd.Series) -> list[list]:
 def _strategy(root: Path, s: dict, colour: str, today: pd.Timestamp) -> tuple[dict, dict | None]:
     sid = str(s.get("id"))
     row = {"id": sid, "name": PLAIN_NAMES.get(sid, s.get("name", sid)), "years": {}, "start": None, "end": None,
-           "cagr": None, "max_dd": None, "error": None}
+           "cagr": None, "max_dd": None, "error": None, "evidence": None}
     try:
         df = _read_csv(root / str(s.get("equity_csv", "")))
         eq = _equity_series(df, resolve_equity_col(df, s.get("equity_col")))
@@ -70,8 +71,14 @@ def _strategy(root: Path, s: dict, colour: str, today: pd.Timestamp) -> tuple[di
     row.update({"years": {str(y["year"]): {k: y[k] for k in YEAR_KEYS} for y in yearly(eq, today)},
                 "start": eq.index[0].strftime("%Y-%m-%d"), "end": eq.index[-1].strftime("%Y-%m-%d"),
                 "cagr": round(float(cagr), 2) if cagr is not None else None,
-                "max_dd": round(float((eq / eq.cummax() - 1).min() * 100), 2)})
+                "max_dd": round(float((eq / eq.cummax() - 1).min() * 100), 2), "evidence": _evidence(root, s, eq)})
     return row, {"name": row["name"], "colour": colour, "dash": False, "points": _growth(eq)}
+
+
+def _evidence(root: Path, s: dict, eq: pd.Series) -> dict:
+    """Ranges and verdict (core.evidence) from closed trades, else from monthly account changes."""
+    trades = trade_returns(root / str(s["trades_csv"])) if s.get("trades_csv") else None
+    return evidence(trades, "trades") if trades else evidence(monthly_returns(eq), "months")
 
 
 def _nifty(root: Path, years: list[int], today: pd.Timestamp) -> dict:
