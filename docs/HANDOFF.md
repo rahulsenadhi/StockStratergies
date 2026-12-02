@@ -1,5 +1,23 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-12-02 evening (Claude Code) - dead menu links fixed; IPO and Compare pages; data-depth research
+
+- User: Browse strategies, Create a strategy, IPO, Stocks to review, Understand past trades, Compare past results
+  "does not work"; also asked to research backtesting on more stocks (PEAD 45 trades is not enough proof).
+- Cause: those 6 nav items had href null -> opened Streamlit at localhost:8500, which is not running.
+  Fixed in 1ce2e6f: /leaderboard, /strategy/new, /suggestions, /insights (pages existed, never linked); new /ipo
+  page (IPO plan Task 4) and new /compare page (precompute_ui_compare.py -> ui_compare.json: calendar-year return,
+  worst fall, "No trades" years, full years that beat Nifty, growth chart; runs after Home in every update path).
+  Browser check on a fresh build: all 6 links open their page, no console errors.
+- Data census (for the research answer): PEAD 7,898 results from 457 stocks, 2021-2026 only (Yahoo quarterly EPS);
+  decile 10 = 752 -> P/B <= sector median 284 -> quality high + not large 62 -> 45 bought. 43% of results have
+  unknown quality, 45% unknown size. The Screener store (2,549 companies) has quarterly EPS only from 2023 (company
+  pages show ~12 quarters), so it does not lengthen PEAD history. Price files (data/nse_bse, 2,659) start 2016.
+  Monthly data/ starts 2023-12 (57 files). IPO_UNIVERSE is 15 hard-coded IPOs. Win-rate 95% ranges: PEAD 78% of 45
+  -> about 64-87%; Momentum 45% of 66 -> about 34-57%.
+- Open: user to pick which data-depth work to build (see the chat answer: longer price history incl. delisted
+  stocks via bhavcopy, result-day-reaction PEAD, Monthly from 2010, all NSE IPOs, signal-level stats with ranges).
+
 ## Update 2026-12-02 later (Claude Code) - Safe play in Today's plan, commits, end-to-end check
 
 - User: "ok complete building the who application end to end".
