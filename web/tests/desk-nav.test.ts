@@ -13,17 +13,24 @@ describe("desk nav", () => {
     ]);
   });
 
-  test("Home is built; unbuilt pages open the Streamlit app", () => {
+  test("every menu item opens a page of this app, none the old Streamlit app", () => {
     expect(STREAMLIT_URL).toBe("http://localhost:8500");
-    expect(navHref(NAV[0].items[0])).toEqual({ href: "/", external: false });
-    expect(navHref(NAV[1].items[0])).toEqual({ href: STREAMLIT_URL, external: true });
+    const hrefs = Object.fromEntries(NAV.flatMap((g) => g.items).map((i) => [i.label, navHref(i)]));
+    expect(hrefs["Home"]).toEqual({ href: "/", external: false });
+    expect(hrefs["Browse strategies"]).toEqual({ href: "/leaderboard", external: false });
+    expect(hrefs["Create a strategy"]).toEqual({ href: "/strategy/new", external: false });
+    expect(hrefs["Newly listed stocks (IPO)"]).toEqual({ href: "/ipo", external: false });
+    expect(hrefs["Stocks to review"]).toEqual({ href: "/suggestions", external: false });
+    expect(hrefs["Understand past trades"]).toEqual({ href: "/insights", external: false });
+    expect(hrefs["Compare past results"]).toEqual({ href: "/compare", external: false });
+    expect(Object.values(hrefs).every((h) => !h.external)).toBe(true);
   });
 
-  test("candidate and strategy rows map to their strategy page, falling back to Streamlit", () => {
+  test("IPO rows open /ipo; a custom strategy opens its own strategy page", () => {
     for (const key of ["IPO", "ipo_edge"]) {
-      expect(strategyPageHref(key, "BAJFINANCE")).toEqual({ href: STREAMLIT_URL, external: true });
+      expect(strategyPageHref(key, "BAJFINANCE")).toEqual({ href: "/ipo?ticker=BAJFINANCE", external: false });
     }
-    expect(strategyPageHref("unknown_custom_id")).toEqual({ href: STREAMLIT_URL, external: true });
+    expect(strategyPageHref("my custom")).toEqual({ href: "/strategy/my%20custom", external: false });
   });
 
   test("PEAD opens the built PEAD screener, not the Streamlit app", () => {
