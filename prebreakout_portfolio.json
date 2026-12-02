@@ -1,0 +1,174 @@
+{
+ "generated": "2026-12-01",
+ "results": [
+  {
+   "variant": "base",
+   "cagr": 8.75,
+   "max_dd": -18.24,
+   "sharpe": 0.73,
+   "trades": 67,
+   "win_pct": 44.8,
+   "avg": 18.05,
+   "avg_win": 52.73,
+   "avg_loss": -10.08,
+   "big_loss_pct": 19.4,
+   "worst": -18.23,
+   "early_years": {
+    "cagr": 4.4,
+    "trades": 32,
+    "win_pct": 34.4,
+    "avg": 4.28,
+    "avg_win": 30.67,
+    "avg_loss": -9.55,
+    "big_loss_pct": 21.9,
+    "worst": -18.23
+   },
+   "late_years": {
+    "cagr": 13.3,
+    "trades": 35,
+    "win_pct": 54.3,
+    "avg": 30.63,
+    "avg_win": 65.5,
+    "avg_loss": -10.78,
+    "big_loss_pct": 17.1,
+    "worst": -17.32
+   }
+  },
+  {
+   "variant": "early_2",
+   "cagr": 10.71,
+   "max_dd": -16.37,
+   "sharpe": 0.9,
+   "trades": 84,
+   "win_pct": 42.9,
+   "avg": 20.66,
+   "avg_win": 60.13,
+   "avg_loss": -8.95,
+   "big_loss_pct": 6.0,
+   "worst": -17.66,
+   "early_years": {
+    "cagr": 10.3,
+    "trades": 42,
+    "win_pct": 38.1,
+    "avg": 17.9,
+    "avg_win": 60.98,
+    "avg_loss": -8.61,
+    "big_loss_pct": 4.8,
+    "worst": -17.66
+   },
+   "late_years": {
+    "cagr": 11.1,
+    "trades": 42,
+    "win_pct": 47.6,
+    "avg": 23.42,
+    "avg_win": 59.46,
+    "avg_loss": -9.34,
+    "big_loss_pct": 7.1,
+    "worst": -16.37
+   }
+  },
+  {
+   "variant": "early_4",
+   "cagr": 12.27,
+   "max_dd": -21.75,
+   "sharpe": 0.96,
+   "trades": 90,
+   "win_pct": 44.4,
+   "avg": 23.83,
+   "avg_win": 65.41,
+   "avg_loss": -9.44,
+   "big_loss_pct": 10.0,
+   "worst": -29.0,
+   "early_years": {
+    "cagr": 10.0,
+    "trades": 49,
+    "win_pct": 42.9,
+    "avg": 23.24,
+    "avg_win": 66.78,
+    "avg_loss": -9.41,
+    "big_loss_pct": 6.1,
+    "worst": -29.0
+   },
+   "late_years": {
+    "cagr": 14.6,
+    "trades": 41,
+    "win_pct": 46.3,
+    "avg": 24.52,
+    "avg_win": 63.9,
+    "avg_loss": -9.48,
+    "big_loss_pct": 14.6,
+    "worst": -15.99
+   }
+  },
+  {
+   "variant": "early_6",
+   "cagr": 12.63,
+   "max_dd": -20.25,
+   "sharpe": 0.98,
+   "trades": 96,
+   "win_pct": 41.7,
+   "avg": 23.12,
+   "avg_win": 68.48,
+   "avg_loss": -9.27,
+   "big_loss_pct": 10.4,
+   "worst": -29.0,
+   "early_years": {
+    "cagr": 10.7,
+    "trades": 53,
+    "win_pct": 39.6,
+    "avg": 21.68,
+    "avg_win": 68.38,
+    "avg_loss": -8.97,
+    "big_loss_pct": 7.5,
+    "worst": -29.0
+   },
+   "late_years": {
+    "cagr": 14.5,
+    "trades": 43,
+    "win_pct": 44.2,
+    "avg": 24.9,
+    "avg_win": 68.58,
+    "avg_loss": -9.68,
+    "big_loss_pct": 14.0,
+    "worst": -17.02
+   }
+  },
+  {
+   "variant": "early_4_or_breakout",
+   "cagr": 12.57,
+   "max_dd": -20.29,
+   "sharpe": 0.97,
+   "trades": 89,
+   "win_pct": 46.1,
+   "avg": 27.0,
+   "avg_win": 70.0,
+   "avg_loss": -9.72,
+   "big_loss_pct": 12.4,
+   "worst": -18.23,
+   "early_years": {
+    "cagr": 11.1,
+    "trades": 48,
+    "win_pct": 45.8,
+    "avg": 29.11,
+    "avg_win": 75.15,
+    "avg_loss": -9.84,
+    "big_loss_pct": 12.5,
+    "worst": -18.23
+   },
+   "late_years": {
+    "cagr": 14.0,
+    "trades": 41,
+    "win_pct": 46.3,
+    "avg": 24.53,
+    "avg_win": 64.02,
+    "avg_loss": -9.57,
+    "big_loss_pct": 12.2,
+    "worst": -15.99
+   }
+  }
+ ],
+ "notes": [
+  "Trade returns before charges, as momentum_edge_trades.csv.",
+  "Early years = entries before 2022-01-01."
+ ]
+}
