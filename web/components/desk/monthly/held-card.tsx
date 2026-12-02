@@ -2,7 +2,7 @@
 
 import { DeskTable, NameCell } from "@/components/desk/desk-table";
 import { ChangePill, SectionHead } from "@/components/desk/primitives";
-import { HELD_CARD_TITLE, heldSub, type RankRow } from "@/lib/desk/monthly-text";
+import { HELD_CARD_TITLE, HELD_RANK_LABEL, heldSub, type RankRow } from "@/lib/desk/monthly-text";
 import type { DeskColumn } from "@/lib/desk/table";
 
 interface HeldRow {
@@ -13,7 +13,7 @@ interface HeldRow {
 const COLUMNS: DeskColumn<HeldRow>[] = [
   { key: "company", label: "Company", kind: "name", priority: 1,
     render: (r) => <NameCell title={r.rank?.company ?? r.symbol} sub={r.rank ? `${r.symbol} · NSE` : "Not in today's ranking"} /> },
-  { key: "rank", label: "Today's rank", kind: "num", priority: 1, render: (r) => (r.rank ? `#${r.rank.rank}` : "—") },
+  { key: "rank", label: HELD_RANK_LABEL, kind: "num", priority: 1, render: (r) => (r.rank ? `#${r.rank.rank}` : "—") },
   { key: "move", label: "Month move", kind: "num", priority: 1,
     render: (r) => (r.rank ? <ChangePill value={r.rank.month_ret} /> : "—") },
 ];

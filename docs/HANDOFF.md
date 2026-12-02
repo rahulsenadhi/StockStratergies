@@ -1,5 +1,32 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-12-03 later (Claude Code) - "What to buy" on every strategy page; PEAD page rebuilt; IPO list fixed
+
+- User: "ok do what all is needed and the pead , monthly rotation and IPO stratergy doesnot filter and tell what to buy
+  and pead is UIUX dont understand use mobbin and 21st dev mcp if required ... and even stock check doesnt have update
+  button". Mobbin needs a login (authenticate tool only) and no 21st MCP is connected, so no Mobbin/21st screens were
+  inspected; the pages reuse the v2 Research Desk components instead.
+- IPO: the live screener looped over a hard-coded list of 15 IPOs from 2024 (all older than a year), so it showed 0
+  stocks. master_dashboard._compute_ipo_signals now scans every ipo_data/*.NS.csv (names from ipo_summary.csv);
+  the online PE lookup runs only for Live Breakout / Watch Zone rows. Today: 111 IPOs, 10 Live Breakout. The live
+  label matches the backtest entry (close above the level, volume 1.5x, above EMA10; no limit on how far above).
+- New shared BuyCard (components/desk/buy-card.tsx): "What to buy" at the top of PEAD, IPO and Monthly.
+  IPO: Live Breakout stocks best score first + "not proven" note; filter tabs All / Buy now / Watch / Forming / Avoid.
+  Monthly: the 5 month-end picks with "keep until" the next rotation; held card column renamed "Rank so far this
+  month" (the ranking is month-to-date).
+- PEAD page (/screener) rebuilt: precompute_ui_pead.py -> ui_pead.json (picks with what the rule did: buy_now /
+  skipped / holding / sold / no_prices; funnel of the buy rule's checks; recent results; Nifty vs 200-day average;
+  recent + 2008-2025 evidence). Web: lib/desk/pead(-text).ts, components/desk/pead/pead-desk.tsx. The old screener
+  is kept under "Advanced". Step added to master_dashboard _PRECOMPUTE_FOR["PEAD"], update-steps.ts, refresh_data.bat.
+- research_pead_long.py now records market_up (Nifty above its 200-day average on the reaction day) and reports
+  live_like_market_up/down (2,292 trades +4.3% vs Nifty; 631 trades -1.4%).
+- Compare: Momentum and PEAD cards (and the Momentum page) carry the long-history result as a research warning.
+- Stock check: "Update Stock check" button (new update job "Stock check" = precompute_stock_check.py; also runs last
+  in "Update all data", as refresh_data.bat does). Not part of the Streamlit parity list.
+- Checks: pytest 1064 passed, 3 skipped; vitest 488 passed, 5 skipped; tsc clean; eslint: only old errors in
+  lib/data/strategies.ts and tests/fit (untouched). Browser (dev server on 3100): PEAD, IPO, Monthly, Stock check
+  pages render, no console errors.
+
 ## Update 2026-12-03 (Claude Code) - long history (B + C): Momentum and PEAD on 2005-2026 NSE data incl. dead companies
 
 - User: "ok , post that can you do this for pead and also suggest what to buy".

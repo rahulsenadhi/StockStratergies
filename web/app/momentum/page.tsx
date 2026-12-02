@@ -1,4 +1,6 @@
+import { ResearchWarning } from "@/components/desk/compare/compare-desk";
 import { GlossaryDisclosure } from "@/components/desk/glossary";
+import { loadCompare, strategyWarning } from "@/lib/desk/compare";
 import { ResearchNotice } from "@/components/desk/notices";
 import { PageUpdateButton } from "@/components/desk/page-update-button";
 import { ContextBar, EmptyState, PageHeader, StatusPill } from "@/components/desk/primitives";
@@ -28,9 +30,10 @@ function firstParam(v: string | string[] | undefined): string | undefined {
 
 /** Price strength (Momentum) in Streamlit's section order. */
 export default async function MomentumPage({ searchParams }: { searchParams: SearchParams }) {
-  const [res, ages, params, sellPlans] = await Promise.all([
-    loadMomentum(), savedDataAges(), searchParams, loadSellPlans("momentum_edge"),
+  const [res, ages, params, sellPlans, compare] = await Promise.all([
+    loadMomentum(), savedDataAges(), searchParams, loadSellPlans("momentum_edge"), loadCompare(),
   ]);
+  const warning = strategyWarning(compare.ok ? compare.data : null, "momentum_edge");
   const age = ages.find((a) => a.name === "Momentum")?.ageDays ?? null;
   const header = (
     <PageHeader title={MOMENTUM_TITLE} sub={MOMENTUM_SUB}
@@ -46,6 +49,7 @@ export default async function MomentumPage({ searchParams }: { searchParams: Sea
   return (
     <>
       {header}
+      {warning ? <ResearchWarning text={warning} /> : null}
       <ContextBar items={[["Universe", universe], ["Test period", period], ["Rule", CONTEXT_RULE]]} basis={CONTEXT_BASIS} />
       <MomentumDesk data={data} ticker={firstParam(params.ticker)} sellPlans={sellPlans} />
       <ResearchNotice />

@@ -16,6 +16,7 @@ Each result:
     company's next result, whichever is first (as the live PEAD); charges as the live app
   * tradable that day: close >= Rs 50 and 30-day average volume >= 100,000 shares
   * "open_ok": the buy price is at or above the close before the reaction day (live PEAD's open check)
+  * "market_up": Nifty closed above its 200-day average on the reaction day (reported, not a rule)
 
 Reported per trade: return after charges and the return over Nifty in the same days, with ranges
 (core.evidence); split 2008-2020 vs 2021 on, still listed vs gone. Every trade: data/pead_long_events.csv.
@@ -50,6 +51,7 @@ MIN_VOLUME = 100_000
 VOLUME_DAYS = 30
 MAX_GAP_DAYS = 7            # a reaction measured across a longer trading gap is not a one-day move
 LATE_SPLIT = date(2021, 1, 1)
+MARKET_DAYS = 200           # market check: Nifty above its 200-day average on the reaction day
 
 
 def reaction(df: pd.DataFrame, nifty: pd.Series, day: pd.Timestamp) -> float | None:
@@ -106,6 +108,11 @@ def trailing_cut(ev: pd.DataFrame, q: float, window_days: int, min_events: int) 
     return out
 
 
+def market_up(close: pd.Series) -> pd.Series:
+    """Nifty closed above its 200-day average that day (known at the close; False before 200 days)."""
+    return close > close.rolling(MARKET_DAYS).mean()
+
+
 def result_days() -> pd.DataFrame:
     """One row per company result: symbol, reaction day, the company's next reaction day."""
     days = [d.strftime("%Y-%m-%d") for d in trading_days(DAYS, "2008-01-01", "2026-12-31")]
@@ -138,14 +145,15 @@ def _stock_rows(sym: str, evs: pd.DataFrame, nifty: pd.DataFrame, costs, alive: 
         out.append({"symbol": sym, "day": ev.day, "quarter_end": ev.quarter_end, "reaction": round(r, 3),
                     "liquid": liquid(df, ev.day), "open_ok": t["open_ok"], "entry_date": t["entry_date"],
                     "exit_date": t["exit_date"], "net": round(net, 3), "over_nifty": round(net - n_ret, 3),
-                    "alive": f"{_safe(sym)}.NS" in alive})
+                    "alive": f"{_safe(sym)}.NS" in alive, "market_up": bool(nifty["up"].get(ev.day, False))})
     return out
 
 
 def scan(ev: pd.DataFrame) -> pd.DataFrame:
     ensure_nifty()
     nifty = meb._load_csv(LONG / "^NSEI.csv")
-    nifty = nifty[nifty["Open"] > 0]
+    nifty = nifty[nifty["Open"] > 0].copy()
+    nifty["up"] = market_up(nifty["Close"])
     costs = _costs()
     alive = {p.stem for p in (ROOT / "data" / "nse_bse").glob("*.csv")}
     rows: list[dict] = []
@@ -177,6 +185,8 @@ def report(t: pd.DataFrame) -> dict:
         "live_like_2021_on": _both(live_like[live_like["day"] >= late]),
         "live_like_still_listed": _both(live_like[live_like["alive"]]),
         "live_like_gone_today": _both(live_like[~live_like["alive"]]),
+        "live_like_market_up": _both(live_like[live_like["market_up"]]),
+        "live_like_market_down": _both(live_like[~live_like["market_up"]]),
         "live_like_by_year": {str(y): _both(g) for y, g in live_like.groupby(live_like["day"].dt.year)},
     }
 

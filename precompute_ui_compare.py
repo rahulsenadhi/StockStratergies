@@ -31,6 +31,8 @@ FIRST_DAYS = 10            # a start within the first 10 days of January covers 
 LAST_DAYS_FROM = 20        # an end from 20 December covers the whole year
 YEAR_KEYS = ("ret", "worst_fall", "partial", "flat")
 MONTHLY_RESEARCH = "monthly_longer_research.json"     # research_monthly_longer.py
+MOMENTUM_RESEARCH = "momentum_long_research_2005_2017.json"   # research_momentum_long.py, never-tuned years
+PEAD_RESEARCH = "pead_long_research.json"                   # research_pead_long.py
 VERDICT_WORDS = {"strong": "Strong evidence.", "some": "Some evidence.", "unproven": "Not proven.",
                  "loses": "Loses on average.", "too_few": "Too few months to judge."}
 
@@ -113,8 +115,41 @@ def build(root: Path, today: pd.Timestamp) -> dict:
             "years": years, "strategies": rows, "nifty": nifty, "chart": chart}
 
 
+def _pct(v: float) -> str:
+    return f"{v:+.1f}%"
+
+
+def _momentum_warning(root: Path) -> str | None:
+    try:
+        s = json.loads((root / MOMENTUM_RESEARCH).read_text(encoding="utf-8"))["signals"]["before_2017_never_used_for_tuning"]
+        return (f"Tested 2005-2016 on every NSE stock, including companies that later closed (years never used to set "
+                f"the rules): {s['n']} signals, average {_pct(s['mean'])} each after charges (likely {_pct(s['mean_lo'])} "
+                f"to {_pct(s['mean_hi'])}), {s['win_pct']:.0f}% made money. {VERDICT_WORDS.get(s['verdict'], '')}").strip()
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _pead_warning(root: Path) -> str | None:
+    try:
+        res = json.loads((root / PEAD_RESEARCH).read_text(encoding="utf-8"))
+        a = res["big_positive_open_ok (closest to live PEAD)"]["over_nifty"]
+        e = res["live_like_2008_2020"]["over_nifty"]
+        down = res.get("live_like_market_down", {}).get("over_nifty")
+        weak = f" When Nifty was below its 200-day average: {_pct(down['mean'])}." if down else ""
+        return (f"Tested 2008-2025 on every NSE result (the idea, using the price jump as the surprise): {a['n']:,} trades, "
+                f"{_pct(a['mean'])} vs Nifty each (likely {_pct(a['mean_lo'])} to {_pct(a['mean_hi'])}). "
+                f"Before 2021 only {_pct(e['mean'])} (likely {_pct(e['mean_lo'])} to {_pct(e['mean_hi'])}).{weak} "
+                f"Expect less than the recent results.")
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
 def _warning(root: Path, sid: str) -> str | None:
     """Research that changes how far the saved results can be trusted (None when there is none)."""
+    if sid == "momentum_edge":
+        return _momentum_warning(root)
+    if sid == "pead":
+        return _pead_warning(root)
     if sid != "monthly_rotation":
         return None
     try:

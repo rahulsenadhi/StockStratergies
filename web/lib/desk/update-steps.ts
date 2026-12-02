@@ -7,6 +7,19 @@
 export const UPDATE_STRATEGIES = ["Monthly", "IPO", "Momentum", "PEAD"] as const;
 export type UpdateStrategy = (typeof UPDATE_STRATEGIES)[number];
 
+/**
+ * Page jobs that are not strategies (not in Streamlit's list, so outside the parity test).
+ * Each runs from its own page and after the strategies in "Update all data", as refresh_data.bat does.
+ */
+export const EXTRA_JOBS = ["Stock check"] as const;
+export type ExtraJob = (typeof EXTRA_JOBS)[number];
+export type UpdateJob = UpdateStrategy | ExtraJob;
+
+/** Stock check needs the project Python (lxml); the update route already uses PYTHON_BIN. */
+export const EXTRA_STEPS: Record<ExtraJob, string[][]> = {
+  "Stock check": [["precompute_stock_check.py"]],
+};
+
 export const UPDATE_STEPS: Record<UpdateStrategy, string[][]> = {
   Monthly: [
     ["step1_download_data.py"],
@@ -67,8 +80,12 @@ export const UPDATE_STEPS: Record<UpdateStrategy, string[][]> = {
     ["research_sell_rules.py"],
     ["precompute_ui_home.py"],
     ["precompute_ui_compare.py"],
+    ["precompute_ui_pead.py"],
     ["precompute_fundamentals.py"],
     ["portfolio_monitor.py"],
     ["precompute_ui_plan.py"],
   ],
 };
+
+/** Steps for any job: a strategy's list or a page job's. */
+export const JOB_STEPS: Record<UpdateJob, string[][]> = { ...UPDATE_STEPS, ...EXTRA_STEPS };

@@ -278,3 +278,24 @@ export const emptyNoPrices = (ticker: string) => ({
   title: "No saved price history",
   reason: `data/${ticker}.csv is missing or unreadable.`,
 });
+
+/** What to buy: the month-end pick, for anyone not holding it yet (held until the next rotation). */
+export interface MonthlyBuyItem { id: string; title: string; sub: string; action: string; actionSub: string }
+
+export function monthlyBuyItems(
+  ranking: RankRow[], held: { date: string; symbols: string[] } | null | undefined, next: string | undefined,
+): MonthlyBuyItem[] {
+  if (!held) return [];
+  return held.symbols.map((symbol) => {
+    const row = ranking.find((r) => r.symbol === symbol);
+    return {
+      id: symbol, title: row?.company ?? symbol, sub: `${symbol} · picked at the ${dateText(held.date)} month end`,
+      action: row?.price == null ? "Buy at the next open" : `Buy near ${formatRupees(row.price, 2)}`,
+      actionSub: next ? `Keep until ${dayText(next)}` : "Keep until the next rotation",
+    };
+  });
+}
+
+export const MONTHLY_BUY_FOOTER =
+  "Put equal money in each. Already holding them? Do nothing until the next rotation. The “Leading so far this month” list is only a preview: do not buy from it.";
+export const HELD_RANK_LABEL = "Rank so far this month";

@@ -102,3 +102,21 @@ def test_monthly_carries_the_hindsight_warning_from_the_longer_research(tmp_path
     assert rows["pead"]["warning"] is None
     (tmp_path / "monthly_longer_research.json").unlink()
     assert puc.build(tmp_path, today=pd.Timestamp("2026-12-02"))["strategies"][0]["warning"] is None
+
+
+def test_momentum_and_pead_carry_their_long_history_results(tmp_path):
+    setup(tmp_path)
+    write(tmp_path / "momentum_long_research_2005_2017.json", json.dumps({"signals": {"before_2017_never_used_for_tuning": {
+        "n": 87, "win_pct": 34.48, "mean": 3.5, "mean_lo": -2.25, "mean_hi": 9.72, "verdict": "unproven"}}}))
+    over = lambda n, m, lo, hi: {"over_nifty": {"n": n, "mean": m, "mean_lo": lo, "mean_hi": hi}}
+    write(tmp_path / "pead_long_research.json", json.dumps({
+        "big_positive_open_ok (closest to live PEAD)": over(2923, 3.09, 2.25, 3.89),
+        "live_like_2008_2020": over(1430, 1.03, -0.1, 2.19), "live_like_market_down": over(631, -1.38, -2.93, 0.2)}))
+    rows = {s["id"]: s for s in puc.build(tmp_path, today=pd.Timestamp("2026-12-02"))["strategies"]}
+    assert puc._warning(tmp_path, "momentum_edge") == (
+        "Tested 2005-2016 on every NSE stock, including companies that later closed (years never used to set the rules): "
+        "87 signals, average +3.5% each after charges (likely -2.2% to +9.7%), 34% made money. Not proven.")
+    assert rows["pead"]["warning"] == (
+        "Tested 2008-2025 on every NSE result (the idea, using the price jump as the surprise): 2,923 trades, +3.1% vs "
+        "Nifty each (likely +2.2% to +3.9%). Before 2021 only +1.0% (likely -0.1% to +2.2%). When Nifty was below its "
+        "200-day average: -1.4%. Expect less than the recent results.")

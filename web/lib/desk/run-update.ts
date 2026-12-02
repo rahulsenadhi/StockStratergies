@@ -1,11 +1,11 @@
 import { runRecompute, type SpawnFn } from "@/lib/recompute";
-import { UPDATE_STEPS, UPDATE_STRATEGIES, type UpdateStrategy } from "@/lib/desk/update-steps";
+import { EXTRA_JOBS, JOB_STEPS, UPDATE_STRATEGIES, type UpdateJob } from "@/lib/desk/update-steps";
 
 export const BUSY_MESSAGE = "An update is already running.";
 const ERROR_TAIL_CHARS = 800; // Streamlit shows the last 800 characters of a failed step
 
 export interface UpdateResult {
-  strategy: UpdateStrategy;
+  strategy: UpdateJob;
   ok: boolean;
   failedStep?: string;
   errorTail?: string;
@@ -16,12 +16,13 @@ export interface UpdateBody {
   results: UpdateResult[];
 }
 
-/** Request body -> strategies to run; null for anything not "all" or a known strategy. */
-export function parseUpdateTarget(body: unknown): UpdateStrategy[] | null {
+/** Request body -> jobs to run; null for anything not "all", a known strategy or a page job. */
+export function parseUpdateTarget(body: unknown): UpdateJob[] | null {
   if (typeof body !== "object" || body === null) return null;
   const target = (body as { strategy?: unknown }).strategy;
-  if (target === "all") return [...UPDATE_STRATEGIES];
-  return (UPDATE_STRATEGIES as readonly unknown[]).includes(target) ? [target as UpdateStrategy] : null;
+  const jobs: readonly UpdateJob[] = [...UPDATE_STRATEGIES, ...EXTRA_JOBS];
+  if (target === "all") return [...jobs];
+  return (jobs as readonly unknown[]).includes(target) ? [target as UpdateJob] : null;
 }
 
 /**
@@ -30,13 +31,13 @@ export function parseUpdateTarget(body: unknown): UpdateStrategy[] | null {
  */
 export async function runUpdate(
   spawnFn: SpawnFn,
-  opts: { strategies: UpdateStrategy[]; cwd: string; pythonBin: string; stepTimeoutMs: number; onLine?: (line: string) => void },
+  opts: { strategies: UpdateJob[]; cwd: string; pythonBin: string; stepTimeoutMs: number; onLine?: (line: string) => void },
 ): Promise<{ status: number; body: UpdateBody }> {
   const results: UpdateResult[] = [];
   for (const strategy of opts.strategies) {
     opts.onLine?.(`▶ Updating ${strategy}`);
     let failure: UpdateResult | null = null;
-    for (const step of UPDATE_STEPS[strategy]) {
+    for (const step of JOB_STEPS[strategy]) {
       const name = step.find((part) => part.endsWith(".py")) ?? step[0];
       opts.onLine?.(`▸ ${name}`);
       // Keep this step's printed output: several scripts print their error to stdout and

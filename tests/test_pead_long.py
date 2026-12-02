@@ -55,6 +55,12 @@ def test_cutoff_uses_only_earlier_events():
     assert cut[20] == pytest.approx(np.quantile(list(range(10)) + list(range(100, 110)), 0.9))
 
 
+def test_market_up_needs_200_days_and_a_close_above_the_average():
+    close = pd.Series([100.0] * 199 + [101.0, 99.0])
+    up = rpl.market_up(close)
+    assert not up.iloc[198] and up.iloc[199] and not up.iloc[200]
+
+
 def test_cutoff_forgets_events_older_than_the_window():
     days = pd.to_datetime(["2018-01-01"] * 10 + ["2020-01-01"])
     ev = pd.DataFrame({"day": days, "reaction": [1.0] * 10 + [2.0]})

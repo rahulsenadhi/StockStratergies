@@ -1,16 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { BuyCard } from "@/components/desk/buy-card";
 import { DeskTable, NameCell } from "@/components/desk/desk-table";
 import { HoldExitCard } from "@/components/desk/hold-exit-card";
 import { EquityChart } from "@/components/desk/monthly/equity-chart";
 import { BigValue, EmptyState, SectionHead, StatBar, StatusPill } from "@/components/desk/primitives";
+import { Segmented } from "@/components/desk/segmented";
 import { Tabs } from "@/components/desk/tabs";
 import { formatSigned, orDash } from "@/lib/desk/format";
 import {
-  EMPTY_NO_SIGNALS, HIST_NOTE, HOW_IT_WORKS, HOW_TO_READ, HOW_TO_READ_TITLE, SCREENER_TITLE, SIGNAL_GUIDE, STAGE_GUIDE,
+  EMPTY_NO_SIGNALS, HIST_NOTE, HOW_IT_WORKS, SIGNAL_VIEWS, filterSignals, ipoBuyItems, ipoEvidenceNote, viewCount, HOW_TO_READ, HOW_TO_READ_TITLE, SCREENER_TITLE, SIGNAL_GUIDE, STAGE_GUIDE,
   chartLabel, resultTone, signalCells, signalTone, summaryStats, tradeCells,
-  type IpoSignal, type IpoTrade, type UiIpo,
+  type IpoSignal, type IpoTrade, type SignalView, type UiIpo,
 } from "@/lib/desk/ipo-text";
 import type { SellPlans } from "@/lib/desk/sell-plans-text";
 import type { DeskColumn } from "@/lib/desk/table";
@@ -89,18 +91,23 @@ function SummaryCard({ data }: { data: UiIpo }) {
 
 function Screener({ data, ticker }: { data: UiIpo; ticker?: string }) {
   const [allCols, setAllCols] = useState(false);
+  const [view, setView] = useState<SignalView>("Buy now");
   const columns = useMemo(() => (allCols ? [...SIGNAL_COLUMNS, ...SIGNAL_EXTRA] : SIGNAL_COLUMNS), [allCols]);
+  const rows = useMemo(() => filterSignals(data.signals, view), [data.signals, view]);
+  const labels = SIGNAL_VIEWS.map((v) => `${v} (${viewCount(data.signals, v)})`);
   const guide = [...SIGNAL_GUIDE, ...STAGE_GUIDE].map(([k, v]) => `${k} = ${v}`).join(" · ");
   return (
     <section className="desk-stack" style={{ gap: 8 }} aria-label={SCREENER_TITLE}>
       <SectionHead title={SCREENER_TITLE}
         right={<label className="desk-toggle"><input type="checkbox" checked={allCols} onChange={(e) => setAllCols(e.target.checked)} /> All columns</label>} />
+      <Segmented options={labels} value={labels[SIGNAL_VIEWS.indexOf(view)]} ariaLabel="Which stocks"
+        onChange={(l) => setView(SIGNAL_VIEWS[labels.indexOf(l)])} />
       <p className="rd-note" style={{ margin: 0 }}>{guide}</p>
       {data.signals.length === 0 ? <EmptyState title={EMPTY_NO_SIGNALS.title} reason={EMPTY_NO_SIGNALS.reason} /> : (
         <>
           <div className={allCols ? undefined : "desk-compact"}>
-            <DeskTable rows={data.signals} columns={columns} getRowId={(r) => r.symbol} selectedId={ticker ?? null}
-              caption="Newly listed stocks and their setup today" />
+            <DeskTable rows={rows} columns={columns} getRowId={(r) => r.symbol} selectedId={ticker ?? null}
+              caption="Newly listed stocks and their setup today" empty="No stocks in this tab today" />
           </div>
           <p className="rd-note" style={{ margin: 0 }}>{HIST_NOTE}</p>
         </>
@@ -132,6 +139,10 @@ function PastTrades({ data }: { data: UiIpo }) {
 export function IpoDesk({ data, ticker, sellPlans = null }: { data: UiIpo; ticker: string | undefined; sellPlans?: SellPlans | null }) {
   return (
     <div className="desk-stack" style={{ gap: 24 }}>
+      <BuyCard title="What to buy now" items={ipoBuyItems(data.signals)}
+        meta="Newly listed stocks that broke above their first weeks' high on strong volume today"
+        empty={{ title: "Nothing to buy today", reason: "No newly listed stock broke out today. Stocks close to it are in the Watch tab below." }}
+        note={ipoEvidenceNote(data.counts, data.summary)} />
       <SummaryCard data={data} />
       <Screener data={data} ticker={ticker} />
       <HoldExitCard rec={data.exit_rec} title={HOLD_EXIT_TITLE} plans={sellPlans} />

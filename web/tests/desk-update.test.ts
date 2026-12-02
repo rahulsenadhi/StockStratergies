@@ -80,10 +80,18 @@ describe("errorHeadline", () => {
   });
 });
 
+test("Stock check runs only its own page builder", async () => {
+  const { fn, calls } = scriptedSpawn({});
+  const r = await runUpdate(fn, { ...opts, strategies: ["Stock check"] });
+  expect(r.body.results).toEqual([{ strategy: "Stock check", ok: true }]);
+  expect(calls).toEqual(["precompute_stock_check.py"]);
+});
+
 describe("parseUpdateTarget", () => {
-  test("accepts all or one known strategy only", () => {
-    expect(parseUpdateTarget({ strategy: "all" })).toEqual(["Monthly", "IPO", "Momentum", "PEAD"]);
+  test("accepts all, one known strategy or Stock check only", () => {
+    expect(parseUpdateTarget({ strategy: "all" })).toEqual(["Monthly", "IPO", "Momentum", "PEAD", "Stock check"]);
     expect(parseUpdateTarget({ strategy: "PEAD" })).toEqual(["PEAD"]);
+    expect(parseUpdateTarget({ strategy: "Stock check" })).toEqual(["Stock check"]);
     expect(parseUpdateTarget({ strategy: "rm -rf" })).toBeNull();
     expect(parseUpdateTarget({})).toBeNull();
     expect(parseUpdateTarget(null)).toBeNull();

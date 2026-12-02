@@ -8,6 +8,8 @@ import { HoldExitCard } from "@/components/desk/hold-exit-card";
 import { MonthlySelectionProvider } from "@/components/desk/monthly/selection";
 import { Top5Card } from "@/components/desk/monthly/top5-card";
 import { HeldCard } from "@/components/desk/monthly/held-card";
+import { BuyCard } from "@/components/desk/buy-card";
+import { MONTHLY_BUY_FOOTER, monthlyBuyItems } from "@/lib/desk/monthly-text";
 import { LowerTabs } from "@/components/desk/monthly/lower-tabs";
 import { RankingDesk } from "@/components/desk/monthly/ranking-desk";
 import { SummaryCard } from "@/components/desk/monthly/summary-card";
@@ -75,10 +77,13 @@ export default async function MonthlyPage({ searchParams }: { searchParams: Sear
   return (
     <>
       {header}
-      {warning ? <ResearchWarning text={warning} /> : null}
       <ContextBar
         items={[["Universe", CONTEXT_UNIVERSE], ["Test period", testPeriod(data.summary)], ["Rule", CONTEXT_RULE]]}
         basis={CONTEXT_BASIS} />
+      <BuyCard title="What to buy (Monthly rotation)" items={monthlyBuyItems(data.ranking, data.held, data.next_rotation)}
+        meta="The 5 stocks the model holds this month" footer={MONTHLY_BUY_FOOTER}
+        empty={{ title: "No month-end pick saved", reason: "Run Update Monthly data." }} />
+      {warning ? <ResearchWarning text={warning} /> : null}
       <MonthlySelectionProvider key={initial ?? ""} initial={initial}>
         <HeldCard ranking={data.ranking} held={data.held} nextRotation={data.next_rotation} />
         <Top5Card ranking={data.ranking} top5={data.top5} nextRotation={data.next_rotation} />

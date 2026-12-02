@@ -233,3 +233,44 @@ export const EMPTY_NO_SIGNALS = {
 export const CHART_LABEL = "Simulated account";
 export const CONTEXT_UNIVERSE = "Newly listed NSE stocks (last 12 months)";
 export const CONTEXT_RULE = "Breakout above the post-listing base with volume";
+
+/** Screener filter tabs: plain names for the Python signal labels. */
+export const SIGNAL_VIEWS = ["All", "Buy now", "Watch", "Forming", "Avoid"] as const;
+export type SignalView = (typeof SIGNAL_VIEWS)[number];
+const VIEW_SIGNAL: Record<Exclude<SignalView, "All">, string> = {
+  "Buy now": "Live Breakout", Watch: "Watch Zone", Forming: "Forming Base", Avoid: "Avoid",
+};
+
+export function filterSignals(rows: IpoSignal[], view: SignalView): IpoSignal[] {
+  return view === "All" ? rows : rows.filter((r) => r.signal === VIEW_SIGNAL[view]);
+}
+
+export function viewCount(rows: IpoSignal[], view: SignalView): number {
+  return filterSignals(rows, view).length;
+}
+
+export interface IpoBuyItem { id: string; title: string; sub: string; action: string; actionSub: string }
+
+/** "Live Breakout" stocks, best score first, as rows for the What to buy card. */
+export function ipoBuyItems(rows: IpoSignal[]): IpoBuyItem[] {
+  return filterSignals(rows, "Buy now")
+    .slice()
+    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
+    .map((r) => {
+      const above = r.vs_bk == null ? "" : ` · ${formatSigned(r.vs_bk, 1)}% above its early-weeks high`;
+      return {
+        id: r.symbol,
+        title: r.company && r.company !== r.symbol ? r.company : r.symbol,
+        sub: `${r.symbol}${r.age_days == null ? "" : ` · listed ${Math.round(r.age_days)} days ago`}${above}`,
+        action: r.close == null ? "Buy at the next open" : `Buy near ${formatRupees(r.close, 2)}`,
+        actionSub: `Score ${r.score == null ? "—" : pyFixed(r.score, 1)} of 10 · sell plan below`,
+      };
+    });
+}
+
+/** Past-test warning for the What to buy card (the IPO rule is not proven). */
+export function ipoEvidenceNote(counts: IpoCounts, summary: IpoSummary | null): { tone: Tone; text: string } {
+  const win = counts.win_rate == null ? "" : `, ${Math.round(counts.win_rate)}% made money`;
+  const yearly = summary?.cagr == null ? "" : `, about ${formatSigned(summary.cagr, 1)}% a year`;
+  return { tone: "warn", text: `Past test: ${counts.trades} trades${win}${yearly}. Not proven: keep amounts small.` };
+}

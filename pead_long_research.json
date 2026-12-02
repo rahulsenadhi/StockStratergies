@@ -197,6 +197,54 @@
    "text": "Not proven: the average could be zero or a loss"
   }
  },
+ "live_like_market_up": {
+  "after_charges": {
+   "n": 2292,
+   "win_pct": 57.81,
+   "win_lo": 55.78,
+   "win_hi": 59.82,
+   "mean": 6.39,
+   "mean_lo": 5.39,
+   "mean_hi": 7.43,
+   "verdict": "strong",
+   "text": "Strong evidence: the average is above zero over 2292 trades"
+  },
+  "over_nifty": {
+   "n": 2292,
+   "win_pct": 54.14,
+   "win_lo": 52.1,
+   "win_hi": 56.18,
+   "mean": 4.32,
+   "mean_lo": 3.39,
+   "mean_hi": 5.29,
+   "verdict": "strong",
+   "text": "Strong evidence: the average is above zero over 2292 trades"
+  }
+ },
+ "live_like_market_down": {
+  "after_charges": {
+   "n": 631,
+   "win_pct": 50.08,
+   "win_lo": 46.19,
+   "win_hi": 53.97,
+   "mean": 0.79,
+   "mean_lo": -1.08,
+   "mean_hi": 2.66,
+   "verdict": "unproven",
+   "text": "Not proven: the average could be zero or a loss"
+  },
+  "over_nifty": {
+   "n": 631,
+   "win_pct": 43.11,
+   "win_lo": 39.3,
+   "win_hi": 47.0,
+   "mean": -1.38,
+   "mean_lo": -2.93,
+   "mean_hi": 0.2,
+   "verdict": "unproven",
+   "text": "Not proven: the average could be zero or a loss"
+  }
+ },
  "live_like_by_year": {
   "2008": {
    "after_charges": {

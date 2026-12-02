@@ -2590,8 +2590,23 @@ def _load_ohlcv_csv(path: Path) -> pd.DataFrame | None:
         return None
 
 
+_IPO_NOT_STOCKS = {'NIFTYBEES.NS'}   # benchmark file saved in ipo_data
+
+
+def _ipo_universe(folder: Path) -> dict[str, str]:
+    """Every saved IPO price file (ticker -> company name; names from ipo_summary.csv, else the symbol)."""
+    names = dict(IPO_UNIVERSE)
+    try:
+        summary = pd.read_csv(folder / 'ipo_summary.csv', usecols=['Ticker', 'Company'])
+        names.update({str(t).strip(): str(c).strip() for t, c in summary.itertuples(index=False)})
+    except (OSError, ValueError) as exc:
+        print(f'IPO names: ipo_summary.csv not read ({type(exc).__name__}); showing symbols')
+    files = sorted(p.stem for p in folder.glob('*.NS.csv') if p.stem not in _IPO_NOT_STOCKS)
+    return {t: names.get(t, t.replace('.NS', '')) for t in files}
+
+
 def _compute_ipo_signals() -> pd.DataFrame:
-    """Detect IPO Edge live signals with quality filters and scoring."""
+    """Detect IPO Edge live signals with quality filters and scoring (every IPO listed in the last year)."""
     folder    = Path(BASE_DIR) / 'ipo_data'
     skip, base_w = 3, 40
     min_days  = skip + base_w
@@ -2615,7 +2630,7 @@ def _compute_ipo_signals() -> pd.DataFrame:
         except Exception:
             pass
 
-    for ticker, company in IPO_UNIVERSE.items():
+    for ticker, company in _ipo_universe(folder).items():
         sym   = ticker.replace('.NS', '')
         path  = folder / f'{ticker}.csv'
         df    = _load_ohlcv_csv(path)
@@ -2687,7 +2702,8 @@ def _compute_ipo_signals() -> pd.DataFrame:
             promoter_str = 'Unknown ⚪'
 
         # ── Listing PE ──────────────────────────────────────────────────────
-        pe_val = _get_pe(ticker)
+        # Online lookup, so only for stocks near a buy (hundreds of IPOs are screened)
+        pe_val = _get_pe(ticker) if signal in ('Live Breakout', 'Watch Zone') else None
         if pe_val is None:
             pe_str = '—'
         elif pe_val < 20:
@@ -5014,6 +5030,7 @@ _PRECOMPUTE_FOR: dict[str, list[str]] = {
     # research_sell_rules.py saves the sell-plan research (success rate, safe and risk plans);
     # it runs before precompute_ui_home.py because Home shows each strategy's safe exit.
     # precompute_ui_compare.py (after Home) saves the Compare past results page (year by year).
+    # precompute_ui_pead.py (PEAD only, after Compare: it quotes Compare's evidence) saves the PEAD page.
     # precompute_ui_plan.py (after the holdings check) saves Today's plan.
     # precompute_fundamentals.py (before the holdings check) starts the optional company-history
     # download in the background and returns at once; it never fails or delays the update.
@@ -5034,7 +5051,7 @@ _PRECOMPUTE_FOR: dict[str, list[str]] = {
                  'precompute_ui_momentum_charts.py', 'precompute_fundamentals.py', 'portfolio_monitor.py',
                  'precompute_ui_plan.py'],
     'PEAD':     ['precompute_pead_screener.py', 'precompute_insights.py', 'research_sell_rules.py',
-                 'precompute_ui_home.py', 'precompute_ui_compare.py',
+                 'precompute_ui_home.py', 'precompute_ui_compare.py', 'precompute_ui_pead.py',
                  'precompute_fundamentals.py', 'portfolio_monitor.py', 'precompute_ui_plan.py'],
 }
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageUpdateButton } from "@/components/desk/page-update-button";
 import { ContextBar, EmptyState, PageHeader } from "@/components/desk/primitives";
 import { StockDetail } from "@/components/desk/stock-check/stock-detail";
 import { stockHref, StockTable } from "@/components/desk/stock-check/stock-table";
@@ -12,7 +13,10 @@ const first = (value: string | string[] | undefined) => (Array.isArray(value) ? 
 /** Stock check: Trendlyne-style second opinion for today's candidates, from saved Python results. */
 export default async function StockCheckPage({ searchParams }: { searchParams: SearchParams }) {
   const [doc, params] = await Promise.all([loadStockCheck(), searchParams]);
-  const header = <PageHeader title={STOCK_CHECK_TEXT.title} sub={STOCK_CHECK_TEXT.sub} />;
+  const header = (
+    <PageHeader title={STOCK_CHECK_TEXT.title} sub={STOCK_CHECK_TEXT.sub}
+      right={<PageUpdateButton strategy="Stock check" label="Update Stock check" />} />
+  );
   if (!doc) return <>{header}<EmptyState title={STOCK_CHECK_TEXT.notReady} reason={STOCK_CHECK_TEXT.notReadyReason} /></>;
   const view = parseView(first(params.view));
   const q = first(params.q) ?? "";

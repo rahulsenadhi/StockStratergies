@@ -3,10 +3,10 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { runJobStream } from "@/lib/use-job-stream";
-import type { UpdateStrategy } from "@/lib/desk/update-steps";
+import type { UpdateJob } from "@/lib/desk/update-steps";
 import type { UpdateResult } from "@/lib/desk/run-update";
 
-export type UpdateTarget = "all" | UpdateStrategy;
+export type UpdateTarget = "all" | UpdateJob;
 
 export const MAX_LINES = 6;
 
