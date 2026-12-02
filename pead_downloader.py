@@ -34,7 +34,7 @@ from pead_event_builder import build_event
 from pead_universe import filter_universe
 from pead_cohort import compute_cohort_deciles, mark_qualifies
 from pead_events_store import append_events, load_events
-from pead_quality import quality_groups
+from pead_quality import quality_groups, size_groups
 
 LOOKBACK_DAYS = 150       # every run re-checks results this recent (Yahoo adds EPS a few days late)
 GAP_OVERLAP_DAYS = 14     # after a long gap, restart this far before the newest saved result
@@ -151,7 +151,7 @@ def _rank_new(new_df: pd.DataFrame, saved: pd.DataFrame, start: date) -> pd.Data
 
     Saved rows keep their decile: a result added late must not change a past decision.
     """
-    new_df = new_df.assign(_new=True, quality=quality_groups(new_df))
+    new_df = new_df.assign(_new=True, quality=quality_groups(new_df), size=size_groups(new_df))
     context = pd.DataFrame()
     if not saved.empty:
         dates = saved["result_date"].map(_as_date)
@@ -259,6 +259,22 @@ def rerank_all(events_path: Path) -> int:
     return len(ranked)
 
 
+def add_sizes(events_path: Path) -> int:
+    """One-time (1 Dec 2026): add company size to every saved result and mark buys again.
+
+    Deciles, P/B and quality stay as saved; only `size` and the qualifies flags change.
+    """
+    events = load_events(events_path)
+    if events.empty:
+        return 0
+    events = events.assign(size=size_groups(events))
+    shutil.copy2(events_path, Path(str(events_path) + ".bak"))   # saved decisions change: keep the old file
+    tmp = Path(events_path).with_suffix(".parquet.tmp")
+    mark_qualifies(events).to_parquet(tmp, index=False)
+    tmp.replace(events_path)
+    return len(events)
+
+
 def _main_universe() -> list[str]:
     """Candidates that already have Yahoo data (pead_warm_cache adds more each day);
     the old 56-stock list if no candidate file exists yet."""
@@ -282,6 +298,10 @@ def _write_status(path: Path, today: date, summary: dict | None = None,
 
 if __name__ == "__main__":
     import sys
+    if "--add-sizes" in sys.argv:
+        n = add_sizes(_default_cfg()["events_path"])
+        print(f"Added company size to {n} saved PEAD results")
+        sys.exit(0)
     if "--rerank-all" in sys.argv:
         n = rerank_all(_default_cfg()["events_path"])
         print(f"Re-ranked {n} saved PEAD results")

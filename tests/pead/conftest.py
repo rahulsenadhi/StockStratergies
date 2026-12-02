@@ -12,3 +12,7 @@ def _quality_without_company_reports(monkeypatch):
     import pead_downloader
     monkeypatch.setattr(pead_downloader, "quality_groups",
                         lambda events: pd.Series(["high"] * len(events), index=events.index, dtype=object))
+    # company size reads the same database: 'unknown' (never blocks a buy) unless a test patches it
+    monkeypatch.setattr(pead_downloader, "size_groups",
+                        lambda events: pd.Series(["unknown"] * len(events), index=events.index, dtype=object),
+                        raising=False)

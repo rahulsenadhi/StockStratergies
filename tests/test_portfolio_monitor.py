@@ -1,6 +1,7 @@
 import json
 from datetime import date, datetime
 
+import pandas as pd
 import pytest
 
 import portfolio_monitor as pm
@@ -473,3 +474,39 @@ def test_append_rejects_a_plan_the_research_does_not_have(env, capsys, monkeypat
     out = json.loads(capsys.readouterr().out)
     assert out["ok"] is False and "sell-plan research" in out["errors"][0]
     assert not (d / "ledger.json").exists()
+
+
+def _year_of_closes(last="2026-09-30", top=130.0):
+    idx = pd.bdate_range(end=last, periods=260)
+    close = pd.Series(100.0, index=idx)
+    close.iloc[-30] = top                                     # the 52-week high
+    return pd.DataFrame({"Open": close, "High": close, "Low": close, "Close": close, "Volume": 1e6})
+
+
+def test_append_freezes_the_safe_play_with_the_52_week_high_before_the_buy(env, capsys):
+    d, _ = env
+    p = d.parent / "tx.json"
+    p.write_text(json.dumps(buy("APLAPOLLO.NS", price=127.0, d="2026-10-01", sell_plan="safe_play")), encoding="utf-8")
+    assert pm.main(["--dir", str(d), "--append", str(p)], bars_loader=lambda s: _year_of_closes()) == 0
+    stored = json.loads(capsys.readouterr().out)["transaction"]["sell_plan"]
+    assert (stored["choice"], stored["stop_pct"], stored["breakout_level"]) == ("safe_play", 6.0, 130.0)
+    assert (stored["entry_price"], stored["buy_date"]) == (127.0, "2026-10-01")
+
+
+def test_append_rejects_a_safe_play_without_a_year_of_prices(env, capsys):
+    d, _ = env
+    p = d.parent / "tx.json"
+    p.write_text(json.dumps(buy("APLAPOLLO.NS", d="2026-10-01", sell_plan="safe_play")), encoding="utf-8")
+    assert pm.main(["--dir", str(d), "--append", str(p)], bars_loader=lambda s: None) == 2
+    assert "52-week high" in json.loads(capsys.readouterr().out)["errors"][0]
+    assert not (d / "ledger.json").exists()
+
+
+def test_safe_play_level_needs_an_iso_buy_date_and_reports_unreadable_prices(capsys):
+    tx = {"sell_plan": "safe_play", "symbol": "A.NS", "trade_date": "01/10/2026"}
+    assert pm._safe_play_level(tx, lambda s: _year_of_closes()) is None
+
+    def broken(symbol):
+        raise OSError("disk")
+    assert pm._safe_play_level({**tx, "trade_date": "2026-10-01"}, broken) is None
+    assert "A.NS" in capsys.readouterr().err

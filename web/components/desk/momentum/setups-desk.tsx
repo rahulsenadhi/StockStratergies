@@ -7,7 +7,7 @@ import { Tabs } from "@/components/desk/tabs";
 import { IndicatorChart } from "@/components/desk/momentum/indicator-chart";
 import { signalTone, StockRail, type RailStock } from "@/components/desk/momentum/stock-rail";
 import {
-  EMPTY_NO_SIGNALS, HIST_NOTE, RAIL_PLACEHOLDER, breakoutVolume, recentLeftOutNote, countsLine, exchangeOf, RECENT_NOTE, SETUPS_META, SETUPS_TITLE, recentCells, signalCells, tabLabels, tabRows,
+  EMPTY_NO_SIGNALS, HIST_NOTE, RAIL_PLACEHOLDER, breakoutVolume, recentLeftOutNote, countsLine, exchangeOf, RECENT_NOTE, SETUPS_META, SETUPS_TITLE, recentCells, railStopText, safePlayNote, safePlayRowNote, signalCells, tabLabels, tabRows,
   type RecentRow, type SetupTab, type SignalRow, type UiMomentum, type ViewKey,
 } from "@/lib/desk/momentum-text";
 import type { DeskColumn } from "@/lib/desk/table";
@@ -32,6 +32,12 @@ const COMPACT: DeskColumn<SignalRow>[] = [
   { key: "vol", label: "Volume", kind: "num", priority: 3, sortValue: (r) => r.vol_ratio, render: (r) => cells(r).volRatio },
   { key: "score", label: "Score", kind: "num", priority: 1, sortValue: (r) => r.score, render: (r) => cells(r).score },
 ];
+
+/** On the Safe play tab the Stop column shows the 6% Safe play stop instead of the 15% stop. */
+const SAFE_COMPACT: DeskColumn<SignalRow>[] = COMPACT.map((c) => (c.key !== "stop" ? c : {
+  key: "safestop", label: "Safe stop (about)", kind: "num", priority: 1, sortValue: (r) => r.safe_stop ?? null,
+  render: (r) => signalCells({ ...r, stop_price: r.safe_stop ?? null }).stop,
+}));
 
 const EXTRA: DeskColumn<SignalRow>[] = [
   { key: "action", label: "Action", kind: "text", priority: 2, sortValue: (r) => r.action, render: (r) => r.action },
@@ -67,7 +73,7 @@ function railStock(data: UiMomentum, symbol: string): RailStock | null {
   if (s) {
     const c = signalCells(s);
     return { symbol, company: s.company, price: c.close, pillLabel: s.signal, pillTone: signalTone(s.signal),
-      stop: `${c.stop} (${c.stopPct})`, signal: s };
+      stop: railStopText(s), signal: s, note: safePlayRowNote(s) ?? undefined };
   }
   const r = data.recent.find((x) => x.symbol === symbol);
   if (!r) return null;
@@ -102,7 +108,10 @@ export function SetupsDesk({ data, view, initial }: SetupsDeskProps) {
     () => (tab === "Recent" ? [] : [...tabRows(data, view, tab)].sort((a, b) => (b.score ?? -Infinity) - (a.score ?? -Infinity))),
     [data, view, tab],
   );
-  const columns = useMemo(() => (allCols ? [...COMPACT, ...EXTRA] : COMPACT), [allCols]);
+  const columns = useMemo(() => {
+    const base = tab === "SAFE PLAY" ? SAFE_COMPACT : COMPACT;
+    return allCols ? [...base, ...EXTRA] : base;
+  }, [allCols, tab]);
   const stock = selected ? railStock(data, selected) : null;
 
   const onRow = (symbol: string) => select(symbol);
@@ -123,6 +132,7 @@ export function SetupsDesk({ data, view, initial }: SetupsDeskProps) {
   } else {
     panel = (
       <div className="desk-stack" style={{ gap: 8 }}>
+        {tab === "SAFE PLAY" && safePlayNote(data.safe_play) ? <p className="rd-note" style={{ margin: 0 }}>{safePlayNote(data.safe_play)}</p> : null}
         <div className={allCols ? undefined : "desk-compact"}>
         <DeskTable rows={rows} columns={columns} getRowId={(r) => r.symbol} selectedId={selected}
           onRowClick={(r) => onRow(r.symbol)} caption="Today's saved setups, highest score first"

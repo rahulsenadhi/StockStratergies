@@ -53,17 +53,23 @@ def mark_qualifies(events: pd.DataFrame) -> pd.DataFrame:
     """Entry rules.
 
     qualifies_long  = decile == 10 AND quality == 'high' AND pb <= pb_sector_median
+                      AND size != 'large'
     qualifies_short = decile ==  1 AND quality == 'low'                (diagnostic)
 
     quality = company-report quality count (pead_quality): 'high' is 6+ of 8 checks.
     It replaced Yahoo Piotroski >= 7 on 30 Nov 2026 (research_pead_rules.py: Piotroski
     was missing for most results). No quality column means no buy.
+    size = company size on the result day (pead_quality.size_groups). Large companies
+    did worse after a surprise (research_edge_filters.py, 1 Dec 2026). A missing or
+    'unknown' size does not block a buy. The buy itself also needs the next open at or
+    above the close before the result (pead_backtest; core.edge_filters.pead_reaction_ok).
     """
     events = events.copy()
     top = events["sue_decile"] == 10
     bot = events["sue_decile"] == 1
     quality = events["quality"] if "quality" in events.columns else pd.Series("unknown", index=events.index)
     pb_ok = events["pb"] <= events["pb_sector_median"]
-    events["qualifies_long"] = (top & (quality == "high") & pb_ok).fillna(False).astype(bool)
+    not_large = events["size"] != "large" if "size" in events.columns else True
+    events["qualifies_long"] = (top & (quality == "high") & pb_ok & not_large).fillna(False).astype(bool)
     events["qualifies_short"] = (bot & (quality == "low")).fillna(False).astype(bool)
     return events

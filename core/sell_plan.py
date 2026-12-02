@@ -1,7 +1,8 @@
 """Sell plan saved with a buy, and its daily check.
 
-At the buy the user picks the strategy's own exit, or the safe or risk plan from
-``sell_rules_research.json``.  ``freeze_plan`` copies that plan's levels into the BUY, so a
+At the buy the user picks the strategy's own exit, the safe or risk plan from
+``sell_rules_research.json``, or (Momentum Edge only) the Safe play exit: a 6% stop on the close until
+the close passes the 52-week high, then the strategy's own exits (core.edge_filters).  ``freeze_plan`` copies that plan's levels into the BUY, so a
 later research run never changes a plan already chosen.  ``check_plan`` replays the
 completed daily bars since the buy with the same order of checks as ``core.sell_rules``
 (stop before target; a gap through a level counts at the open).  ``apply_plan`` turns a
@@ -15,14 +16,20 @@ import math
 from typing import Any
 
 from core import sell_rules as sr
+from core.edge_filters import SAFE_PLAY_STOP_PCT
 
-CHOICES = ("own", "safe", "risk")
+CHOICES = ("own", "safe", "risk", "safe_play")
+SAFE_PLAY = "safe_play"
+SAFE_PLAY_STRATEGY = "momentum_edge"
+YEAR_BARS = 252
+SAFE_PLAY_LABEL = (f"Sell if it closes {SAFE_PLAY_STOP_PCT:g}% below the buy price before it passes "
+                   "its 52-week high; after that the strategy's own exits")
 PLAN_KEYS = {"safe": "safe_plan", "risk": "risk_plan"}
 _NUM_FIELDS = ("stop_pct", "target_pct", "trail_pct")
 MAX_LABEL = 120
 ALLOWED_KEYS = {"choice", "rule_key", "label", "stop_pct", "target_pct", "trail_pct", "max_days", "ema_exit",
                 "past_success_rate", "past_mean_return", "past_worst_return", "past_trades", "research_at",
-                "entry_price", "buy_date"}
+                "entry_price", "buy_date", "breakout_level"}
 WEAKER = ("HOLD", "REVIEW")           # actions a reached plan may replace
 
 REACHED_TEXT = {
@@ -31,6 +38,7 @@ REACHED_TEXT = {
     "time": "Sell plan: the time limit is up",
     "trail": "Sell plan: price fell back from its high (trailing stop)",
     "ema": "Sell plan: close fell below the 220-day average",
+    "safe_stop": f"Safe play: closed {SAFE_PLAY_STOP_PCT:g}% below the buy price before the breakout",
 }
 AFTER_TEXT = ("If your broker order already sold the shares, record the sale. "
               "Otherwise the plan says sell at the next session.")
@@ -40,10 +48,29 @@ def _round(x: float | None) -> float | None:
     return None if x is None else round(float(x), 2)
 
 
-def freeze_plan(choice: str, strategy: str, research: dict | None) -> dict:
+def _positive(v: Any) -> bool:
+    return not isinstance(v, bool) and isinstance(v, (int, float)) and math.isfinite(v) and v > 0
+
+
+def breakout_level(bars: Any, buy_date: str) -> float | None:
+    """52-week high the Safe play waits for: highest close of the 252 sessions before the buy day."""
+    if bars is None or len(bars) == 0 or "Close" not in bars.columns:
+        return None
+    before = bars["Close"][[d.strftime("%Y-%m-%d") < buy_date for d in bars.index]].dropna()
+    return _round(float(before.iloc[-YEAR_BARS:].max())) if len(before) >= YEAR_BARS else None
+
+
+def freeze_plan(choice: str, strategy: str, research: dict | None, breakout_level: float | None = None) -> dict:
     """Plan to store on a BUY.  Raises ValueError when the chosen plan does not exist."""
     if choice == "own":
         return {"choice": "own"}
+    if choice == SAFE_PLAY:
+        if strategy != SAFE_PLAY_STRATEGY:
+            raise ValueError("the Safe play exit is only for Momentum Edge buys")
+        if not _positive(breakout_level):
+            raise ValueError("no 52-week high is known for this stock before the buy date; choose another sell plan")
+        return {"choice": SAFE_PLAY, "label": SAFE_PLAY_LABEL, "stop_pct": SAFE_PLAY_STOP_PCT,
+                "breakout_level": _round(breakout_level)}
     if choice not in PLAN_KEYS:
         raise ValueError(f"sell plan must be one of {CHOICES}")
     entry = ((research or {}).get("strategies") or {}).get(strategy)
@@ -75,6 +102,8 @@ def plan_errors(plan: Any) -> list[str]:
         return [f"sell_plan has unknown field(s): {', '.join(extra)[:100]}"]
     if plan["choice"] == "own":
         return []
+    if plan["choice"] == SAFE_PLAY:
+        return _safe_play_errors(plan)
     errs = []
     label, key = plan.get("label"), plan.get("rule_key")
     if not isinstance(label, str) or not label or len(label) > MAX_LABEL:
@@ -94,6 +123,17 @@ def plan_errors(plan: Any) -> list[str]:
         errs.append("sell_plan.max_days must be a whole number > 0")
     if not isinstance(plan.get("ema_exit", False), bool):
         errs.append("sell_plan.ema_exit must be true or false")
+    return errs
+
+
+def _safe_play_errors(plan: dict) -> list[str]:
+    errs = []
+    label = plan.get("label")
+    if not isinstance(label, str) or not label or len(label) > MAX_LABEL * 2:
+        errs.append("sell_plan.label must be text")
+    for k in ("stop_pct", "breakout_level"):
+        if not _positive(plan.get(k)):
+            errs.append(f"sell_plan.{k} must be a number > 0")
     return errs
 
 
@@ -125,6 +165,8 @@ def check_plan(plan: dict, entry_price: float, buy_date: str | None, bars: Any,
     Monthly, which buys at the close (research starts the next day there too)."""
     entry_price = plan.get("entry_price") or entry_price
     buy_date = plan["buy_date"] if "buy_date" in plan else buy_date
+    if plan.get("choice") == SAFE_PLAY:
+        return _check_safe_play(plan, entry_price, buy_date, bars, include_buy_day)
     levels = _levels(plan, entry_price)
     out = {"state": "unknown", "date": None, "level": None, "days_held": None,
            "date_known": bool(buy_date), **levels}
@@ -164,6 +206,30 @@ def check_plan(plan: dict, entry_price: float, buy_date: str | None, bars: Any,
         if hit:
             return {**out, "state": hit[0], "date": dates[i], "level": _round(hit[1]),
                     "days_held": day if buy_date else None}
+    return {**out, "state": "waiting", "days_held": len(dates) - start if buy_date else None}
+
+
+def _check_safe_play(plan: dict, entry_price: float, buy_date: str | None, bars: Any, include_buy_day: bool) -> dict:
+    """Close-based, as research_prebreakout_variants: a close above the 52-week high ends the plan
+    ('broke_out', own exits from then); a close under the stop before that sells ('safe_stop')."""
+    stop, level = _round(entry_price * (1 - plan["stop_pct"] / 100.0)), plan["breakout_level"]
+    out = {"state": "unknown", "date": None, "level": None, "days_held": None, "date_known": bool(buy_date),
+           "stop_price": stop, "target_price": None, "sell_by_day": None, "breakout_level": level}
+    if bars is None or len(bars) == 0 or "Close" not in bars.columns:
+        return out
+    closes = bars["Close"].dropna()
+    dates = [d.strftime("%Y-%m-%d") for d in closes.index]
+    first = (lambda d: d >= buy_date) if include_buy_day else (lambda d: d > buy_date)
+    start = next((i for i, d in enumerate(dates) if first(d)), None) if buy_date else len(dates) - 1
+    if start is None:
+        return out
+    values = closes.tolist()
+    for i in range(start, len(dates)):
+        day = i - start + 1 if buy_date else None
+        if values[i] > level:
+            return {**out, "state": "broke_out", "date": dates[i], "level": level, "days_held": day}
+        if values[i] < stop:
+            return {**out, "state": "safe_stop", "date": dates[i], "level": _round(values[i]), "days_held": day}
     return {**out, "state": "waiting", "days_held": len(dates) - start if buy_date else None}
 
 

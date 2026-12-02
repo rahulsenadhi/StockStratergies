@@ -22,6 +22,8 @@ export interface Evaluation {
 export interface SellPlanStatus {
   choice: string; label: string; state: string; date: string | null; level: Num;
   stop_price: Num; target_price: Num; sell_by_day: Num; days_held: Num; date_known: boolean;
+  /** Safe play only: the 52-week high the stop waits for. */
+  breakout_level?: Num;
 }
 export interface PortfolioPosition {
   symbol: string; name: string; exchange: string; open_qty: number; avg_price: Num; avg_price_incl_charges: Num;
@@ -56,7 +58,8 @@ function mapSellPlan(value: unknown): SellPlanStatus | null {
   if (!str(p.choice) || !str(p.state)) return null;
   return { choice: str(p.choice), label: str(p.label), state: str(p.state), date: nullable(p.date), level: num(p.level),
     stop_price: num(p.stop_price), target_price: num(p.target_price), sell_by_day: num(p.sell_by_day), days_held: num(p.days_held),
-    date_known: p.date_known !== false };
+    date_known: p.date_known !== false,
+    ...(num(p.breakout_level) != null ? { breakout_level: num(p.breakout_level) } : {}) };
 }
 export function mapEvaluation(value: unknown): Evaluation {
   const v = record(value), l = record(v.levels), r = record(v.reconstructed_first_exit), rr = record(l.rule_result);
@@ -121,8 +124,10 @@ export function ledgerSymbol(symbol: string): string {
   const s = symbol.trim().toUpperCase();
   return /\.(NS|BO)$/.test(s) ? s : `${s}.NS`;
 }
-export function purchaseHref(symbol: string, signal?: string): string {
-  return `/portfolio?add=${encodeURIComponent(ledgerSymbol(symbol))}${signal ? `&signal=${encodeURIComponent(signal)}` : ""}#add-purchase`;
+export function purchaseHref(symbol: string, signal?: string, plan?: string): string {
+  const sig = signal ? `&signal=${encodeURIComponent(signal)}` : "";
+  const pl = plan ? `&plan=${encodeURIComponent(plan)}` : "";
+  return `/portfolio?add=${encodeURIComponent(ledgerSymbol(symbol))}${sig}${pl}#add-purchase`;
 }
 export const PENDING_HOLDINGS = [
   { symbol: "ANDHRSUGAR.NS", name: "The Andhra Sugars Limited" },

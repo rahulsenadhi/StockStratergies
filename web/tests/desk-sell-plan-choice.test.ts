@@ -74,3 +74,34 @@ describe("sell plan status edge cases", () => {
       ["Plan status", "Not checked: no saved prices after the buy date"]]);
   });
 });
+
+describe("Safe play exit", () => {
+  test("offered only on Momentum Edge buys, after the research plans", () => {
+    const mom = planChoices(PLANS, "momentum_edge");
+    expect(mom.map((c) => c.value)).toEqual(["own", "safe", "safe_play"]);
+    expect(mom.at(-1)?.label).toBe("Safe play: 6% stop until the 52-week high, then the strategy's own exit");
+    expect(mom.at(-1)?.detail).toContain("0–4% below its 52-week high");
+    expect(planChoices(PLANS, "pead").map((c) => c.value)).toEqual(["own", "safe"]);
+    expect(planChoices(null, "momentum_edge").map((c) => c.value)).toEqual(["own", "safe_play"]);
+  });
+
+  const sp = (over: Record<string, unknown>) => mapEvaluation({ symbol: "A.NS", action: "HOLD", levels: {
+    sell_plan: { choice: "safe_play", label: "Sell if it closes 6% below", state: "waiting", stop_price: 94,
+      breakout_level: 110, date_known: true, ...over } } }).levels.sell_plan;
+
+  test("holding rows show the stop and the 52-week high it waits for", () => {
+    expect(planStatusRows(sp({}))).toEqual([
+      ["Sell plan", "Safe play: Sell if it closes 6% below"],
+      ["Plan stop (sell if price falls to)", "₹94.00"],
+      ["52-week high (after a close above it, the strategy's own exit)", "₹110.00"],
+      ["Plan status", "Waiting: no level reached yet"],
+    ]);
+  });
+
+  test("stop and breakout states in plain words", () => {
+    expect(planStatusRows(sp({ state: "safe_stop", date: "2026-11-03", level: 93.5 })).at(-1))
+      .toEqual(["Plan status", "Closed below the 6% stop on 2026-11-03 at ₹93.50"]);
+    expect(planStatusRows(sp({ state: "broke_out", date: "2026-11-04", level: 110 })).at(-1))
+      .toEqual(["Plan status", "Passed the 52-week high on 2026-11-04: the strategy's own exit applies now"]);
+  });
+});

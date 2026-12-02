@@ -36,6 +36,8 @@ COLS = {
     "pb": "pb",
     "pb_sector_median": "pbSectorMedian",
     "qualifies_long": "qualifiesLong",
+    "size": "size",                       # company size on the result day (1 Dec 2026)
+    "price_at_result": "buyAtOrAbove",    # close before the result: buy only if the open is at or above it
 }
 
 

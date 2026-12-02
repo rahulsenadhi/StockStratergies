@@ -168,3 +168,81 @@ def test_mid_month_start_does_not_freeze_picks(tmp_path):
     setup(tmp_path)                                               # 16 Nov, no rotation state yet
     pup.main([], root=tmp_path, now=NOW)
     assert [b for b in load(tmp_path)["buy"] if b["strategy"] == "monthly_rotation"] == []
+
+
+PEAD_HEAD = "ticker,result_date,price_at_result,sue,qualifies_long,size\n"
+
+
+def test_pead_buys_only_results_bought_at_the_next_open(tmp_path):
+    setup(tmp_path)
+    write(tmp_path / "pead_data" / "live_signals.csv", PEAD_HEAD +
+          "OLD.NS,2026-11-13,50.0,2.0,True,small\n"         # bought at the 16 Nov open: day passed
+          "NEW.NS,2026-11-16,80.0,3.0,True,small\n")        # result on the last session: buy at the next open
+    write(tmp_path / "data" / "nse_bse" / "NEW.NS.csv", "Date,Open,High,Low,Close,Volume\n2026-11-16,81,90,80,88,1\n")
+    settings = json.loads((tmp_path / "portfolio" / "settings.json").read_text(encoding="utf-8"))
+    settings["plan"]["shares"] = {"monthly_rotation": 60, "momentum_edge": 20, "pead": 20}
+    write(tmp_path / "portfolio" / "settings.json", json.dumps(settings))
+    pup.main([], root=tmp_path, now=NOW)
+    p = load(tmp_path)
+    pead = [b for b in p["buy"] if b["strategy"] == "pead"]
+    assert [b["symbol"] for b in pead] == ["NEW.NS"]
+    assert pead[0]["price"] == 88.0 and pead[0]["min_open"] == 80.0
+    assert {"symbol": "OLD.NS", "strategy": "pead", "why": "Buy day passed"} in p["skipped"]
+
+
+def test_pead_without_a_share_lists_nothing(tmp_path):
+    setup(tmp_path)
+    write(tmp_path / "pead_data" / "live_signals.csv", PEAD_HEAD + "OLD.NS,2026-11-13,50.0,2.0,True,small\n"
+          "NEW.NS,2026-11-16,80.0,3.0,True,small\n")
+    pup.main([], root=tmp_path, now=NOW)
+    p = load(tmp_path)
+    assert not any(r["strategy"] == "pead" for r in p["buy"] + p["skipped"])
+
+
+def test_plan_message_says_pead_buys_wait_for_the_open_check():
+    msg = notify.plan_message({"sell": [], "buy": [
+        {"symbol": "P.NS", "strategy": "pead", "price": 88.0, "shares": 10, "amount": 880.0,
+         "hold": "Sell after 60 trading days", "min_open": 1100.6}]}, "2026-11-16")
+    assert "BUY P.NS - 10 shares (₹880) - only if it opens at ₹1,100.60 or more - Sell after 60 trading days" in msg["body"]
+
+
+def _pead_share(root):
+    settings = json.loads((root / "portfolio" / "settings.json").read_text(encoding="utf-8"))
+    settings["plan"]["shares"] = {"monthly_rotation": 60, "momentum_edge": 20, "pead": 20}
+    write(root / "portfolio" / "settings.json", json.dumps(settings))
+
+
+def test_pead_buy_day_counts_from_today_when_prices_lag(tmp_path):
+    setup(tmp_path, sessions=("2026-11-12", "2026-11-13"))        # Monday evening, prices only up to Friday
+    _pead_share(tmp_path)
+    write(tmp_path / "pead_data" / "live_signals.csv", PEAD_HEAD +
+          "SAT.NS,2026-11-14,50.0,2.0,True,small\n"         # its buy open was Monday 16 Nov: passed
+          "MON.NS,2026-11-16,80.0,3.0,True,small\n")
+    pup.main([], root=tmp_path, now=NOW)
+    p = load(tmp_path)
+    assert [b["symbol"] for b in p["buy"] if b["strategy"] == "pead"] == ["MON.NS"]
+    assert {"symbol": "SAT.NS", "strategy": "pead", "why": "Buy day passed"} in p["skipped"]
+
+
+def test_pead_stock_with_a_new_result_is_not_also_marked_passed(tmp_path):
+    setup(tmp_path)
+    _pead_share(tmp_path)
+    write(tmp_path / "pead_data" / "live_signals.csv", PEAD_HEAD +
+          "TWO.NS,2026-08-13,50.0,2.0,True,small\nTWO.NS,2026-11-16,80.0,3.0,True,small\n")
+    write(tmp_path / "data" / "nse_bse" / "TWO.NS.csv", "Date,Open,High,Low,Close,Volume\n2026-11-13,81,90,80,70,1\n")
+    pup.main([], root=tmp_path, now=NOW)
+    p = load(tmp_path)
+    assert [b["price"] for b in p["buy"] if b["symbol"] == "TWO.NS"] == [80.0]     # close not from the last session
+    assert not any(s["symbol"] == "TWO.NS" for s in p["skipped"])
+
+
+def test_safe_play_signals_feed_the_plan_as_momentum_buys(tmp_path):
+    setup(tmp_path, momentum=json.dumps({"signals": [
+        {"symbol": "BRK", "action": "BUY NOW", "close": 200.0, "score": 70.0, "stop_pct": -15.0},
+        {"symbol": "SAFE", "action": "FORMING", "close": 98.0, "score": 80.0, "stop_pct": -15.0, "safe_play": True,
+         "high52": 100.0},
+        {"symbol": "WAT", "action": "FORMING", "close": 50.0, "score": 60.0, "stop_pct": -15.0, "safe_play": False}]}))
+    pup.main([], root=tmp_path, now=NOW)
+    p = load(tmp_path)
+    assert [b["symbol"] for b in p["buy"]] == ["BRK.NS", "SAFE.NS"]
+    assert p["buy"][1]["safe_play"] is True and p["buy"][1]["breakout_level"] == 100.0

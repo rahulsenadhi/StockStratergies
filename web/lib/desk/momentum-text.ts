@@ -10,7 +10,7 @@ import type { ChartTrace } from "@/lib/desk/monthly-text";
 export { CONTEXT_BASIS } from "@/lib/desk/monthly-text";
 
 export type ViewKey = "all" | "ath";
-export type SetupTab = "All" | "BUY NOW" | "WATCH" | "FORMING" | "Recent";
+export type SetupTab = "All" | "BUY NOW" | "SAFE PLAY" | "WATCH" | "FORMING" | "Recent";
 export type TradePeriod = "Last 1Y" | "Last 3Y" | "All" | "Pick year";
 export const TRADE_PERIODS: TradePeriod[] = ["Last 1Y", "Last 3Y", "All", "Pick year"];
 
@@ -67,6 +67,22 @@ export interface SignalRow {
   hist_n: Num;
   stop_price: Num;
   stop_pct: Num;
+  /** Safe play: an early buy 0-4% below the 52-week high (absent before 2026-12-02). */
+  safe_play?: boolean;
+  /** Safe play stop: 6% below today's close (the real stop is 6% below the buy price). */
+  safe_stop?: Num;
+}
+
+export interface SafePlayPast {
+  cagr: Num; max_dd: Num; win_pct: Num; avg_loss: Num; big_loss_pct: Num; trades: Num;
+}
+
+/** Safe play rule numbers and past test (research_prebreakout_variants.py). */
+export interface SafePlaySummary {
+  within_pct: number;
+  stop_pct: number;
+  past: SafePlayPast | null;
+  breakout_past: SafePlayPast | null;
 }
 
 export interface RecentRow {
@@ -83,6 +99,8 @@ export interface RecentRow {
   bk_vol_ratio?: Num;
   /** True when that volume met the strategy's 1.5x rule. */
   bk_volume_ok?: boolean | null;
+  /** Breakout-quality checks on the breakout day: "OK", or why it is not a buy (absent before 2026-12-01). */
+  rule_check?: string | null;
 }
 
 export interface FunnelData {
@@ -134,7 +152,7 @@ export interface TradeFilters {
   strict: number[];
 }
 
-type Bucket = "All" | "BUY NOW" | "WATCH" | "FORMING";
+type Bucket = "All" | "BUY NOW" | "SAFE PLAY" | "WATCH" | "FORMING";
 
 export interface UiMomentum {
   version: number;
@@ -144,7 +162,9 @@ export interface UiMomentum {
   chart: ChartTrace[] | null;
   views: Record<ViewKey, MomentumView>;
   signals: SignalRow[];
-  tabs: Record<Bucket, string[]>;
+  /** "SAFE PLAY" is absent in files saved before 2026-12-02. */
+  tabs: Record<Exclude<Bucket, "SAFE PLAY">, string[]> & { "SAFE PLAY"?: string[] };
+  safe_play?: SafePlaySummary | null;
   recent: RecentRow[];
   /** Recent breakouts left out because their price files stopped updating (absent in older files). */
   recent_left_out?: { count: number; oldest: string } | null;
@@ -175,7 +195,7 @@ export function resolveSelected(
 /** Signals in both the chosen view and the chosen tab, in saved order. */
 export function tabRows(data: UiMomentum, view: ViewKey, tab: Exclude<SetupTab, "Recent">): SignalRow[] {
   const inView = new Set(data.views[view].signal_ids);
-  const inTab = new Set(data.tabs[tab]);
+  const inTab = new Set(data.tabs[tab] ?? []);
   return data.signals.filter((r) => inView.has(r.symbol) && inTab.has(r.symbol));
 }
 
@@ -184,6 +204,7 @@ export function tabLabels(data: UiMomentum, view: ViewKey): { id: SetupTab; labe
   return [
     { id: "All", label: `All ${n("All")}` },
     { id: "BUY NOW", label: `Buy now ${n("BUY NOW")}` },
+    ...(data.tabs["SAFE PLAY"] ? [{ id: "SAFE PLAY" as const, label: `Safe play ${n("SAFE PLAY")}` }] : []),
     { id: "WATCH", label: `Watch ${n("WATCH")}` },
     { id: "FORMING", label: `Forming ${n("FORMING")}` },
     { id: "Recent", label: `Broke out last 7 days ${data.recent.length}` },
@@ -320,6 +341,35 @@ export function recentCells(r: RecentRow) {
   };
 }
 
+const whole = (v: Num) => orDash(v, (n) => pyFixed(n, 0));
+const oneDp = (v: Num) => orDash(v, (n) => pyFixed(n, 1));
+
+/** Tab note: the Safe play rule, then its past test against buying only breakouts. */
+export function safePlayNote(s: SafePlaySummary | null | undefined): string {
+  if (!s) return "";
+  const rule = `Safe play: buy early, 0–${pyFixed(s.within_pct, 0)}% below the 52-week high, and sell if it closes ` +
+    `${pyFixed(s.stop_pct, 0)}% below your buy price before it passes that high. After the breakout the normal exits apply.`;
+  const p = s.past, b = s.breakout_past;
+  if (!p || !b) return rule;
+  return `${rule} Past test 2017–2026 after charges: ${oneDp(p.cagr)}% a year vs ${oneDp(b.cagr)}% buying only breakouts, ` +
+    `worst fall ${oneDp(p.max_dd)}% vs ${oneDp(b.max_dd)}%, losses of 15% or more in ${whole(p.big_loss_pct)}% of trades ` +
+    `vs ${whole(b.big_loss_pct)}%. Only ${whole(p.win_pct)}% of trades made money (more small stops), and 2022–2026 alone was no better.`;
+}
+
+/** Rail note for a Safe play stock; null for other rows. */
+export function safePlayRowNote(r: SignalRow): string | null {
+  if (!r.safe_play) return null;
+  return `Safe play: buy at the next open. Sell if it closes below about ${rupees(r.safe_stop ?? null)} (6% under your buy price) ` +
+    `before it closes above ${rupees(r.high52)}, its 52-week high.`;
+}
+
+/** Stop line of the side panel; a Safe play shows its 6% stop first (from the buy price, so "about"). */
+export function railStopText(r: SignalRow): string {
+  const c = signalCells(r);
+  const own = `${c.stop} (${c.stopPct})`;
+  return r.safe_play ? `about ${rupees(r.safe_stop ?? null)} (Safe play 6%, from your buy price) · strategy stop ${own}` : own;
+}
+
 /** The strategy's breakout volume rule: at least this many times the 50-day average. */
 const BREAKOUT_VOLUME_NEEDED = "1.5×";
 
@@ -328,6 +378,11 @@ export function breakoutVolume(r: RecentRow): { cell: string; pill: { label: str
   const v = r.bk_vol_ratio ?? null;
   const cell = orDash(v, (n) => `${pyFixed(n, 2)}×`);
   if (v === null || r.bk_volume_ok == null) return { cell, pill: { label: "Broke out last 7 days", tone: "muted" }, why: "" };
+  const failed = r.rule_check && r.rule_check !== "OK" ? r.rule_check : null;
+  if (r.bk_volume_ok && failed) {
+    return { cell, pill: { label: "No buy: check failed", tone: "warn" },
+      why: `Broke its high on ${cell} normal volume, but no buy: ${failed.charAt(0).toLowerCase()}${failed.slice(1)}.` };
+  }
   if (r.bk_volume_ok) {
     return { cell, pill: { label: "Volume rule met", tone: "gain" },
       why: `Broke its high on ${cell} normal volume, which meets the ${BREAKOUT_VOLUME_NEEDED} rule.` };
@@ -428,7 +483,8 @@ export const SETUPS_META = "Sorted by score · evaluated on yesterday's close";
 export const RECENT_NOTE =
   "Stocks that closed above their 52-week high in the past week, are still above their 220-day line and have not " +
   "fallen more than 8% below the breakout close. A breakout " +
-  "is a buy only when that day's volume was at least 1.5× its 50-day average (Breakout volume column). After a " +
+  "is a buy only when that day's volume was at least 1.5× its 50-day average (Breakout volume column), it was not a " +
+  "new all-time high, its daily price swings were moderate and Nifty rose 3%+ over the past 3 months. After a " +
   "breakout the stock leaves the setups list until it dips below its 220-day line again. % off breakout is how far " +
   "today's close is from the breakout-day close (negative = pulled back).";
 export const HIST_NOTE =

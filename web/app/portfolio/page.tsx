@@ -9,7 +9,7 @@ const PLAN_STRATEGIES: SellPlanStrategy[] = ["monthly_rotation", "momentum_edge"
 
 async function loadPlanChoices(): Promise<Record<string, PlanChoice[]>> {
   const plans = await Promise.all(PLAN_STRATEGIES.map((s) => loadSellPlans(s)));
-  return Object.fromEntries(PLAN_STRATEGIES.map((s, i) => [s, planChoices(plans[i])]));
+  return Object.fromEntries(PLAN_STRATEGIES.map((s, i) => [s, planChoices(plans[i], s)]));
 }
 
 export const dynamic = "force-dynamic";
@@ -19,5 +19,5 @@ const first = (value: string | string[] | undefined) => (Array.isArray(value) ? 
 export default async function PortfolioPage({ searchParams }: { searchParams: SearchParams }) {
   const [data, params, choices] = await Promise.all([loadPortfolioView(), searchParams, loadPlanChoices()]);
   return <><PageHeader title="My portfolio" sub="What you bought, and what the model's exit rules say now." />
-    <PortfolioDesk data={data} add={first(params.add)} signal={first(params.signal)} planChoices={choices} /></>;
+    <PortfolioDesk data={data} add={first(params.add)} signal={first(params.signal)} plan={first(params.plan)} planChoices={choices} /></>;
 }

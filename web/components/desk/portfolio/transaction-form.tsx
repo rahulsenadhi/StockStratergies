@@ -12,8 +12,8 @@ export function marketToday(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 
-export function TransactionForm({ kind, holdings, initialSymbol = "", signal = "", busy, disabled, onSave, planChoices = {} }: {
-  kind: "BUY" | "SELL"; holdings: PortfolioPosition[]; initialSymbol?: string; signal?: string;
+export function TransactionForm({ kind, holdings, initialSymbol = "", signal = "", initialPlan = "", busy, disabled, onSave, planChoices = {} }: {
+  kind: "BUY" | "SELL"; holdings: PortfolioPosition[]; initialSymbol?: string; signal?: string; initialPlan?: string;
   busy: boolean; disabled: boolean; onSave: SaveTransaction; planChoices?: Record<string, PlanChoice[]>;
 }) {
   const buy = kind === "BUY";
@@ -29,7 +29,7 @@ export function TransactionForm({ kind, holdings, initialSymbol = "", signal = "
   const selected = holdings.find((p) => p.symbol === saleSymbol) ?? holdings[0];
   const id = buy ? "purchase" : "sale";
   const [strategy, setStrategy] = useState("momentum_edge");
-  const [planChoice, setPlanChoice] = useState("own");
+  const [planChoice, setPlanChoice] = useState(initialPlan || "own");
   const choices = planChoices[strategy] ?? [];
   const chosen = choices.find((c) => c.value === planChoice) ?? choices[0];
 

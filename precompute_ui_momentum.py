@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import contextlib
 import html
+import json
 import math
 import re
 import sys
@@ -24,6 +25,7 @@ from pathlib import Path
 import pandas as pd
 
 import master_dashboard as md
+from core.edge_filters import SAFE_PLAY_STOP_PCT, SAFE_PLAY_WITHIN_PCT
 from precompute_ui_home import _clean, _traces, write_snapshot
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -34,6 +36,11 @@ CRITERIA_BLOCKS = 7       # F1-F6 plus the breakout trigger
 VOL_LOOKBACK = 50         # volume average days (momentum_edge_backtest.py vol_lookback_days)
 BREAKOUT_VOLUME_NEEDED = 1.5  # VOL_MULTIPLIER in master_dashboard._compute_momentum_signals_from_parquet
 TABS = ('BUY NOW', 'WATCH', 'FORMING')
+SAFE_TAB = 'SAFE PLAY'
+SAFE_PLAY_RESEARCH = BASE_DIR / 'prebreakout_variants.json'      # research_prebreakout_variants.py
+SAFE_PLAY_VARIANT = 'early 4%, 6% stop until breakout'
+BREAKOUT_VARIANT = 'live rule (breakout)'
+PAST_KEYS = ('cagr', 'max_dd', 'win_pct', 'avg_loss', 'big_loss_pct', 'trades')
 FUNNEL_KEYS = ('total', 'sufficient_data', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'vol_bk')
 TONES = {'var(--success)': 'gain', 'var(--warning)': 'warn', 'var(--destructive)': 'loss'}
 _CRIT_BLOCK = re.compile(
@@ -79,7 +86,23 @@ def _signal_row(r: pd.Series) -> dict:
         'hist_avg': 'Hist Avg%', 'hist_n': 'Hist N', 'stop_price': 'Stop (₹)',
         'stop_pct': 'Stop %',
     }
-    return {'symbol': _symbol(r['Ticker']), **{k: _get(r, c) for k, c in cols.items()}}
+    safe = _get(r, 'Safe Play')
+    safe = bool(safe) if safe is not None and not pd.isna(safe) else False
+    return {'symbol': _symbol(r['Ticker']), **{k: _get(r, c) for k, c in cols.items()},
+            'safe_play': safe, 'safe_stop': _get(r, 'Safe Stop (₹)') if safe else None}
+
+
+def _safe_play_summary() -> dict:
+    """Rule numbers and past results of the Safe play (None when the research file is missing)."""
+    past = breakout = None
+    try:
+        rows = {r.get('name'): r for r in json.loads(SAFE_PLAY_RESEARCH.read_text(encoding='utf-8'))['results']}
+        pick = lambda name: {k: rows[name].get(k) for k in PAST_KEYS} if name in rows else None
+        past, breakout = pick(SAFE_PLAY_VARIANT), pick(BREAKOUT_VARIANT)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        print(f'warning: safe play research not read ({exc})', file=sys.stderr)
+    return {'within_pct': SAFE_PLAY_WITHIN_PCT, 'stop_pct': SAFE_PLAY_STOP_PCT, 'past': past,
+            'breakout_past': breakout}
 
 
 def _breakout_volume(symbol: str, bk_date) -> dict:
@@ -138,7 +161,7 @@ def _drop_old_price_rows(recent: pd.DataFrame) -> tuple[pd.DataFrame, dict | Non
 def _recent_rows(recent: pd.DataFrame) -> list[dict]:
     cols = {'days_ago': 'Days Ago', 'bk_date': 'Bk Date', 'bk_price': 'Bk Price (₹)',
             'close': 'Close (₹)', 'off_bk': '% Off Bk', 'ema220': '220 EMA (₹)',
-            'vol_ratio': 'Vol Ratio', 'stop': 'Stop (₹)'}
+            'vol_ratio': 'Vol Ratio', 'stop': 'Stop (₹)', 'rule_check': 'Rule Check'}
     rows = []
     for _, r in recent.iterrows():
         symbol = _symbol(r['Ticker'])
@@ -370,6 +393,8 @@ def build_ui_momentum(mo: dict) -> dict:
     tabs = {'All': [_symbol(t) for t in sigs['Ticker']] if not sigs.empty else []}
     for tab in TABS:
         tabs[tab] = [_symbol(r['Ticker']) for _, r in sigs.iterrows() if r['Action'] == tab]
+    rows = [_signal_row(r) for _, r in sigs.iterrows()]
+    tabs[SAFE_TAB] = [r['symbol'] for r in rows if r['safe_play']]
     return _clean({
         'version': MOMENTUM_VERSION,
         'generated_at': datetime.now().isoformat(timespec='seconds'),
@@ -377,7 +402,8 @@ def build_ui_momentum(mo: dict) -> dict:
         'summary': {k: mx[k] for k in ('cagr', 'total_ret', 'max_dd', 'start', 'end')} if mx else None,
         'chart': _traces(md.chart_equity(eq, 'Equity', md.S_MOMENTUM, colour)) if mx else None,
         'views': _views(trades, raw_sigs, tr),
-        'signals': [_signal_row(r) for _, r in sigs.iterrows()],
+        'signals': rows,
+        'safe_play': _safe_play_summary(),
         'tabs': tabs,
         'recent': _recent_rows(recent),
         'recent_left_out': recent_left_out,

@@ -251,3 +251,8 @@ def test_plan_line_skips_missing_parts():
     assert notify._plan_line({}) is None
     assert notify._plan_line({"sell_plan": {"label": "Stop -15%", "stop_price": 85.0}}) == \
         "Sell plan: Stop -15% (stop ₹85.00)"
+
+
+def test_plan_line_names_the_safe_play_52_week_high():
+    line = notify._plan_line({"sell_plan": {"label": "Safe play: x", "stop_price": 94.0, "breakout_level": 110.0}})
+    assert line == "Sell plan: Safe play: x (stop ₹94.00, 52-week high ₹110.00)"

@@ -4059,6 +4059,41 @@ def _stale_cache_tickers(
     return stale, no_csv
 
 
+def _momentum_rule_check(signal: str, close: pd.Series, ath_prev: float, nifty_3m: float) -> tuple[str, str]:
+    """Breakout-quality checks from core.edge_filters (1 Dec 2026). A breakout that fails one
+    stays on the list as 'Watch Zone' (not a buy); 'Rule Check' says why, else 'OK'."""
+    from core.edge_filters import momentum_skip_reason, volatility
+    close_now = float(close.iloc[-1])
+    is_new_ath = not pd.isna(ath_prev) and close_now > float(ath_prev)
+    reason = momentum_skip_reason(is_new_ath, float(volatility(close).iloc[-1]), nifty_3m)
+    if reason and signal == 'Breakout Today':
+        return 'Watch Zone', reason
+    return signal, reason or 'OK'
+
+
+def _safe_play_flag(signal: str, close: pd.Series, high52: float, ath_prev: float, nifty_3m: float,
+                    is_bull: bool) -> bool:
+    """Safe play (core.edge_filters.safe_play_ok): an early buy 0-4% below the 52-week high.
+    A breakout today is the normal buy, so it is never a safe play."""
+    from core.edge_filters import safe_play_ok, volatility
+    if signal == 'Breakout Today':
+        return False
+    return bool(safe_play_ok(float(close.iloc[-1]), high52, ath_prev, float(volatility(close).iloc[-1]),
+                             nifty_3m, is_bull))
+
+
+def _safe_play_stop(price: float) -> float:
+    from core.edge_filters import safe_play_stop
+    return safe_play_stop(price)
+
+
+def _nifty_3m_now(bench: pd.Series | None) -> float:
+    from core.edge_filters import NIFTY_3M_DAYS, nifty_3m_return
+    if bench is None or len(bench) <= NIFTY_3M_DAYS:
+        return float('nan')
+    return float(nifty_3m_return(bench).iloc[-1])
+
+
 def _compute_momentum_signals_from_parquet(
     cache_dir: Path,
     universe: dict[str, str],
@@ -4071,6 +4106,7 @@ def _compute_momentum_signals_from_parquet(
     """
     # ── Regime gate ─────────────────────────────────────────────────────────
     is_bull_today = True
+    nifty_3m_now = _nifty_3m_now(bench)
     if bench is not None and len(bench) >= 200:
         _sma50  = bench.rolling(50).mean()
         _sma200 = bench.rolling(200).mean()
@@ -4203,6 +4239,9 @@ def _compute_momentum_signals_from_parquet(
             signal = 'Watch Zone'
 
         entry_type = 'ATH' if (not pd.isna(ath_prev) and close_now > ath_prev) else '52W High'
+        signal, rule_check = _momentum_rule_check(signal, close, ath_prev, nifty_3m_now)
+        safe_play = (close_now > ema220_now
+                     and _safe_play_flag(signal, close, bk_ref, ath_prev, nifty_3m_now, is_bull_today))
 
         # Recovery speed — needs full close/ema220 series (cheap, no extra IO)
         rec_label, rec_days = _compute_recovery_speed(close, ema220, lookback=90)
@@ -4225,6 +4264,9 @@ def _compute_momentum_signals_from_parquet(
             'ATH (₹)':      round(ath_now, 2),
             'Dist ATH%':    round((close_now / ath_now - 1) * 100, 2),
             'Entry Type':   entry_type,
+            'Rule Check':   rule_check,
+            'Safe Play':    safe_play,
+            'Safe Stop (₹)': round(_safe_play_stop(close_now), 2) if safe_play else None,
             'Chart Qual':   'Clean ✅' if (not pd.isna(chop_s) and chop_s < CHOPPINESS_THRESH) else 'Choppy ❌',
             'Choppiness':   round(chop_s, 1) if not pd.isna(chop_s) else '—',
             'Recovery':     rec_str,
@@ -4251,6 +4293,22 @@ def _compute_momentum_signals_from_parquet(
 RECENT_BREAKOUT_DAYS = 7
 
 
+def _nifty_3m_series(bench: pd.Series | None) -> pd.Series | None:
+    from core.edge_filters import nifty_3m_return
+    return None if bench is None else nifty_3m_return(bench)
+
+
+def _breakout_day_check(close_to_day: pd.Series, nifty_3m: pd.Series | None) -> str:
+    """Breakout-quality checks (core.edge_filters) as of the breakout day: 'OK' or why not a buy."""
+    day = close_to_day.index[-1]
+    n3m = float('nan')
+    if nifty_3m is not None:
+        known = nifty_3m.loc[:day].dropna()
+        n3m = float(known.iloc[-1]) if len(known) else float('nan')
+    prior_ath = float(close_to_day.iloc[:-1].max()) if len(close_to_day) > 1 else float('nan')
+    return _momentum_rule_check('Breakout Today', close_to_day, prior_ath, n3m)[1]
+
+
 @st.cache_data(ttl=3600, show_spinner=False)
 def _scan_recent_breakouts() -> pd.DataFrame:
     """Scan every ticker for a 52W close-high cross in the last RECENT_BREAKOUT_DAYS.
@@ -4270,6 +4328,7 @@ def _scan_recent_breakouts() -> pd.DataFrame:
 
     rows = []
     skip_stems = {'NIFTYBEES.NS', '^NSEI'}
+    nifty_3m = _nifty_3m_series(_benchmark_first('data/nse_bse', 'data'))
     for path in csv_paths:
         ticker = path.stem
         if ticker in skip_stems:
@@ -4311,6 +4370,7 @@ def _scan_recent_breakouts() -> pd.DataFrame:
                 vol_today = float(volume.iloc[-1]) if not volume.empty else 0
                 vol_ratio = (vol_today / vol_avg50) if vol_avg50 > 0 else 0
                 off_pct = (close_now / bk_close - 1) * 100
+                rule_check = _breakout_day_check(close.iloc[:idx + 1], nifty_3m)
                 rows.append({
                     'Ticker':       ticker.replace('.NS', ''),
                     'Days Ago':     k,
@@ -4321,6 +4381,7 @@ def _scan_recent_breakouts() -> pd.DataFrame:
                     '220 EMA (₹)':  round(ema220_now, 2),
                     'Vol Ratio':    round(vol_ratio, 2),
                     'Stop (₹)':     round(close_now * 0.85, 2),
+                    'Rule Check':   rule_check,
                 })
                 break  # take only first (most recent) cross
     if not rows:
@@ -4450,6 +4511,7 @@ def _compute_momentum_signals(only_tickers: set[str] | None = None) -> tuple[pd.
         # parquet exists but yielded nothing → fall through to CSV
     funnel = _empty_funnel()
     is_bull_today = True
+    nifty_3m_now = _nifty_3m_now(bench)
     if bench is not None and len(bench) >= 200:
         _sma50  = bench.rolling(50).mean()
         _sma200 = bench.rolling(200).mean()
@@ -4604,6 +4666,9 @@ def _compute_momentum_signals(only_tickers: set[str] | None = None) -> tuple[pd.
 
         # ── Entry type, recovery, score ───────────────────────────────────
         entry_type = 'ATH' if (not pd.isna(ath_prev) and close_now > float(ath_prev)) else '52W High'
+        signal, rule_check = _momentum_rule_check(signal, close, ath_prev, nifty_3m_now)
+        safe_play = (close_now > ema220_now and bool(bk_ref)
+                     and _safe_play_flag(signal, close, float(bk_ref), float(ath_prev), nifty_3m_now, is_bull_today))
 
         rec_label, rec_days = _compute_recovery_speed(close, ema220, lookback=90)
         rec_str = {'Fast': 'Fast 🟢', 'Normal': 'Normal 🟡', 'Slow': 'Slow 🟠'}.get(rec_label, '— ⚪')
@@ -4624,6 +4689,9 @@ def _compute_momentum_signals(only_tickers: set[str] | None = None) -> tuple[pd.
             'ATH (₹)':      round(float(ath.iloc[-1]), 2),
             'Dist ATH%':    round((close_now / float(ath.iloc[-1]) - 1) * 100, 2),
             'Entry Type':   entry_type,
+            'Rule Check':   rule_check,
+            'Safe Play':    safe_play,
+            'Safe Stop (₹)': round(_safe_play_stop(close_now), 2) if safe_play else None,
             'Chart Qual':   'Clean ✅' if (not pd.isna(chop_val) and chop_val < CHOPPINESS_THRESH) else 'Choppy ❌',
             'Choppiness':   round(chop_val, 1) if not pd.isna(chop_val) else '—',
             'Recovery':     rec_str,

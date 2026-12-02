@@ -20,6 +20,17 @@ describe("Momentum recent breakouts: breakout-day volume", () => {
     expect(v.pill).toEqual({ label: "Volume rule met", tone: "gain" });
     expect(v.why).toBe("Broke its high on 2.10× normal volume, which meets the 1.5× rule.");
   });
+  test("strong volume that fails a breakout-quality check is not a buy and says why", () => {
+    const v = breakoutVolume(rec({ bk_vol_ratio: 2.1, bk_volume_ok: true,
+      rule_check: "New all-time high (past breakouts from below the old high did better)" }));
+    expect(v.pill).toEqual({ label: "No buy: check failed", tone: "warn" });
+    expect(v.why).toBe("Broke its high on 2.10× normal volume, but no buy: " +
+      "new all-time high (past breakouts from below the old high did better).");
+  });
+  test("a passed check keeps the volume message", () => {
+    const v = breakoutVolume(rec({ bk_vol_ratio: 2.1, bk_volume_ok: true, rule_check: "OK" }));
+    expect(v.pill).toEqual({ label: "Volume rule met", tone: "gain" });
+  });
   test("unknown volume (old file or missing prices) stays neutral", () => {
     for (const r of [rec(), rec({ bk_vol_ratio: null, bk_volume_ok: null })]) {
       const v = breakoutVolume(r);

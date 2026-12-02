@@ -52,3 +52,48 @@ def quality_groups(events: pd.DataFrame) -> pd.Series:
             groups[(t, d)] = g
     return pd.Series([groups.get((t, d), UNKNOWN) for t, d in zip(events["ticker"], days)],
                      index=events.index, dtype=object)
+
+
+# ---------------------------------------------------------------- company size (1 Dec 2026)
+
+NIFTY_FILE = "data/nse_bse/^NSEI.csv"
+
+
+def _nifty_closes() -> pd.Series:
+    df = pd.read_csv(NIFTY_FILE, index_col=0, parse_dates=True)
+    return df["Close"].sort_index()
+
+
+def _mcaps_for(ticker: str, days: list[date], prices: dict[date, float], sid: str) -> dict[date, float | None]:
+    """Market cap (Rs crore) per result day: price before the result x shares from the yearly report."""
+    from core.edge_filters import market_cap_cr
+    from core.factor_checks import evaluate
+    from core.fundamentals_store import DEFAULT_ROOT, as_of_many
+    snaps = as_of_many(ticker, days, mode="estimated", snapshot_id=sid, root=DEFAULT_ROOT)
+    return {d: market_cap_cr(evaluate(snap, None).values, prices.get(d)) for d, snap in snaps.items()}
+
+
+def size_groups(events: pd.DataFrame) -> pd.Series:
+    """'large' / 'mid' / 'small' / 'unknown' per event (core.edge_filters.cap_group), aligned to
+    events.index. Price = price_at_result (last close before the result); cut-offs scale with
+    Nifty on the day before the result. One company at a time, like quality_groups."""
+    from core.edge_filters import cap_group
+    if events.empty:
+        return pd.Series([], index=events.index, dtype=object)
+    days = [pd.Timestamp(d).date() for d in events["result_date"]]
+    sid = _snapshot_id()
+    if sid is None:
+        return pd.Series([UNKNOWN] * len(events), index=events.index, dtype=object)
+    nifty = _nifty_closes()
+    wanted: dict[str, dict[date, float | None]] = defaultdict(dict)
+    for t, d, px in zip(events["ticker"], days, events["price_at_result"]):
+        wanted[t][d] = float(px) if pd.notna(px) else None
+    mcaps: dict[tuple[str, date], float | None] = {}
+    for t, prices in wanted.items():
+        for d, m in _mcaps_for(t, sorted(prices), prices, sid).items():
+            mcaps[(t, d)] = m
+    out = []
+    for t, d in zip(events["ticker"], days):
+        pos = nifty.index.searchsorted(pd.Timestamp(d)) - 1    # last Nifty close before the result
+        out.append(cap_group(mcaps.get((t, d)), float(nifty.iloc[pos])) if pos >= 0 else UNKNOWN)
+    return pd.Series(out, index=events.index, dtype=object)

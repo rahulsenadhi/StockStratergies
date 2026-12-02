@@ -44,6 +44,8 @@ const CSV_COLS: (keyof PeadScreenerRow)[] = [
   "pb",
   "pbSectorMedian",
   "qualifiesLong",
+  "size",
+  "buyAtOrAbove",
 ];
 
 const csvCell = (v: unknown): string => {

@@ -564,6 +564,10 @@ export type PeadScreenerRow = {
   pb: number | null;
   pbSectorMedian: number | null;
   qualifiesLong: boolean | null;
+  /** Company size on the result day; PEAD does not buy "large" (rule of 1 Dec 2026). */
+  size?: "large" | "mid" | "small" | "unknown" | null;
+  /** Close before the result: buy only if the next open is at or above it. */
+  buyAtOrAbove?: number | null;
 };
 
 /** Read the PEAD earnings-events universe for the screener. Best-effort: [] on

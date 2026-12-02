@@ -8,7 +8,11 @@ export interface PlanStrategy {
   value: number; past: string | null; has_feed: boolean;
 }
 export interface PlanSell { symbol: string; strategy: string; shares: number; why: string }
-export interface PlanBuy { symbol: string; strategy: string; price: number; shares?: number; amount?: number; hold: string }
+export interface PlanBuy { symbol: string; strategy: string; price: number; shares?: number; amount?: number; hold: string;
+  /** PEAD: buy only if the next open is at or above this price. */
+  min_open?: number;
+  /** Momentum Safe play: an early buy below the 52-week high (breakout_level). */
+  safe_play?: boolean; breakout_level?: number }
 export interface PlanSkip { symbol: string; strategy: string; why: string }
 export interface PlanHold { symbol: string; strategy: string; shares: number; pnl_pct: number | null; rule: string }
 export interface PlanMoney { total: number | null; invested: number; cash: number }
@@ -50,8 +54,12 @@ export function moneyLine(m: PlanMoney): string {
     : `Your money ${inr(m.total)} · invested ${inr(m.invested)} · cash ${inr(m.cash)}`;
 }
 
+const rupees = (v: number): string =>
+  `₹${v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
 export function buyLine(b: PlanBuy): string {
-  return b.shares == null || b.amount == null ? "Amount after prices update" : `${b.shares} shares for about ${inr(b.amount)}`;
+  const size = b.shares == null || b.amount == null ? "Amount after prices update" : `${b.shares} shares for about ${inr(b.amount)}`;
+  return b.min_open == null ? size : `${size} · only if it opens at ${rupees(b.min_open)} or more`;
 }
 
 export function pnlText(p: number | null): string {
@@ -72,6 +80,12 @@ export function pricesLine(doc: PlanDoc): string {
 
 export function strategyName(doc: PlanDoc, id: string): string {
   return doc.strategies.find((s) => s.id === id)?.name ?? id;
+}
+
+/** Strategy shown under a buy; a Safe play says so. */
+export function buyStrategy(doc: PlanDoc, b: PlanBuy): string {
+  const name = strategyName(doc, b.strategy);
+  return b.safe_play ? `${name} · Safe play` : name;
 }
 
 /** Client-side check before saving; Python validates again and has the final word. */

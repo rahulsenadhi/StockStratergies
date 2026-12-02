@@ -23,6 +23,9 @@ import matplotlib.dates as mdates
 import numpy as np
 import pandas as pd
 
+from core.edge_filters import (MOMENTUM_MAX_VOLATILITY, MOMENTUM_MIN_NIFTY_3M, NIFTY_3M_DAYS,
+                               VOLATILITY_WINDOW, volatility)
+
 warnings.filterwarnings('ignore')
 if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8')
@@ -36,6 +39,7 @@ def _cfg_hash(cfg: dict) -> str:
         'high52w_period', 'low52w_period', 'vol_avg_period',
         'vol_lookback_days', 'ema_dip_lookback', 'choppiness_period',
         'momentum_period', 'min_bars', 'min_close_price', 'min_avg_volume',
+        'volatility_period',
     ]
     blob = '|'.join(f'{k}={cfg.get(k)}' for k in keys)
     return hashlib.md5(blob.encode()).hexdigest()[:12]
@@ -71,6 +75,10 @@ CFG = {
     'regime_sma_slow':            200,         # NIFTY_SMA_200
     'regime_52w_period':          252,         # REGIME_LOOKBACK_52W
     'regime_max_dd_from_high':    0.10,        # REGIME_MAX_DRAWDOWN_FROM_HIGH
+    # C4 (1 Dec 2026, research_edge_filters.py): Nifty up >= 3% over the last 63 trading days.
+    # None switches it off.
+    'regime_min_3m_return':       MOMENTUM_MIN_NIFTY_3M,
+    'regime_3m_period':           NIFTY_3M_DAYS,
 
     # ── Indicator periods ─────────────────────────────────────────────────────
     'sma50_period':        50,
@@ -90,6 +98,13 @@ CFG = {
     'vol_threshold':       1.5,         # breakout volume > 1.5× 20-day avg
     'vol_lookback_days':   50,          # VOLUME_LOOKBACK_DAYS (50-day avg for additional check)
     'vol_multiplier':      1.5,         # VOLUME_MULTIPLIER (used with 50-day avg)
+
+    # ── Breakout quality (1 Dec 2026, research_edge_filters.py) ───────────────
+    # Past breakouts that were NOT new all-time highs, with moderate price swings, did
+    # better (49% won vs 38%; 15%+ losses 13% vs 25%). None / False switches each off.
+    'skip_new_ath':        True,        # buy only breakouts still below the old all-time high
+    'volatility_period':   VOLATILITY_WINDOW,
+    'max_volatility_20d':  MOMENTUM_MAX_VOLATILITY,   # yearly spread of daily returns
 
     # ── Recovery filter ───────────────────────────────────────────────────────
     'prefer_fast_recovery':True,        # skip Slow (>60d) recovery setups
@@ -239,6 +254,7 @@ def build_regime_series(benchmark: pd.Series | None, cfg: dict) -> pd.Series | N
       C1: NIFTY_close_T  > NIFTY_SMA_200_T
       C2: NIFTY_SMA_50_T > NIFTY_SMA_200_T
       C3: NIFTY_close_T  >= (1 - regime_max_dd_from_high) × NIFTY_52W_high_T
+      C4: NIFTY 63-day return >= regime_min_3m_return (when set)
     """
     if benchmark is None or not cfg.get('use_regime_filter', True):
         return None
@@ -249,7 +265,11 @@ def build_regime_series(benchmark: pd.Series | None, cfg: dict) -> pd.Series | N
     c1 = benchmark > sma_slow
     c2 = sma_fast  > sma_slow
     c3 = benchmark >= floor
-    return (c1 & c2 & c3)
+    on = c1 & c2 & c3
+    min_3m = cfg.get('regime_min_3m_return')
+    if min_3m is not None:
+        on &= benchmark.pct_change(cfg.get('regime_3m_period', NIFTY_3M_DAYS)) >= min_3m
+    return on
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -391,6 +411,9 @@ def compute_indicators(df: pd.DataFrame, cfg: dict) -> pd.DataFrame | None:
     # 6-month momentum (for scoring)
     ind['momentum_6m'] = close.pct_change(cfg['momentum_period'])
 
+    # 20-day volatility through day T (entry filter max_volatility_20d)
+    ind['volatility_20d'] = volatility(close, cfg.get('volatility_period', VOLATILITY_WINDOW))
+
     # ── Shifted columns (signal logic uses ONLY these) ─────────────────────────
     ind['close_s']        = close.shift(1)
     ind['volume_s']       = volume.shift(1)
@@ -494,6 +517,16 @@ def check_volume_and_breakout(row: pd.Series, cfg: dict) -> bool:
     if pd.isna(ema220_now) or close_now < ema220_now:
         return False
 
+    # Breakout quality (research_edge_filters.py): not a new all-time high, moderate swings
+    ath_prev = row.get('ath_prev')
+    if cfg.get('skip_new_ath') and not pd.isna(ath_prev) and close_now > ath_prev:
+        return False
+    max_vol = cfg.get('max_volatility_20d')
+    if max_vol is not None:
+        vol20 = row.get('volatility_20d')
+        if vol20 is None or pd.isna(vol20) or vol20 > max_vol:
+            return False
+
     return True
 
 
@@ -552,6 +585,15 @@ def _entry_eligibility(ind: pd.DataFrame, cfg: dict) -> np.ndarray:
             ok &= vol_today >= cfg.get('vol_multiplier', 1.5) * vol_avg50_s
         ok &= (~np.isnan(high52w_s)) & (close > high52w_s)      # B2/B10: strict >
         ok &= close >= ema220                                   # above EMA220 today
+
+        # breakout quality: not a new all-time high (NaN = unknown, allowed), moderate swings
+        if cfg.get('skip_new_ath'):
+            ath_prev = num('ath_prev')
+            ok &= ~((~np.isnan(ath_prev)) & (close > ath_prev))
+        max_vol = cfg.get('max_volatility_20d')
+        if max_vol is not None:
+            vol20 = num('volatility_20d')
+            ok &= (~np.isnan(vol20)) & (vol20 <= max_vol)
 
     return ok
 

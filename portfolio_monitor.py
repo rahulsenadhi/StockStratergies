@@ -19,7 +19,7 @@ import argparse
 import dataclasses
 import json
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from core.exit_monitor import IST, Evaluation, _as_ist, _trim_bars, completed_cutoff, evaluate_holding
@@ -28,7 +28,7 @@ from core.portfolio import (DEFAULT_SETTINGS, LedgerCorrupt, LedgerValidationErr
                             load_settings, positions, universe_index, validate_plan_settings, validate_transaction)
 from core.portfolio_alerts import (AlertsLockTimeout, acknowledge, load_alerts,
                                    update_saved_alerts, with_ack_status)
-from core.sell_plan import apply_plan, check_plan, freeze_plan, with_entry
+from core.sell_plan import SAFE_PLAY, apply_plan, breakout_level, check_plan, freeze_plan, with_entry
 
 ROOT = Path(__file__).resolve().parent
 PORTFOLIO_DIR = ROOT / "portfolio"
@@ -366,7 +366,22 @@ def _read_research() -> dict | None:
         return None
 
 
-def append_only(ledger_path: Path, tx_file: Path) -> int:
+def _safe_play_level(tx: dict, bars_loader) -> float | None:
+    """52-week high before the buy day, for the Safe play exit (None when not that plan or unknown)."""
+    if tx.get("sell_plan") != SAFE_PLAY or not tx.get("trade_date"):
+        return None
+    try:
+        day = date.fromisoformat(str(tx["trade_date"])).isoformat()
+    except ValueError:
+        return None                         # the ledger check rejects the date with its own message
+    try:
+        return breakout_level(bars_loader(tx.get("symbol", "")), day)
+    except Exception as exc:                # a bad price file only means the level is unknown
+        print(f"safe play: prices for {tx.get('symbol')} not read ({exc})", file=sys.stderr)
+        return None
+
+
+def append_only(ledger_path: Path, tx_file: Path, bars_loader=None) -> int:
     """Validate and append one transaction (Python is the only ledger writer)."""
     try:
         tx = json.loads(tx_file.read_text(encoding="utf-8"))
@@ -374,7 +389,8 @@ def append_only(ledger_path: Path, tx_file: Path) -> int:
             raise ValueError("transaction must be a JSON object")
         if isinstance(tx.get("sell_plan"), str):
             try:
-                frozen = freeze_plan(tx["sell_plan"], tx.get("strategy", "other"), _read_research())
+                frozen = freeze_plan(tx["sell_plan"], tx.get("strategy", "other"), _read_research(),
+                                     breakout_level=_safe_play_level(tx, bars_loader or load_bars))
                 tx["sell_plan"] = with_entry(frozen, tx.get("price") or 0.0, tx.get("trade_date"))
             except ValueError as exc:
                 return _emit({"ok": False, "errors": [str(exc)]}, 2)
@@ -437,7 +453,7 @@ def main(argv: list[str] | None = None, *, now: datetime | None = None,
     if args.plan_settings:
         return plan_settings_only(args.dir / "settings.json", args.plan_settings)
     if args.append:
-        return append_only(args.ledger or args.dir / "ledger.json", args.append)
+        return append_only(args.ledger or args.dir / "ledger.json", args.append, bars_loader)
     if args.ack:
         return ack_only(args.dir / "alerts.json", args.ack)
     if args.validate_only:

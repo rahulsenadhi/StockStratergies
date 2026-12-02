@@ -235,3 +235,60 @@ def test_full_frozen_plan_passes_the_check():
 def test_rule_keys_only_take_plain_numbers(bad):
     with pytest.raises(ValueError):
         sr.parse_key(bad)
+
+
+# ---------------------------------------------------------------- Safe play exit (core.edge_filters)
+
+def safe(level=110.0, **over):
+    return {**sp.freeze_plan("safe_play", "momentum_edge", None, breakout_level=level), **over}
+
+
+def test_safe_play_is_frozen_with_its_6_pct_stop_and_breakout_level():
+    p = safe()
+    assert p["choice"] == "safe_play" and p["stop_pct"] == 6.0 and p["breakout_level"] == 110.0
+    assert "6%" in p["label"] and sp.plan_errors(sp.with_entry(p, 100.0, "2026-11-02")) == []
+
+
+@pytest.mark.parametrize("strategy,level", [("pead", 110.0), ("other", 110.0), ("momentum_edge", None),
+                                            ("momentum_edge", 0.0), ("momentum_edge", float("nan"))])
+def test_safe_play_needs_momentum_edge_and_a_known_52_week_high(strategy, level):
+    with pytest.raises(ValueError):
+        sp.freeze_plan("safe_play", strategy, None, breakout_level=level)
+
+
+@pytest.mark.parametrize("over", [{"breakout_level": -1.0}, {"breakout_level": "110"}, {"stop_pct": 0},
+                                  {"label": ""}])
+def test_bad_saved_safe_play_is_rejected(over):
+    assert sp.plan_errors(safe(**over)) != []
+
+
+def test_safe_play_sells_on_a_close_below_the_stop_before_the_breakout():
+    rows = [(100, 101, 93, 95), (95, 96, 92, 93.5), (94, 120, 93, 115)]   # low under 94 first, close under day 2
+    s = sp.check_plan(safe(), 100.0, "2026-11-02", bars(rows))
+    assert (s["state"], s["date"], s["level"], s["stop_price"]) == ("safe_stop", "2026-11-03", 93.5, 94.0)
+    assert s["breakout_level"] == 110.0
+
+
+def test_safe_play_hands_over_to_the_strategy_after_the_breakout():
+    rows = [(100, 112, 99, 111), (111, 112, 80, 85)]                        # breakout close, then a crash
+    s = sp.check_plan(safe(), 100.0, "2026-11-02", bars(rows))
+    assert (s["state"], s["date"]) == ("broke_out", "2026-11-02")
+    out = sp.apply_plan(ev(), s, safe())
+    assert out.action == "HOLD"                                              # the own 15% stop / 220-day line rule now
+
+
+def test_safe_play_waiting_and_reached_texts():
+    s = sp.check_plan(safe(), 100.0, "2026-11-02", bars([(100, 101, 99, 100)]))
+    assert s["state"] == "waiting" and s["stop_price"] == 94.0
+    out = sp.apply_plan(ev(), {"state": "safe_stop", "date": "2026-11-03", "level": 93.5}, safe())
+    assert (out.action, out.rule) == ("EXIT", "sell plan: safe_stop") and "6%" in out.explanation
+
+
+def test_breakout_level_is_the_highest_close_of_the_year_before_the_buy():
+    idx = pd.bdate_range("2025-01-01", periods=300)
+    closes = pd.Series(range(300), index=idx, dtype=float)
+    frame = pd.DataFrame({"Close": closes})
+    day = idx[280].strftime("%Y-%m-%d")
+    assert sp.breakout_level(frame, day) == 279.0                          # last close before the buy day
+    assert sp.breakout_level(frame.iloc[:10], idx[5].strftime("%Y-%m-%d")) is None   # under a year of data
+    assert sp.breakout_level(None, day) is None

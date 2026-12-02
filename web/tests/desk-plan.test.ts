@@ -5,7 +5,7 @@ import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { loadPlan } from "@/lib/desk/plan";
-import { PLAN_TEXT, buyLine, moneyLine, sharesProblem, type PlanDoc } from "@/lib/desk/plan-text";
+import { PLAN_TEXT, buyLine, buyStrategy, moneyLine, sharesProblem, strategyName, type PlanDoc } from "@/lib/desk/plan-text";
 import { NAV } from "@/lib/desk/nav";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
@@ -51,6 +51,18 @@ describe("plan text", () => {
     expect(moneyLine({ total: null, invested: 651799, cash: 0 })).toBe("Your money: not set yet · invested ₹6,51,799");
     expect(buyLine(DOC.buy[0])).toBe("333 shares for about ₹66,600");
     expect(buyLine({ ...DOC.buy[0], shares: undefined, amount: undefined })).toBe("Amount after prices update");
+  });
+
+  it("names a Safe play buy next to its strategy", () => {
+    expect(buyStrategy(DOC, DOC.buy[0])).toBe(strategyName(DOC, DOC.buy[0].strategy));
+    expect(buyStrategy(DOC, { ...DOC.buy[0], safe_play: true })).toBe(`${strategyName(DOC, DOC.buy[0].strategy)} · Safe play`);
+  });
+
+  it("tells a PEAD buy to wait for the open check", () => {
+    expect(buyLine({ ...DOC.buy[0], min_open: 1100.6 })).toBe(
+      "333 shares for about ₹66,600 · only if it opens at ₹1,100.60 or more");
+    expect(buyLine({ ...DOC.buy[0], shares: undefined, amount: undefined, min_open: 80 })).toBe(
+      "Amount after prices update · only if it opens at ₹80.00 or more");
   });
 
   it("checks that shares add up to 100", () => {

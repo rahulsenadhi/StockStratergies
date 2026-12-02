@@ -105,6 +105,11 @@ describe("portfolio mappers", () => {
     expect(purchaseHref("ABC.BO")).toBe("/portfolio?add=ABC.BO#add-purchase");
     expect(purchaseHref("bajaj-auto")).toBe("/portfolio?add=BAJAJ-AUTO.NS#add-purchase");
   });
+
+  it("a Safe play link picks the Safe play sell plan", () => {
+    expect(purchaseHref("KAJARIACER", "momentum_edge:KAJARIACER:Watch Zone", "safe_play"))
+      .toBe("/portfolio?add=KAJARIACER.NS&signal=momentum_edge%3AKAJARIACER%3AWatch%20Zone&plan=safe_play#add-purchase");
+  });
 });
 
 describe("portfolio page rendering", () => {

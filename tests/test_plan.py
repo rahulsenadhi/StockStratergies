@@ -183,3 +183,23 @@ def test_total_below_holdings_gives_plain_prompt_and_no_buys():
             cands={"momentum_edge": [mom("A.NS")]}, today=MID)
     assert p["buy"] == []
     assert "Your total money is less than what you hold now (₹6,00,000). Update it to see buys." in p["notes"]
+
+
+def test_pead_buy_carries_its_open_check_and_no_stop_text():
+    strategies = STRATS + [{"id": "pead", "name": "PEAD", "past": "about 11% a year", "has_feed": True}]
+    settings = {**SETTINGS, "shares": {"monthly_rotation": 60, "momentum_edge": 20, "pead": 20}}
+    p = run(settings=settings, strategies=strategies, today=MID,
+            cands={"pead": [Candidate("P.NS", "pead", 88.0, 3.0, None, 80.0)]})
+    b = p["buy"][0]
+    assert b["min_open"] == 80.0 and b["shares"] > 0
+    assert b["hold"] == "Sell after 60 trading days, or the day before its next result"
+
+
+def test_safe_play_buys_come_after_breakouts_and_say_their_stop():
+    safe = Candidate("S.NS", "momentum_edge", 100.0, 99.0, -15.0, None, 104.0)     # 52-week high 104
+    p = run(cands={"momentum_edge": [mom("B.NS", score=10.0), safe]}, today=MID)
+    assert [b["symbol"] for b in p["buy"]] == ["B.NS", "S.NS"]                  # breakout first despite a lower score
+    s = p["buy"][1]
+    assert s["safe_play"] is True and s["breakout_level"] == 104.0
+    assert s["hold"] == ("Safe play: sell if it closes below ₹94.00 (6% under the buy price) before it closes above "
+                         "₹104.00; after that, sell if it closes below its 220-day line or falls to ₹85.00 (-15%)")

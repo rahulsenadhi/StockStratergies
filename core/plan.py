@@ -13,10 +13,14 @@ import math
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from core.edge_filters import SAFE_PLAY_STOP_PCT
+
 BASKET_IDS = ("monthly_rotation",)
 DEFAULT_STOP_PCT = {"momentum_edge": 15.0}
 OTHER_STOP_PCT = 10.0
 MOMENTUM = "momentum_edge"
+PEAD = "pead"
+PEAD_HOLD_TEXT = "Sell after 60 trading days, or the day before its next result"
 RULE_TEXT = {"EMA220 break": "Closed below its 220-day line",
              "hard stop": "Fell to its stop level (15% below your buy price)"}
 
@@ -46,6 +50,8 @@ class Candidate:
     price: float
     score: float
     stop_pct: float | None
+    min_open: float | None = None    # buy only if the next open is at or above this (PEAD)
+    safe_play_level: float | None = None   # Momentum Safe play: the 52-week high it has not passed yet
 
 
 # ---------------------------------------------------------------- rotation dates
@@ -117,8 +123,15 @@ def _buy_hold_text(c: Candidate, stop: float, after_rotation: str) -> str:
     if kind_of(c.strategy) == "basket":
         return f"Hold until {after_rotation} (month-end rotation)"
     level = c.price * (1 - stop / 100.0)
+    if c.strategy == MOMENTUM and c.safe_play_level is not None:
+        safe = c.price * (1 - SAFE_PLAY_STOP_PCT / 100.0)
+        return (f"Safe play: sell if it closes below ₹{safe:,.2f} ({SAFE_PLAY_STOP_PCT:g}% under the buy price) "
+                f"before it closes above ₹{c.safe_play_level:,.2f}; after that, sell if it closes below its "
+                f"220-day line or falls to ₹{level:,.2f} (-{stop:g}%)")
     if c.strategy == MOMENTUM:
         return f"Sell if it closes below its 220-day line or falls to ₹{level:,.2f} (-{stop:g}%)"
+    if c.strategy == PEAD:
+        return PEAD_HOLD_TEXT          # fixed stops hurt PEAD in research (sell_rules_research), so none shown
     return f"Sell on this strategy's own rule; stop at ₹{level:,.2f} (-{stop:g}%)"
 
 
@@ -185,7 +198,7 @@ def build_plan(settings: dict, strategies: list[dict], holdings: list[Holding],
         cap = total * cap_pct / 100
         basket_first = list(candidates.get("monthly_rotation", [])) if rotation_today else []
         signals = sorted((c for sid, cands in candidates.items() if kind_of(sid) == "signal" for c in cands),
-                         key=lambda c: -c.score)
+                         key=lambda c: (c.safe_play_level is not None, -c.score))   # breakouts before Safe plays
         over_noted: set[str] = set()
         for c in basket_first + signals:
             row = next((r for r in rows if r["id"] == c.strategy), None)
@@ -228,8 +241,13 @@ def build_plan(settings: dict, strategies: list[dict], holdings: list[Holding],
             cash -= cost
             bought.add(c.symbol)
             spent[c.strategy] = spent.get(c.strategy, 0.0) + cost
-            buy.append({"symbol": c.symbol, "strategy": c.strategy, "price": c.price, "shares": n,
-                        "amount": cost, "hold": _buy_hold_text(c, stop, after_text)})
+            row_out = {"symbol": c.symbol, "strategy": c.strategy, "price": c.price, "shares": n,
+                       "amount": cost, "hold": _buy_hold_text(c, stop, after_text)}
+            if c.min_open is not None:
+                row_out = {**row_out, "min_open": c.min_open}
+            if c.safe_play_level is not None:
+                row_out = {**row_out, "safe_play": True, "breakout_level": c.safe_play_level}
+            buy.append(row_out)
     if buy and proceeds > 0 and any(b["strategy"] in BASKET_IDS for b in buy):
         notes.append("Buys include the money from today's sales.")
     if stale:

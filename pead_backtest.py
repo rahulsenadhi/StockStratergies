@@ -16,6 +16,7 @@ from typing import Any
 import pandas as pd
 
 from core.data_io import load_ohlcv
+from core.edge_filters import pead_reaction_ok
 from pead_portfolio import Portfolio, lookup_next_result
 
 HOLD_DAYS = 60   # trading days
@@ -40,9 +41,18 @@ def _prev_trading_day(idx: pd.DatetimeIndex, d: date) -> date | None:
     return before[-1].date() if len(before) else None
 
 
+def _close_before(closes: pd.DataFrame, tk: str, result_date: date) -> float:
+    """Last close before the result day (NaN when unknown)."""
+    if tk not in closes.columns:
+        return math.nan
+    before = closes[tk].loc[:pd.Timestamp(result_date) - pd.Timedelta(days=1)].dropna()
+    return float(before.iloc[-1]) if len(before) else math.nan
+
+
 def _buy_results(p: Portfolio, events: pd.DataFrame, idx: pd.DatetimeIndex, ts: pd.Timestamp,
-                 opens: pd.DataFrame, end: date) -> None:
-    """Buy qualifying results from the previous trading day up to yesterday at today's open."""
+                 opens: pd.DataFrame, end: date, closes: pd.DataFrame | None = None) -> None:
+    """Buy qualifying results from the previous trading day up to yesterday at today's open,
+    only when the open is at or above the close before the result (core.edge_filters)."""
     today = ts.date()
     prev_td = _prev_trading_day(idx, today)
     if prev_td is None:
@@ -61,6 +71,8 @@ def _buy_results(p: Portfolio, events: pd.DataFrame, idx: pd.DatetimeIndex, ts: 
             continue
         px = opens.loc[ts, tk]
         if pd.isna(px) or px <= 0:
+            continue
+        if closes is not None and not pead_reaction_ok(float(px), _close_before(closes, tk, ev["result_date"])):
             continue
         shares = int(min(slot, p.cash) // float(px))
         if shares == 0:
@@ -117,7 +129,7 @@ def run_backtest(
 
         # 2. Entries - results from the previous trading day up to yesterday
         #    (a Saturday result is bought on Monday)
-        _buy_results(p, events, idx, ts, opens, end)
+        _buy_results(p, events, idx, ts, opens, end, closes)
 
         # 3. Mark to market
         mtm = p.cash

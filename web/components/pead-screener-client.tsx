@@ -16,6 +16,12 @@ const QUALITY_LABEL: Record<string, string> = {
   low: "Low (0–3)",
   unknown: "—",
 };
+const SIZE_LABEL: Record<string, string> = {
+  large: "Large (not bought)",
+  mid: "Mid",
+  small: "Small",
+  unknown: "—",
+};
 
 export function PeadScreenerClient({
   rows,
@@ -129,6 +135,7 @@ export function PeadScreenerClient({
               <th className={THR}>Piotroski</th>
               <th className={THR}>P/B</th>
               <th className={THR}>Sector P/B</th>
+              <th className={`${TH} text-left`}>Size</th>
               <th className={`${TH} text-right`}>Long?</th>
             </tr>
           </thead>
@@ -158,9 +165,12 @@ export function PeadScreenerClient({
                 <td className="px-3 py-1.5 text-right font-mono tabular-nums text-muted-foreground">
                   {num(r.pbSectorMedian)}
                 </td>
+                <td className="px-3 py-1.5 text-muted-foreground">{SIZE_LABEL[r.size ?? "unknown"]}</td>
                 <td className="px-3 py-1.5 text-right">
                   {r.qualifiesLong ? (
-                    <span className="text-xs font-medium text-green-500">Yes</span>
+                    <span className="text-xs font-medium text-green-500">
+                      {r.buyAtOrAbove == null ? "Yes" : `Yes, if it opens at ₹${num(r.buyAtOrAbove)} or more`}
+                    </span>
                   ) : (
                     <span className="text-xs text-muted-foreground">—</span>
                   )}

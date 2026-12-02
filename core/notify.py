@@ -102,7 +102,8 @@ def _plan_line(levels: dict) -> str | None:
     stop, target, by, held = (plan.get(k) for k in ("stop_price", "target_price", "sell_by_day", "days_held"))
     parts = [f"stop ₹{stop:,.2f}" if stop is not None else None,
              f"target ₹{target:,.2f}" if target is not None else None,
-             f"day {held} of {by}" if by and held is not None else None]
+             f"day {held} of {by}" if by and held is not None else None,
+             f"52-week high ₹{plan['breakout_level']:,.2f}" if plan.get("breakout_level") is not None else None]
     shown = ", ".join(x for x in parts if x)
     return f"Sell plan: {plan['label']}" + (f" ({shown})" if shown else "")
 
@@ -156,7 +157,8 @@ def plan_message(plan: dict, today: str) -> dict | None:
     lines = [f"SELL {s['symbol']} - {s['shares']} shares - {s['why']}" for s in plan.get("sell") or []]
     for b in plan.get("buy") or []:
         size = f"{b['shares']} shares (₹{b['amount']:,.0f})" if "shares" in b else "amount after prices update"
-        lines.append(f"BUY {b['symbol']} - {size} - {b['hold']}")
+        check = f" - only if it opens at ₹{b['min_open']:,.2f} or more" if b.get("min_open") is not None else ""
+        lines.append(f"BUY {b['symbol']} - {size}{check} - {b['hold']}")
     if not lines:
         return None
     n_sell, n_buy = len(plan.get("sell") or []), len(plan.get("buy") or [])

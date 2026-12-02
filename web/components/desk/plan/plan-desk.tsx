@@ -3,7 +3,7 @@
 import { PlanSettings } from "@/components/desk/plan/plan-settings";
 import { SectionHead } from "@/components/desk/primitives";
 import {
-  PLAN_TEXT, buyLine, dayText, moneyLine, pnlText, pricesLine, strategyName, type PlanDoc,
+  PLAN_TEXT, buyLine, buyStrategy, dayText, moneyLine, pnlText, pricesLine, strategyName, type PlanDoc,
 } from "@/lib/desk/plan-text";
 
 const note = (text: string, key?: string) => <p key={key} className="rd-note" style={{ margin: 0 }}>{text}</p>;
@@ -39,7 +39,7 @@ export function PlanDesk({ doc }: { doc: PlanDoc }) {
       <section className="desk-card desk-stack" style={{ gap: 6 }} aria-label={PLAN_TEXT.buy}>
         <SectionHead title={PLAN_TEXT.buy} meta={doc.buy.length ? String(doc.buy.length) : undefined} />
         {doc.buy.length ? <div className="rd-list">{doc.buy.map((b) => (
-          <Row key={b.symbol} title={b.symbol} tone="gain" right={buyLine(b)} sub={`${b.hold} · ${name(b.strategy)}`} />
+          <Row key={b.symbol} title={b.symbol} tone="gain" right={buyLine(b)} sub={`${b.hold} · ${buyStrategy(doc, b)}`} />
         ))}</div> : note(PLAN_TEXT.nothingToBuy)}
         {doc.skipped.length ? (
           <details className="desk-disclosure">

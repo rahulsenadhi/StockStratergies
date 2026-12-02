@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -56,10 +56,18 @@ def _monthly(root: Path) -> list[P.Candidate]:
 
 
 def _momentum(root: Path) -> list[P.Candidate]:
+    """BUY NOW breakouts, then Safe play early buys (core.edge_filters.safe_play_ok, marked by the scanner)."""
     sigs = _read_json(root / "ui_momentum.json").get("signals") or []
-    return [P.Candidate(_ns(s["symbol"]), "momentum_edge", float(s["close"]), float(s.get("score") or 0),
-                        _num(s.get("stop_pct")))
-            for s in sigs if s.get("action") == "BUY NOW" and _num(s.get("close"))]
+    out = []
+    for s in sigs:
+        if not _num(s.get("close")):
+            continue
+        breakout = s.get("action") == "BUY NOW"
+        safe = not breakout and s.get("safe_play") is True and _num(s.get("high52"))
+        if breakout or safe:
+            out.append(P.Candidate(_ns(s["symbol"]), "momentum_edge", float(s["close"]), float(s.get("score") or 0),
+                                   _num(s.get("stop_pct")), None, _num(s.get("high52")) if safe else None))
+    return out
 
 
 def _ipo(root: Path) -> list[P.Candidate]:
@@ -68,22 +76,55 @@ def _ipo(root: Path) -> list[P.Candidate]:
             for s in sigs if s.get("signal") == "Live Breakout" and _num(s.get("close"))]
 
 
-def _pead(root: Path) -> list[P.Candidate]:
+def _last_close(root: Path, symbol: str, session) -> float | None:
+    """Saved close on the session day (None when the file or that day is missing)."""
+    try:
+        df = pd.read_csv(root / "data" / "nse_bse" / f"{symbol}.csv", usecols=["Date", "Close"])
+    except (OSError, ValueError):
+        return None
+    df = df[pd.to_datetime(df["Date"], errors="coerce").dt.date == session].dropna(subset=["Close"])
+    return _num(df["Close"].iloc[-1]) if len(df) else None     # an older close would size the buy wrongly
+
+
+def _last_weekday(d):
+    while d.weekday() >= 5:
+        d -= timedelta(days=1)
+    return d
+
+
+def _pead(root: Path, session=None, cutoff=None) -> tuple[list[P.Candidate], list[str]]:
+    """PEAD buys at the next open, as in pead_backtest: results dated on or after the last market day.
+
+    The last market day is the later of the last price day and the last weekday up to `cutoff`, so a
+    result whose next open already happened (prices not yet updated) counts as passed.
+
+    Returns (candidates, symbols whose buy day has passed). A candidate is bought only if the open is
+    at or above the close before the result (min_open = price_at_result).
+    """
     path = root / "pead_data" / "live_signals.csv"
-    if not path.read_text(encoding="utf-8").strip():
-        return []                                   # an empty file means no picks today
+    if not path.read_text(encoding="utf-8").strip() or session is None:
+        return [], []                               # an empty file means no picks today
     df = pd.read_csv(path)
-    tick = next((c for c in ("ticker", "Ticker") if c in df.columns), None)
-    price = next((c for c in ("close", "Close", "entry_price", "price") if c in df.columns), None)
-    if tick is None or price is None:
-        return []
-    score = next((c for c in ("sue", "score", "Score") if c in df.columns), None)
-    return [P.Candidate(_ns(r[tick]), "pead", float(r[price]), float(r[score]) if score else 0.0, None)
-            for _, r in df.iterrows() if _num(r[price])]
+    if not {"ticker", "result_date", "price_at_result"} <= set(df.columns):
+        return [], []
+    last_day = max(session, _last_weekday(cutoff)) if cutoff else session
+    cands, passed = [], []
+    for _, r in df.iterrows():
+        symbol, min_open = _ns(r["ticker"]), _num(r["price_at_result"])
+        day = pd.to_datetime(r["result_date"], errors="coerce")
+        if min_open is None or pd.isna(day):
+            continue
+        if day.date() < last_day:
+            passed.append(symbol)
+            continue
+        price = _last_close(root, symbol, session) or min_open
+        cands.append(P.Candidate(symbol, "pead", price, _num(r.get("sue")) or 0.0, None, min_open))
+    return cands, passed
 
 
 FEEDS = {"monthly_rotation": (_monthly, "live_rankings.csv"), "momentum_edge": (_momentum, "ui_momentum.json"),
          "ipo_edge": (_ipo, "ui_ipo.json"), "pead": (_pead, "pead_data/live_signals.csv")}
+PEAD_PASSED = "Buy day passed"
 # Saved page file whose generated_at tells when a strategy's picks were last rebuilt.
 FEED_DATED_BY = {"monthly_rotation": "ui_monthly.json", "momentum_edge": "ui_momentum.json", "ipo_edge": "ui_ipo.json"}
 STATE_NAME = "ui_plan_state.json"
@@ -209,6 +250,16 @@ def _sessions(root: Path, now: datetime) -> list:
 
 # ---------------------------------------------------------------- entry point
 
+def _pead_passed_rows(body: dict, passed: list[str], holdings: list[P.Holding], portfolio_ok: bool) -> list[dict]:
+    """PEAD signals whose next-open buy day is over, listed only when PEAD has a share."""
+    row = next((r for r in body["strategies"] if r["id"] == "pead"), None)
+    if not portfolio_ok or row is None or not row["share_pct"]:
+        return []
+    held = {h.symbol for h in holdings} | {b["symbol"] for b in body["buy"]}
+    return [{"symbol": sym, "strategy": "pead", "why": PEAD_PASSED} for sym in dict.fromkeys(passed)
+            if sym not in held]
+
+
 def build(root: Path, now: datetime) -> dict:
     strategies = _strategies(root)
     notes: list[str] = []
@@ -219,12 +270,16 @@ def build(root: Path, now: datetime) -> dict:
     stale = session is None or trading_days_between(session, cutoff) > 1
     today = session or cutoff
     fresh: dict[str, bool] = {}
+    pead_passed: list[str] = []
     for s in strategies:
         feed = FEEDS.get(s["id"])
         if not feed or not s["has_feed"]:
             continue
         try:
-            candidates[s["id"]] = feed[0](root)
+            if s["id"] == "pead":
+                candidates["pead"], pead_passed = _pead(root, session, cutoff)
+            else:
+                candidates[s["id"]] = feed[0](root)
         except Exception:  # one bad file must not stop the plan
             notes.append(f"{s['name']}: no daily picks today (its saved file could not be read).")
             continue
@@ -255,6 +310,7 @@ def build(root: Path, now: datetime) -> dict:
     body = P.build_plan(settings, strategies, holdings, candidates, today, P.next_rotation(today),
                         rotation_today, stale)
     body["notes"] = body["notes"] + notes
+    body["skipped"] = body["skipped"] + _pead_passed_rows(body, pead_passed, holdings, portfolio_ok)
     return {"version": VERSION, "generated_at": datetime.now(IST).isoformat(timespec="seconds"),
             "prices_as_of": session.isoformat() if session else None, "stale": stale, **body}
 

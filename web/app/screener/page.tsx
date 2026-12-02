@@ -16,7 +16,9 @@ export default async function ScreenerPage() {
       <p className="mb-4 text-sm text-muted-foreground">
         Post-Earnings-Announcement Drift candidates. Filter the earnings universe by SUE
         (earnings surprise), quality (company-report checks, 6+ of 8 is high), P/B (valuation),
-        and sector.
+        and sector. Buy rule: top 10% surprise, quality high, P/B at or below the sector
+        median, not a large company, and buy only if the next day opens at or above the
+        close before the result.
       </p>
 
       <section className="desk-card mb-6" style={{ padding: "12px 14px" }} aria-label="PEAD sell plans">

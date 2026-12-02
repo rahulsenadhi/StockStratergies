@@ -258,7 +258,7 @@ def test_recent_and_funnel(pre, mo, monkeypatch):
     out = pre.build_ui_momentum(mo)
     assert out['recent'][0] == {'symbol': 'DDD', 'days_ago': 0, 'bk_date': '2026-11-06', 'bk_price': 50.0,
                                 'close': 50.0, 'off_bk': 0.0, 'ema220': 40.0, 'vol_ratio': 1.5, 'stop': 42.5,
-                                'bk_vol_ratio': None, 'bk_volume_ok': None}
+                                'bk_vol_ratio': None, 'bk_volume_ok': None, 'rule_check': None}
     assert out['funnel']['is_bull'] is True and out['funnel']['total'] == 500
     assert [s['key'] for s in out['funnel']['steps']] == [
         'total', 'sufficient_data', 'f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'vol_bk']
@@ -349,3 +349,47 @@ def test_recent_left_out_is_none_when_all_fresh_or_market_date_unknown(pre, mo, 
     out = pre.build_ui_momentum(mo)   # no ^NSEI file: nothing is judged old
     assert [r['symbol'] for r in out['recent']] == ['DDD', 'EEE']
     assert out['recent_left_out'] is None
+
+
+def test_recent_rows_carry_the_breakout_quality_check(pre, mo, isolated):
+    mo['recent_breakouts']['Rule Check'] = ['Market weak (Nifty up less than 3% in 3 months)', 'OK']
+    rows = pre.build_ui_momentum(mo)['recent']
+    assert [r['rule_check'] for r in rows] == ['Market weak (Nifty up less than 3% in 3 months)', 'OK']
+
+
+def test_recent_rows_saved_before_the_check_have_none(pre, mo, isolated):
+    assert all(r['rule_check'] is None for r in pre.build_ui_momentum(mo)['recent'])
+
+
+def test_safe_play_rows_get_their_own_tab_and_stop(pre, mo):
+    sigs = mo['signals'].copy()
+    sigs['Safe Play'] = [True, False, False]
+    sigs['Safe Stop (₹)'] = [94.0, None, None]
+    out = pre.build_ui_momentum({**mo, 'signals': sigs})
+    assert out['tabs']['SAFE PLAY'] == ['AAA']
+    rows = {r['symbol']: r for r in out['signals']}
+    assert rows['AAA']['safe_play'] is True and rows['AAA']['safe_stop'] == 94.0
+    assert rows['BBB']['safe_play'] is False and rows['BBB']['safe_stop'] is None
+
+
+def test_old_signal_files_without_safe_play_column_still_load(pre, mo):
+    out = pre.build_ui_momentum(mo)
+    assert out['tabs']['SAFE PLAY'] == [] and out['signals'][0]['safe_play'] is False
+
+
+def test_safe_play_research_summary_comes_from_the_variants_file(pre, mo, tmp_path, monkeypatch):
+    path = tmp_path / 'prebreakout_variants.json'
+    path.write_text(json.dumps({'results': [
+        {'name': 'live rule (breakout)', 'cagr': 8.6, 'max_dd': -18.8, 'win_pct': 45.5, 'avg_loss': -9.9,
+         'big_loss_pct': 16.7, 'trades': 66},
+        {'name': 'early 4%, 6% stop until breakout', 'cagr': 12.2, 'max_dd': -18.9, 'win_pct': 38.5,
+         'avg_loss': -8.5, 'big_loss_pct': 10.4, 'trades': 96}]}), encoding='utf-8')
+    monkeypatch.setattr(pre, 'SAFE_PLAY_RESEARCH', path)
+    s = pre.build_ui_momentum(mo)['safe_play']
+    assert s['within_pct'] == 4.0 and s['stop_pct'] == 6.0
+    assert s['past'] == {'cagr': 12.2, 'max_dd': -18.9, 'win_pct': 38.5, 'avg_loss': -8.5, 'big_loss_pct': 10.4,
+                         'trades': 96}
+    assert s['breakout_past']['cagr'] == 8.6
+    monkeypatch.setattr(pre, 'SAFE_PLAY_RESEARCH', tmp_path / 'missing.json')
+    s = pre.build_ui_momentum(mo)['safe_play']
+    assert s['past'] is None and s['breakout_past'] is None
