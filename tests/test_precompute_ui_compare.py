@@ -86,3 +86,19 @@ def test_each_strategy_carries_its_evidence(tmp_path):
     mo = rows["monthly_rotation"]["evidence"]                   # t.csv does not exist: monthly account changes
     assert mo["unit"] == "months" and mo["verdict"] == "too_few"
     assert rows["broken"]["evidence"] is None
+
+
+def test_monthly_carries_the_hindsight_warning_from_the_longer_research(tmp_path):
+    setup(tmp_path)
+    write(tmp_path / "monthly_longer_research.json", json.dumps({
+        "A_today_nifty50_hindsight": {"start": "2016-12-30", "end": "2026-12-01", "cagr": 20.3, "max_dd": -27.5, "nifty_cagr": 11.9},
+        "B_top50_traded_point_in_time": {"start": "2016-12-30", "end": "2026-12-01", "cagr": 9.0, "max_dd": -65.9, "nifty_cagr": 11.9,
+                                         "monthly_evidence": {"verdict": "unproven"}}}))
+    rows = {s["id"]: s for s in puc.build(tmp_path, today=pd.Timestamp("2026-12-02"))["strategies"]}
+    w = rows["monthly_rotation"]["warning"]
+    assert w == ("Uses today's Nifty 50 list, which already contains the winners. Tested 2016-2026 without hindsight "
+                 "(the 50 most traded stocks known each month): 9.0% a year, worst fall -65.9%, vs 11.9% for "
+                 "holding Nifty. With today's list: 20.3% a year. Not proven.")
+    assert rows["pead"]["warning"] is None
+    (tmp_path / "monthly_longer_research.json").unlink()
+    assert puc.build(tmp_path, today=pd.Timestamp("2026-12-02"))["strategies"][0]["warning"] is None

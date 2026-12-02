@@ -5,7 +5,7 @@ import { EquityChart } from "@/components/desk/monthly/equity-chart";
 import { EmptyState, SectionHead, StatBar, StatusPill } from "@/components/desk/primitives";
 import { formatSigned, orDash, pyFixed } from "@/lib/desk/format";
 import {
-  CHART_NOTE, CHART_TITLE, EVIDENCE_NOTE, HOW_TO_READ, beatText, evidenceLines, yearCell, type Evidence, type UiCompare, type YearResult,
+  CHART_NOTE, CHART_TITLE, EVIDENCE_NOTE, HOW_TO_READ, WARNING_LEAD, beatText, evidenceLines, yearCell, type Evidence, type UiCompare, type YearResult,
 } from "@/lib/desk/compare-text";
 import type { DeskColumn } from "@/lib/desk/table";
 
@@ -20,6 +20,15 @@ function Cell({ y }: { y: YearResult | undefined }) {
       <StatusPill label={c.text} tone={c.tone} />
       {c.sub ? <span className="rd-note" style={{ fontSize: 11 }}>{c.sub}</span> : null}
     </span>
+  );
+}
+
+/** A research finding that limits trust in a strategy's saved results. */
+export function ResearchWarning({ text }: { text: string }) {
+  return (
+    <div className="explain-box" role="note" style={{ borderLeftColor: "var(--warning)", margin: 0 }}>
+      <b>{WARNING_LEAD}</b> {text}
+    </div>
   );
 }
 
@@ -69,6 +78,7 @@ export function CompareDesk({ data }: { data: UiCompare }) {
                 <StatBar label="Test period" value={`${s.start ?? "—"} → ${s.end ?? "—"}`} />
                 <p className="rd-note" style={{ margin: "6px 0 0" }}>{beatText(s.beat_nifty)}</p>
                 {s.evidence ? <EvidenceBlock e={s.evidence} /> : null}
+                {s.warning ? <div style={{ marginTop: 8 }}><ResearchWarning text={s.warning} /></div> : null}
               </>
             )}
           </div>

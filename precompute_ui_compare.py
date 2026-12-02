@@ -30,6 +30,9 @@ COLOURS = ["#2f7d6d", "#c0602b", "#5b6abf", "#b2448a", "#8a7a2b", "#3d8fb8"]
 FIRST_DAYS = 10            # a start within the first 10 days of January covers the whole year
 LAST_DAYS_FROM = 20        # an end from 20 December covers the whole year
 YEAR_KEYS = ("ret", "worst_fall", "partial", "flat")
+MONTHLY_RESEARCH = "monthly_longer_research.json"     # research_monthly_longer.py
+VERDICT_WORDS = {"strong": "Strong evidence.", "some": "Some evidence.", "unproven": "Not proven.",
+                 "loses": "Loses on average.", "too_few": "Too few months to judge."}
 
 
 def yearly(eq: pd.Series, today: pd.Timestamp) -> list[dict]:
@@ -105,9 +108,25 @@ def build(root: Path, today: pd.Timestamp) -> dict:
             chart.append(trace)
     years = sorted({int(y) for r in rows for y in r["years"]})
     nifty = _nifty(root, years, today)
-    rows = [{**r, "beat_nifty": _beat(r["years"], nifty["years"])} for r in rows]
+    rows = [{**r, "beat_nifty": _beat(r["years"], nifty["years"]), "warning": _warning(root, r["id"])} for r in rows]
     return {"version": VERSION, "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
             "years": years, "strategies": rows, "nifty": nifty, "chart": chart}
+
+
+def _warning(root: Path, sid: str) -> str | None:
+    """Research that changes how far the saved results can be trusted (None when there is none)."""
+    if sid != "monthly_rotation":
+        return None
+    try:
+        res = json.loads((root / MONTHLY_RESEARCH).read_text(encoding="utf-8"))
+        a, b = res["A_today_nifty50_hindsight"], res["B_top50_traded_point_in_time"]
+        verdict = VERDICT_WORDS.get((b.get("monthly_evidence") or {}).get("verdict"), "")
+        return (f"Uses today's Nifty 50 list, which already contains the winners. Tested {b['start'][:4]}-{b['end'][:4]} "
+                f"without hindsight (the 50 most traded stocks known each month): {b['cagr']:.1f}% a year, worst fall "
+                f"{b['max_dd']:.1f}%, vs {b['nifty_cagr']:.1f}% for holding Nifty. With today's list: {a['cagr']:.1f}% a year. "
+                f"{verdict}").strip()
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 def _beat(mine: dict, nifty: dict) -> dict:

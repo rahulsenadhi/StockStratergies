@@ -1,3 +1,5 @@
+import { ResearchWarning } from "@/components/desk/compare/compare-desk";
+import { loadCompare, strategyWarning } from "@/lib/desk/compare";
 import { GlossaryDisclosure } from "@/components/desk/glossary";
 import { PageUpdateButton } from "@/components/desk/page-update-button";
 import { ResearchNotice } from "@/components/desk/notices";
@@ -41,9 +43,10 @@ function Ranking({ data, initial }: { data: UiMonthly; initial: string | null })
 
 /** Monthly stock rotation (Streamlit render_monthly), in the same section order. */
 export default async function MonthlyPage({ searchParams }: { searchParams: SearchParams }) {
-  const [res, ages, params, sellPlans] = await Promise.all([
-    loadMonthly(), savedDataAges(), searchParams, loadSellPlans("monthly_rotation"),
+  const [res, ages, params, sellPlans, compare] = await Promise.all([
+    loadMonthly(), savedDataAges(), searchParams, loadSellPlans("monthly_rotation"), loadCompare(),
   ]);
+  const warning = strategyWarning(compare.ok ? compare.data : null, "monthly_rotation");
   const age = rankingAge(ages.find((a) => a.name === "Monthly")?.ageDays ?? null);
   const header = (
     <PageHeader title={MONTHLY_TITLE} sub={MONTHLY_SUB}
@@ -72,6 +75,7 @@ export default async function MonthlyPage({ searchParams }: { searchParams: Sear
   return (
     <>
       {header}
+      {warning ? <ResearchWarning text={warning} /> : null}
       <ContextBar
         items={[["Universe", CONTEXT_UNIVERSE], ["Test period", testPeriod(data.summary)], ["Rule", CONTEXT_RULE]]}
         basis={CONTEXT_BASIS} />

@@ -2,7 +2,7 @@ import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CompareDesk } from "@/components/desk/compare/compare-desk";
-import { beatText, evidenceLines, yearCell, type Evidence, type UiCompare } from "@/lib/desk/compare-text";
+import { beatText, evidenceLines, strategyWarning, yearCell, type Evidence, type UiCompare } from "@/lib/desk/compare-text";
 
 const DOC: UiCompare = {
   version: 1, generated_at: "2026-12-02T00:00:00+05:30", years: [2023, 2024],
@@ -11,7 +11,8 @@ const DOC: UiCompare = {
       years: { "2023": { ret: 26.76, worst_fall: -4.1, partial: false, flat: false }, "2024": { ret: 12.96, worst_fall: -3, partial: true, flat: false } },
       beat_nifty: { years: 1, of: 1 },
       evidence: { n: 45, unit: "trades", win_pct: 77.78, win_lo: 63.73, win_hi: 87.46, mean: 13.93, mean_lo: 7.79, mean_hi: 21.05,
-        verdict: "some", text: "Some evidence: the average is above zero, but only 45 trades" } },
+        verdict: "some", text: "Some evidence: the average is above zero, but only 45 trades" },
+      warning: "Uses today's list. Not proven." },
     { id: "ipo_edge", name: "IPO", start: null, end: null, cagr: null, max_dd: null, error: "missing CSV: x", years: {},
       beat_nifty: { years: 0, of: 0 }, evidence: null },
   ],
@@ -34,6 +35,14 @@ describe("compare text", () => {
   });
 });
 
+describe("research warning", () => {
+  it("is found by strategy id, else null", () => {
+    expect(strategyWarning(DOC, "pead")).toBe("Uses today's list. Not proven.");
+    expect(strategyWarning(DOC, "ipo_edge")).toBeNull();
+    expect(strategyWarning(null, "pead")).toBeNull();
+  });
+});
+
 describe("evidence lines", () => {
   it("give the win rate and average with their likely ranges", () => {
     const e = DOC.strategies[0].evidence as Evidence;
@@ -51,9 +60,9 @@ describe("evidence lines", () => {
 describe("CompareDesk", () => {
   it("shows every year, every strategy, Nifty, and a read error plainly", () => {
     const html = renderToStaticMarkup(h(CompareDesk, { data: DOC }));
-    const text = html.replace(/<[^>]*>/g, " ");
+    const text = html.replace(/<[^>]*>/g, " ").replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
     for (const s of ["PEAD", "IPO", "Nifty 50", "2023", "2024", "+26.8%", "+20.0%", "Beat Nifty in 1 of 1 full years",
-      "Won 78% of 45 trades", "tuned on these same years"]) {
+      "Won 78% of 45 trades", "tuned on these same years", "Read before investing", "Uses today's list. Not proven."]) {
       expect(text).toContain(s);
     }
     expect(text).toContain("could not be read");

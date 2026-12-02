@@ -1,0 +1,103 @@
+{
+ "generated": "2026-12-02",
+ "costs_pct": [
+  0.2186226,
+  0.21955260000000001
+ ],
+ "today_nifty50_found": 49,
+ "A_today_nifty50_hindsight": {
+  "start": "2017-01-31",
+  "end": "2026-12-01",
+  "cagr": 20.3,
+  "max_dd": -27.5,
+  "nifty_cagr": 11.9,
+  "years": {
+   "2017": 30.0,
+   "2018": -4.3,
+   "2019": 22.7,
+   "2020": 80.9,
+   "2021": 17.7,
+   "2022": -6.0,
+   "2023": 22.4,
+   "2024": 24.4,
+   "2025": 11.4,
+   "2026": 18.2
+  },
+  "nifty_years": {
+   "2017": 23.0,
+   "2018": 3.2,
+   "2019": 12.0,
+   "2020": 14.9,
+   "2021": 24.1,
+   "2022": 4.3,
+   "2023": 20.0,
+   "2024": 8.8,
+   "2025": 10.5,
+   "2026": -0.9
+  },
+  "cagr_2017_2021": 27.1,
+  "cagr_2022_2026": 13.8,
+  "monthly_evidence": {
+   "n": 119,
+   "unit": "months",
+   "win_pct": 63.87,
+   "win_lo": 54.93,
+   "win_hi": 71.94,
+   "mean": 1.71,
+   "mean_lo": 0.65,
+   "mean_hi": 2.82,
+   "verdict": "strong",
+   "text": "Strong evidence: the average is above zero over 119 months"
+  }
+ },
+ "B_top50_traded_point_in_time": {
+  "start": "2017-01-31",
+  "end": "2026-12-01",
+  "cagr": 9.0,
+  "max_dd": -65.9,
+  "nifty_cagr": 11.9,
+  "years": {
+   "2017": 38.8,
+   "2018": -27.5,
+   "2019": -30.3,
+   "2020": 29.6,
+   "2021": 58.1,
+   "2022": 9.5,
+   "2023": 14.6,
+   "2024": 43.5,
+   "2025": -1.1,
+   "2026": -8.9
+  },
+  "nifty_years": {
+   "2017": 23.0,
+   "2018": 3.2,
+   "2019": 12.0,
+   "2020": 14.9,
+   "2021": 24.1,
+   "2022": 4.3,
+   "2023": 20.0,
+   "2024": 8.8,
+   "2025": 10.5,
+   "2026": -0.9
+  },
+  "cagr_2017_2021": 7.7,
+  "cagr_2022_2026": 10.4,
+  "monthly_evidence": {
+   "n": 119,
+   "unit": "months",
+   "win_pct": 58.82,
+   "win_lo": 49.84,
+   "win_hi": 67.26,
+   "mean": 1.04,
+   "mean_lo": -0.4,
+   "mean_hi": 2.53,
+   "verdict": "unproven",
+   "text": "Not proven: the average could be zero or a loss"
+  }
+ },
+ "notes": [
+  "Price files start mid-2016, so tests start Jan 2017.",
+  "List B has no hindsight in membership, but companies delisted before today are missing.",
+  "Charges on the swapped part of the account each month; empty slots stay in cash."
+ ]
+}

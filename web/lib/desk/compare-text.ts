@@ -30,6 +30,8 @@ export interface CompareStrategy {
   beat_nifty: { years: number; of: number };
   /** Absent in files saved before 2026-12-02. */
   evidence?: Evidence | null;
+  /** Research that limits how far the saved results can be trusted (e.g. Monthly hindsight). */
+  warning?: string | null;
 }
 
 export interface UiCompare {
@@ -78,6 +80,13 @@ export function evidenceLines(e: Evidence): { verdict: string; tone: Tone; win: 
     win: `${months ? "Up in" : "Won"} ${pct0(e.win_pct)} of ${e.n} ${e.unit} · likely ${pct0(e.win_lo)}–${pct0(e.win_hi)}`,
     avg: `Average ${sgn1(e.mean)} ${months ? "a month" : "per trade"} · likely ${sgn1(e.mean_lo)} to ${sgn1(e.mean_hi)}`,
   };
+}
+
+export const WARNING_LEAD = "Read before investing:";
+
+/** The research warning saved for one strategy, or null. */
+export function strategyWarning(doc: UiCompare | null, id: string): string | null {
+  return doc?.strategies.find((s) => s.id === id)?.warning ?? null;
 }
 
 export function beatText(b: { years: number; of: number }): string {
