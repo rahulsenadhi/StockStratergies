@@ -1,5 +1,140 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-12-02 later (Claude Code) - Safe play in Today's plan, commits, end-to-end check
+
+- User: "ok complete building the who application end to end".
+- Today's plan: Safe play signals (ui_momentum safe_play + high52) feed momentum_edge candidates after BUY NOW
+  breakouts (core/plan Candidate.safe_play_level; sort key puts breakouts first). Buy row has safe_play +
+  breakout_level; hold text gives the 6% stop and the 52-week high. Web shows "Momentum · Safe play".
+- Momentum rail "I bought this" on a Safe play stock opens /portfolio?...&plan=safe_play with that plan picked.
+- Commits (not pushed): 2f51c2e research scripts + results; 78bbb54 entry filters, Safe play, PEAD filters and
+  next-open plan buys (code, tests, web); ff391b1 data re-run + daily price refresh; plus this handoff.
+- Checks: .venv pytest 998 passed, 3 skipped; web vitest 468 passed, 5 skipped; tsc + eslint clean; next build ok.
+  Browser (fresh build on port 3101): 15 pages 200 with no console or page errors; Momentum tabs show Safe play;
+  the Safe play buy link selects the Safe play sell plan. Real append into a scratch portfolio folder (not the real
+  portfolio): KAJARIACER safe_play frozen with 52-week high 1241.31 (matches the scanner), stop 1128, HOLD/waiting.
+- Note: an older Next.js server from 25 Nov (PID 5280) still listens on port 3100 and serves the old build;
+  restart it to see the new code.
+- Open (user): push the branch; re-baseline protected checksums; hosting (confirm first). Old Streamlit page
+  (momentum_edge_dashboard.py) not updated: the Next.js app is the target.
+
+## Update 2026-12-02 (Claude Code) - Momentum Edge "Safe play" entry and exit type (NOT committed)
+
+- User: "yes we can add this as safe play and exit type" (after research_prebreakout_variants.py). Added beside the
+  live breakout rule, not replacing it.
+- Entry: core/edge_filters.safe_play_ok / safe_play_stop (SAFE_PLAY_WITHIN_PCT 4, SAFE_PLAY_STOP_PCT 6): close 0-4%
+  below the 52-week high, that high below the all-time high, 20-day volatility <= 55%, Nifty 3m >= 3%, bull market.
+  master_dashboard scanners (parquet and CSV paths) add 'Safe Play' and 'Safe Stop (Rs)' columns via _safe_play_flag
+  (never on 'Breakout Today'). precompute_ui_momentum: signal rows safe_play/safe_stop, tab 'SAFE PLAY', and a
+  safe_play summary read from prebreakout_variants.json (past = null when the file is missing).
+- Exit: core/sell_plan choice "safe_play": frozen with breakout_level = highest close of the 252 sessions before
+  the buy day (portfolio_monitor --append computes it from load_bars; ISO date required; unreadable prices logged).
+  check_plan: close under buy x 0.94 before a close above the level -> 'safe_stop' (EXIT via apply_plan); a close
+  above -> 'broke_out' (own exits from then). Alerts show the 52-week high. Web: buy form offers it for Momentum
+  Edge only; holding detail shows stop, 52-week high and status; Momentum page Safe play tab with note, "Safe stop
+  (about)" column and rail stop text.
+- Review (cavecrew-reviewer) fixes: rail shows the Safe play stop first; stop column says "about"; date check and
+  error log in _safe_play_level. Found while testing: core.edge_filters imported core.factor_checks (needs lxml),
+  which broke portfolio_monitor under the web app's plain Python -> import moved inside market_cap_cr (test added).
+- Real run 2 Dec: market filter off (Nifty 50-day avg below 200-day), so 0 Safe play and 0 Buy now. Without it
+  BANKINDIA and KAJARIACER would qualify.
+- Checks: .venv pytest 996 passed, 3 skipped; web vitest 466 passed, 5 skipped; tsc clean; eslint clean on changed
+  web files.
+- Open: commit (with prebreakout_variants.json, now read by the page); checksum re-baseline (master_dashboard.py,
+  portfolio_monitor.py, core/sell_plan.py, core/edge_filters.py, precompute_ui_momentum.py and earlier list);
+  Today's plan does not list Safe play buys; old Streamlit page not updated.
+
+## Update 2026-12-01 (Claude Code) - research: buy Momentum Edge before the 52-week-high breakout? (NOT committed)
+
+- User asked whether buying before the 52-week high raises success and lowers risk, and at what distance
+  (they observed "up to ~6% looks like no risk"). NEW research_prebreakout.py (run by hand, ~10 min) writes
+  prebreakout_research.json + prebreakout_events.parquet (untracked). No rule changed; no tests (research only).
+- Event = setup checks F1-F6 + pattern + market filter pass and the close moves within X% of the 52-week high
+  without breaking it; buy next open; 60-day follow-up and the strategy's own exits. Baseline = current breakout
+  buys (168: win 47%, avg +25%, avg loss -10.8%, 15%+ losses 15.6%).
+- Findings: the 6% "no risk" idea does not hold. 4-6% below: 75% reach the high, but only 55% before a 5% fall;
+  1 in 4 fall 10%+ first; own-exit win 38%, avg +15%. 6%+ below is clearly worse (win ~32%, 15%+ losses ~20%).
+  Only the 0-4% zone with the same quality filters (high not the all-time high, 20-day volatility <= 55%) matched
+  the breakout: 580 events, win 49%, avg +25%, avg loss -9.8%, 15%+ losses 9.1% (early 13.7% vs 20.6%, late 6.4%
+  vs 12.1%). Per event and overlapping; needs a cash-limited portfolio test before any rule change.
+- Portfolio test (user "ok"): NEW research_prebreakout_portfolio.py runs the real run_backtest with the entry
+  check swapped in-process (strategy file unchanged); writes prebreakout_portfolio.json. Before charges:
+  base 67 trades, CAGR 8.8%, worst fall -18.2%, win 45%, 15%+ losses 19%.
+  early within 2%: CAGR 10.7%, worst fall -16.4%, win 43%, 15%+ losses 6% (but 2022-26 CAGR 11.1% vs base 13.3%).
+  early within 4%: CAGR 12.3%, worst fall -21.8%, 15%+ losses 10%, worst trade -29% (gap down).
+  early within 4% OR breakout: CAGR 12.6% (2017-21 11.1% vs 4.4%, 2022-26 14.0% vs 13.3%), worst fall -20.3%,
+  win 46%, 15%+ losses 12%. Win rate does not rise; profit and big-loss share improve. 6% adds nothing over 4%.
+- Variants (user: "brainstorm and research and decide which one works best for more profit and less or no
+  loss"): NEW research_prebreakout_variants.py, own copy of the run_backtest day loop with half positions,
+  stop until breakout and time limit; charges included. Engine check without charges: 66 trades, 8.7%/yr,
+  -18.2% (run_backtest: 67, 8.75%, -18.24%). Results in prebreakout_variants.json. With charges: live 8.6%/yr,
+  worst fall -18.8%, 15%+ losses 16.7%. Early 4% + 6% stop until breakout: 12.2%, -18.9%, 10.4%, avg loss -8.5%
+  (2022-26 equal to live 13.8%). Early 4% + sell if no breakout in 20 days (pre-set rule winner): 12.3%, -19.3%,
+  12.9%. Half positions were worse (win 35-41%). All gains come mostly from 2017-21; 2022-26 is about equal.
+- Open: user to choose the live rule (recommended: early 4% + 6% stop until breakout).
+
+## Update 2026-12-01 latest (Claude Code) - PEAD buys in Today's plan (NOT committed)
+
+- Found: Today's plan never listed PEAD buys; `_pead` looked for a price column live_signals.csv does not have.
+- User chose "Next-day only": precompute_ui_plan._pead lists a PEAD buy only when its result date is on or after
+  the last market day (later of the last price day and the last weekday up to now), i.e. bought at the next open
+  like pead_backtest._buy_results. Older live signals go to Skipped as "Buy day passed" (only when PEAD has a
+  share, not held, not on the buy list). Buy row carries `min_open` = price_at_result; sizing uses the close on
+  the last price day, else price_at_result.
+- core/plan: Candidate.min_open (optional); PEAD hold text "Sell after 60 trading days, or the day before its
+  next result" (no stop shown; stops hurt PEAD). Web buyLine and Telegram plan_message add
+  "only if it opens at Rs X or more".
+- Review (cavecrew-reviewer) fixes: lagging prices no longer treat a passed open as next; old close not used for
+  sizing; a stock with both an old and a new result is not also marked passed.
+- Real plan: no PEAD rows, because PEAD share is 0% in the user's plan settings.
+- Checks: .venv pytest 962 passed, 3 skipped (after the review fixes);
+  web vitest 458 passed, 5 skipped; tsc clean; eslint clean on changed web files.
+- Still open from below: commit, checksum re-baseline (user runs it), momentum_edge_dashboard.py old rules.
+
+## Update 2026-12-01 late (Claude Code) - entry-filter research for PEAD and Momentum Edge (not committed)
+
+- User asked for more analysis (financials, momentum, valuation, volume, large/mid/small caps) to raise the
+  success rate and cut losses for PEAD and Momentum Edge.
+- NEW research_edge_filters.py (run by hand, ~10 min) writes edge_filter_research.json. It tags every past signal
+  with values known on its signal day, splits each value into five groups, marks a group reliable only when it
+  beat the average in both halves of the years, and runs a greedy rule search on early years tested on later ones.
+  Both files are untracked; no strategy rule was changed. No tests written for it (research only).
+- Findings (returns after charges, per signal):
+  - Momentum Edge (593 signals, 38% win, avg loss -12%, 25% of trades lose 15%+): breakouts above the 52-week
+    high that are NOT new all-time highs, Nifty up 3%+ over 3 months, 20-day volatility <= 55% -> 146 signals,
+    49% win, avg +28%, avg loss -10.2%, big losses 13%; held in 2017-21 (44%) and 2022-26 (52%).
+    Financial checks, P/E, size: no reliable help (large caps worse). Greedy search did not hold on later years.
+  - PEAD (decile-10 results, 703): current rule 69 signals 67% win avg +9.0% avg loss -8.9%. Adding "buy price
+    not below the pre-result close" and "not a large cap" -> 45 signals, 76% win, avg +13.1%, avg loss -7.6%;
+    2024-26 alone 66% -> 73%. Fixed stops (8-15%) lowered win rate and average: do not add them to PEAD.
+    P/E > ~66 and P/B > 2.2x sector median were reliably worse. Small samples; luck possible.
+- Open: user to decide whether to add these filters to the live rules (protected files; checksums to re-baseline).
+
+## Update 2026-12-01 later (Claude Code) - new filters applied to live rules (NOT committed)
+
+- User: "continue" (taken as yes to adding the filters). Shared helper core/edge_filters.py (tests/test_edge_filters.py).
+- Momentum Edge (momentum_edge_backtest.py CFG): skip_new_ath, max_volatility_20d 0.55 (new indicator
+  volatility_20d; cfg hash includes volatility_period so the cache rebuilt), regime C4 Nifty 63-day return >= 3%.
+  Row check and vector check both updated (tests/test_momentum_edge_filters.py). Live scanner
+  (master_dashboard._momentum_rule_check): a breakout failing a check becomes 'Watch Zone' with a 'Rule Check'
+  reason; recent breakouts get 'Rule Check' on the breakout day -> ui_momentum.json rule_check -> web pill
+  "No buy: check failed". The shared Bull/Bear banner (core/regime.py) is unchanged.
+- PEAD: pead_quality.size_groups (market cap = price_at_result x report shares, cut-offs scaled by Nifty);
+  mark_qualifies skips size 'large'; pead_downloader adds size to new rows; `pead_downloader.py --add-sizes`
+  ran once (7,898 rows: 763 large, 3,533 unknown; events.parquet.bak kept; buys 76 -> 62). pead_backtest buys only
+  when the open >= last close before the result. Screener JSON adds size + buyAtOrAbove; web shows Size column
+  and "Yes, if it opens at Rs X or more".
+- Results (portfolio backtests): Momentum 127 -> 67 trades, win 38% -> 45%, avg loss -13.0% -> -10.1%, worst
+  fall -31.5% -> -18.2%, CAGR 8.8% both. PEAD 69 -> 45 trades, win 68% -> 78%, avg loss -8.7% -> -7.3%, worst
+  trade -27% -> -14%, worst fall -9.0% -> -7.6%, CAGR 11.5% -> 10.6%.
+- Re-ran: backtests, live lists, research_sell_rules, all precompute_ui_* , suggestions, stock check.
+- Checks: .venv pytest 956 passed, 3 skipped; web vitest 457 passed, 5 skipped; tsc clean; eslint clean on
+  changed web files (2 older errors remain in web/lib/data/strategies.ts lines 58, 139).
+- Open: commit (many unrelated data files also modified by the daily refresh); re-baseline protected checksums
+  (momentum_edge_backtest.py, pead_backtest.py, pead_cohort.py, pead_downloader.py, pead_quality.py,
+  master_dashboard.py, and the trades/kpis/equity/screener outputs); Today's plan PEAD buy text does not yet say
+  "only if it opens at or above"; momentum_edge_dashboard.py (old Streamlit page) not updated.
+
 ## Update 2026-12-01 night (Claude Code) - daily record of our scores and P/B
 
 - User: "continue" (next approved item: record Trendlyne DVM/P-B going forward). Scraping Trendlyne is a
