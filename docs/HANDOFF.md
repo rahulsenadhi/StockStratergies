@@ -1,5 +1,25 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-12-02 night (Claude Code) - honest ranges (E) and Monthly without hindsight (A)
+
+- User: "do what ever you think is best and its matter of money and sensitive". Chosen order: A + E, then B, then C.
+- E (2869517): core/evidence.py (Wilson win-rate range, bootstrap average range with fixed seed, verdict rules fixed
+  in advance: too_few <30, loses, unproven, some <100, strong). precompute_ui_compare adds evidence per strategy
+  (closed trades; Monthly uses monthly account changes). Compare cards show verdict + ranges, note "before charges,
+  rules tuned on these years". Today: Monthly some (35 months), IPO not proven (96), Momentum some (66, avg +19%,
+  likely +7 to +33%), PEAD some (45, win 78% likely 64-87%, avg +13.9% likely +7.8 to +21.1%).
+- A (bc44961): research_monthly_longer.py, Monthly rule 2017-2026 on data/nse_bse: today's Nifty 50 (hindsight)
+  20.3%/yr, worst -27.5%; 50 most-traded known each month (no hindsight) 9.0%/yr, worst -65.9%, not proven;
+  Nifty 11.9%/yr. Worst months checked (Mar 2020, Jan 2025 small-cap fall): real. Minor data issues: HEG/HEGAM
+  duplicate, HFCL missing a price. A "Read before investing" warning (from monthly_longer_research.json) now shows
+  on the Monthly page and its Compare card. The live Monthly rule is unchanged.
+- Checks: pytest 1016 passed, 3 skipped; vitest 475 passed, 5 skipped; tsc/eslint clean; next build ok; browser:
+  warning on /monthly and /compare, no page errors.
+- Next (B): longer Momentum history incl. delisted stocks from NSE bhavcopy archives (multi-hour download; design a
+  resumable downloader first), then C (PEAD by result-day price reaction; needs old result dates), then a
+  point-in-time Nifty 50 list for Monthly. Gotcha: stopping a `next start` task leaves node on the port; stop the
+  PID (only ones whose command line is in this repo's web folder).
+
 ## Update 2026-12-02 evening (Claude Code) - dead menu links fixed; IPO and Compare pages; data-depth research
 
 - User: Browse strategies, Create a strategy, IPO, Stocks to review, Understand past trades, Compare past results
