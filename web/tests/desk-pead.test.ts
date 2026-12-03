@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
-  buyRule, dayText, filterResults, funnelSteps, longEvidenceLines, marketNote, pickCells, profitLine, statusPill,
+  buyRule, dayText, EVIDENCE_TAKEAWAY, filterResults, funnelSteps, longEvidenceLines, marketNote, pickCells, profitLine, statusPill,
   surpriseLabel, valueLabel, type PeadPick, type PeadResultRow,
 } from "@/lib/desk/pead-text";
 
@@ -44,7 +44,21 @@ describe("PEAD page text", () => {
     const note = marketNote({ date: "2026-12-01", nifty: 23000, avg200: 24000, up: false }, long);
     expect(note?.tone).toBe("warn");
     expect(note?.text).toContain("-1.4%");
+    expect(note?.text).toContain("not a buy rule");
+    expect(note?.text).toContain("2015–2020");
     expect(marketNote(null, long)).toBeNull();
+  });
+
+  test("market check above the average also says it is not a buy rule", () => {
+    const long = { first: "2008", last: "2025", market_up: { n: 2292, win_pct: 58, net: 6.4, over_nifty: 4.3, over_nifty_lo: 3.4, over_nifty_hi: 5.3 } };
+    const note = marketNote({ date: "2026-12-01", nifty: 25000, avg200: 24000, up: true }, long);
+    expect(note?.tone).toBe("gain");
+    expect(note?.text).toContain("4.3%");
+    expect(note?.text).toContain("not a buy rule");
+  });
+
+  test("evidence takeaway no longer tells the reader to avoid weak markets", () => {
+    expect(EVIDENCE_TAKEAWAY).not.toContain("careful when the market is weak");
   });
 
   test("long evidence lines need the test to have run", () => {

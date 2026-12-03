@@ -1,5 +1,18 @@
 # Shared handoff: Codex and Claude Code
 
+## Update 2026-12-03 night (Claude Code) - PEAD market check stays information only (no rule change)
+
+- User chose "PEAD market check": test "buy only when Nifty is above its 200-day average" as a PEAD rule.
+- research_pead_market.py -> pead_market_research.json. Long test (live-like, vs Nifty per trade):
+  2008-2014 up +1.9% / down -1.6%; 2015-2020 up +1.2% / down +2.2% (opposite); 2021-2025 up +6.6% / down -4.4%.
+  The overall +4.3% / -1.4% gap comes from 2008 and 2021-2025. Exact live rule 2021-2026: 30 picks with Nifty above
+  (+14.4%, win 83%), 15 below (+13.1%, win 67%) - the filter would have dropped 15 winning-on-average trades.
+  2021-2026 decile-10 results (research_edge_filters): above +4.4% vs below +3.1%, not reliable.
+- Decision: not a buy rule (fails the "holds in every era" test used for the 1 Dec filters). Live rule unchanged.
+- PEAD page text (web/lib/desk/pead-text.ts): the market note now says it is not a buy rule and why; the evidence
+  takeaway no longer says "be careful when the market is weak". Tests added in web/tests/desk-pead.test.ts.
+- Checks: vitest 490 passed, 5 skipped; tsc clean; eslint clean on the changed files.
+
 ## Update 2026-12-03 later (Claude Code) - "What to buy" on every strategy page; PEAD page rebuilt; IPO list fixed
 
 - User: "ok do what all is needed and the pead , monthly rotation and IPO stratergy doesnot filter and tell what to buy

@@ -181,11 +181,16 @@ export function marketNote(m: PeadMarket | null, long: LongEvidence | null): { t
   const up = long?.market_up?.over_nifty;
   if (m.up) {
     const past = up == null ? "" : ` In 2008–2025, picks made in such markets beat Nifty by ${pct(up)} per trade on average.`;
-    return { tone: "gain", text: `Market check: Nifty is above its 200-day average.${past}` };
+    return { tone: "gain", text: `Market check: Nifty is above its 200-day average.${past} ${MARKET_CAVEAT}` };
   }
   const past = down == null ? "" : ` In 2008–2025, picks made in such markets did ${pct(down)} against Nifty per trade on average.`;
-  return { tone: "warn", text: `Market check: Nifty is below its 200-day average — be careful.${past}` };
+  return { tone: "warn", text: `Market check: Nifty is below its 200-day average.${past} ${MARKET_CAVEAT}` };
 }
+
+/** Checked 2 Dec 2026: the weak-market gap came from 2008 and 2021–2025; 2015–2020 went the other way,
+ * and the exact rule's 15 weak-market picks (2021–2026) averaged +13%. So it stays information only. */
+const MARKET_CAVEAT =
+  "This is not a buy rule: the gap did not hold in every period (in 2015–2020 picks in weak markets did better), and the exact rule's picks in weak markets still made money.";
 
 const range = (lo: Num, hi: Num) => (lo == null || hi == null ? "" : ` (likely ${pct(lo)} to ${pct(hi)})`);
 
@@ -218,7 +223,7 @@ export function longEvidenceLines(l: LongEvidence | null): string[] {
 }
 
 export const EVIDENCE_TAKEAWAY =
-  "The idea is real but smaller and less steady than the recent results suggest: expect a few percent better than Nifty per trade, not the recent average, and be careful when the market is weak.";
+  "The idea is real but smaller and less steady than the recent results suggest: expect a few percent better than Nifty per trade, not the recent average.";
 export const LONG_TEST_NOTE =
   "The 17-year test measures the surprise by the price jump on the result day (old profit data is not available), and does not apply the quality, value or size checks.";
 
